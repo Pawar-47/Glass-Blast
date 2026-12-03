@@ -198,3 +198,31 @@ that introduces a void should be able to say so without a timer running behind i
 
 Deleting a level's briefing from the flow is a one-line change: `CascadeScreen` opens the
 briefing, and the briefing starts the level.
+
+
+## The layout failure that hid the board
+
+The falling screen once showed four enormous control panels and no board at all. The cause was
+not transparency and not rendering: the control row had **no height**, and each control's inner
+`fillMaxSize` took all of the remaining height. A Compose `Column` measures its non-weighted
+children first, so the weighted arena above was then measured at zero height, the board's cell
+size became zero, `CascadeBoard` returned early, and nothing was drawn — while the panels filled
+the screen.
+
+Three rules now hold, and each is a rule rather than a size that happened to work once:
+
+1. **The footer has a fixed height** (48dp) and each control is a compact 48dp tile. Nothing in
+   the footer may grow into the available space, and no button is stretched across the screen.
+2. **The arena takes what is left**, through `weight(1f)`, and the board sizes itself from both
+   axes. When a caller gives it no bounded height it falls back to the field's own proportions
+   instead of measuring at zero, so the board cannot disappear again.
+3. **The board is the largest element**: one row of header badges above it, a narrow column of
+   pods beside it, one row of control tiles beneath it. In landscape the same three areas are
+   used, so the board keeps the height and the pods keep their column.
+
+The HUD carries the mode's real state and nothing else: score, stored best, level, lines
+cleared, the speed multiplier and the next three pieces. The speed pill reads "Speed ×1.0" at
+the first level — with an explicit times sign, because a small "1.0x" is easily misread as
+"10x", which is what prompted the question about it. The multiplier is the ratio of the slowest
+interval to the current one, so it is 1.0 at level 1 and rises with the level; nothing in the
+engine starts a game at a high speed.
