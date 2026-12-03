@@ -49,12 +49,15 @@ def glass_material(name, color):
     material.use_nodes = True
     shader = material.node_tree.nodes.get("Principled BSDF")
     set_socket(shader, ("Base Color",), (*color, 1.0))
-    set_socket(shader, ("Metallic",), 0.0)
-    set_socket(shader, ("Roughness",), 0.025)
+    # Mobile artwork is rendered on transparent film. A fully transmissive Cycles shader
+    # loses its environment when composited, so use a polished, saturated optical-glass
+    # surface with restrained transmission and crisp studio reflections instead.
+    set_socket(shader, ("Metallic",), 0.14)
+    set_socket(shader, ("Roughness",), 0.075)
     set_socket(shader, ("IOR",), 1.48)
-    set_socket(shader, ("Transmission Weight", "Transmission"), 1.0)
-    set_socket(shader, ("Coat Weight", "Clearcoat"), 0.18)
-    set_socket(shader, ("Coat Roughness", "Clearcoat Roughness"), 0.025)
+    set_socket(shader, ("Transmission Weight", "Transmission"), 0.035)
+    set_socket(shader, ("Coat Weight", "Clearcoat"), 0.96)
+    set_socket(shader, ("Coat Roughness", "Clearcoat Roughness"), 0.035)
     return material
 
 
@@ -111,7 +114,8 @@ def faceted_gem(name, location, scale, material):
                 faces.extend(((a, b, c), (a, c, d)))
             face_tags.extend(((i + ring) % 5, (i * 2 + ring + 2) % 5))
     faces.append(tuple(range(sides)))
-    face_tags.append(2)
+    # Keep the camera-facing table richly coloured; the brightest facets belong on the crown.
+    face_tags.append(0)
     faces.append(tuple((len(rings) - 1) * sides + i for i in reversed(range(sides))))
     face_tags.append(0)
     mesh = bpy.data.meshes.new(name + " Brilliant Cut")
@@ -201,10 +205,8 @@ def setup_camera(target=(0, 0, 0), distance=8.0, height=1.3, ortho=4.0):
 
 def setup_render(path, resolution):
     scene = bpy.context.scene
-    scene.render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
-    scene.cycles.samples = 48
-    scene.cycles.use_denoising = True
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.eevee.taa_render_samples = 128
     scene.render.resolution_x = resolution
     scene.render.resolution_y = resolution
     scene.render.resolution_percentage = 100
