@@ -182,40 +182,46 @@ fun CascadeGameScreen(
                 .padding(horizontal = GlassSpacing.pageMargin, vertical = GlassSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
         ) {
-            // --- the Classic Blast scoreboard, as the mode must share it ----------
-            ScoreHud(
-                score = state.score,
-                best = ui.stored.cascadeBest,
-                level = state.level,
-                combo = state.combo,
-                streak = 0,
-                lines = state.linesCleared,
-                // No score milestone exists in this mode, so the bar is left out rather
-                // than drawn as a progress the player can never fill.
-                milestone = 0,
-            )
-
-            // One compact row under it: the real falling speed, the next pieces, and pause.
+            // --- the Classic Blast scoreboard, with the queue and pause beside it -----
+            // The preview sits in the scoreboard's own row rather than in a row of its own:
+            // a separate row costs about sixty dp of height, and every dp the top gives up
+            // is a dp the board cannot use for its twelve rows.
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
+                verticalAlignment = Alignment.Top,
             ) {
-                GlassBadge(
-                    text = "Speed ${CascadeSpeed.multiplier(state.level)}",
-                    tone = BadgeTone.NUMERIC,
+                ScoreHud(
+                    score = state.score,
+                    best = ui.stored.cascadeBest,
+                    level = state.level,
+                    combo = state.combo,
+                    streak = 0,
+                    lines = state.linesCleared,
+                    // No score milestone exists in this mode, so the bar is left out rather
+                    // than drawn as a progress the player can never fill.
+                    milestone = 0,
+                    modifier = Modifier.weight(1f),
                 )
-                Spacer(Modifier.weight(1f))
-                NextPieces(queue = state.upcoming, modifier = Modifier.width(132.dp))
-                Spacer(Modifier.weight(1f))
-                GlassIconButton(
-                    icon = Icons.Rounded.Pause,
-                    contentDescription = "Pause the falling blocks",
-                    onClick = {
-                        audio.play(GlassSound.UI)
-                        viewModel.pauseCascade()
-                    },
-                )
+                Column(
+                    modifier = Modifier.width(84.dp),
+                    verticalArrangement = Arrangement.spacedBy(GlassSpacing.xs),
+                    horizontalAlignment = Alignment.End,
+                ) {
+                    NextPieces(queue = state.upcoming, modifier = Modifier.fillMaxWidth())
+                    GlassBadge(
+                        text = CascadeSpeed.multiplier(state.level),
+                        tone = BadgeTone.NUMERIC,
+                    )
+                    GlassIconButton(
+                        icon = Icons.Rounded.Pause,
+                        contentDescription = "Pause the falling blocks",
+                        onClick = {
+                            audio.play(GlassSound.UI)
+                            viewModel.pauseCascade()
+                        },
+                    )
+                }
             }
 
             // --- the arena: the board takes every pixel the rest does not -----------
