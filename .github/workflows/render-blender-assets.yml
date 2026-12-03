@@ -45,14 +45,14 @@ jobs:
         run: |
           blender --background \
             --python tools/blender/render_glass_blast_assets.py \
-            -- --output-dir app/src/main/res/drawable-nodpi/generated \
+            -- --output-dir app/src/main/res/drawable-nodpi \
                --resolution "$OUTPUT_RESOLUTION"
 
       - name: Verify complete artwork set
         run: |
           python - <<'PY'
           from pathlib import Path
-          output = Path("app/src/main/res/drawable-nodpi/generated")
+          output = Path("app/src/main/res/drawable-nodpi")
           expected = (
               "glass_blast_hero_crystals.png",
               "glass_blast_trophy.png",
@@ -70,7 +70,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: glass-blast-blender-artwork
-          path: app/src/main/res/drawable-nodpi/generated/*.png
+          path: app/src/main/res/drawable-nodpi/glass_blast_*.png
           if-no-files-found: error
           retention-days: 30
 
@@ -79,7 +79,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/src/main/res/drawable-nodpi/generated/*.png
+          git add app/src/main/res/drawable-nodpi/glass_blast_*.png
           if git diff --cached --quiet; then
             echo "Generated artwork is unchanged."
           else
