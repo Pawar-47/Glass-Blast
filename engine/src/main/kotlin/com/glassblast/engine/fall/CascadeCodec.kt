@@ -182,10 +182,14 @@ object CascadeCodec {
             }
         }
 
-        val active = decodeActive(parts[11], field)
-        val queue = decodeQueue(parts[10])
+        // A topped-out run keeps the piece that could not appear where it spawned, and the
+        // engine shows it there precisely because it overlaps the field. The save therefore
+        // only insists that a live piece sits on free cells: a run in play can never have
+        // one that does not.
         val status = runCatching { FallStatus.valueOf(parts[7]) }
             .getOrElse { FallStatus.PLAYING }
+        val active = decodeActive(parts[11], field, strict = status == FallStatus.PLAYING)
+        val queue = decodeQueue(parts[10])
 
         return CascadeState(
             config = config,
@@ -234,7 +238,7 @@ object CascadeCodec {
             "${active.piece.shapeIndex}:${active.piece.rotation}:${active.x}:${active.y}"
         }
 
-    private fun decodeActive(raw: String, field: FallField): ActivePiece? {
+    private fun decodeActive(raw: String, field: FallField, strict: Boolean): ActivePiece? {
         if (raw == NONE || raw.isEmpty()) return null
         val bits = raw.split(':')
         if (bits.size != 4) throw SaveFormatException("Falling piece is malformed")
@@ -249,7 +253,10 @@ object CascadeCodec {
             y = bits[3].toIntOrNull() ?: throw SaveFormatException("Falling y is not a number"),
         )
         for (coord in active.cells()) {
-            if (!field.isVacant(coord.x, coord.y)) {
+            if (!field.inBounds(coord.x, coord.y)) {
+                throw SaveFormatException("The falling piece sits off the board at $coord")
+            }
+            if (strict && !field.isVacant(coord.x, coord.y)) {
                 throw SaveFormatException("The falling piece overlaps a filled cell at $coord")
             }
         }

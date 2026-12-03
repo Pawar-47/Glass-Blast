@@ -65,7 +65,7 @@ jobs:
           grep -cE "^e: " engine-build.log || true
           echo "===== TEST FAILURES ====="
           grep -E "^[A-Za-z].*(FAILED|failed)$|AssertionError|expected:<|What went wrong" \
-            engine-build.log | head -12 || true
+            engine-build.log | head -40 || true
           if [ -f app-test.log ]; then
             echo "===== APP TEST ERRORS ====="
             grep -E "^e: " app-test.log \

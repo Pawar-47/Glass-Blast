@@ -37,6 +37,7 @@ class CascadeSimulationTest {
         val x: Int,
         val score: Int,
         val lines: Int,
+        /** Total height of every column, which is what "a low stack" means. */
         val height: Int,
         val holes: Int,
     )
@@ -47,7 +48,7 @@ class CascadeSimulationTest {
             val level = CascadeLibrary.level(levelId)!!
             var state = engine.newGame(level.toConfig())
             var drops = 0
-            while (state.isPlaying && drops < 50) {
+            while (state.isPlaying && drops < 120) {
                 state = playOne(state)
                 drops++
             }
@@ -67,7 +68,7 @@ class CascadeSimulationTest {
         val level = CascadeLibrary.level(1)!!
         var state = engine.newGame(level.toConfig())
         var drops = 0
-        while (state.isPlaying && drops < 60) {
+        while (state.isPlaying && drops < 120) {
             state = playOne(state)
             drops++
         }
@@ -95,7 +96,7 @@ class CascadeSimulationTest {
         var state = engine.newGame(config)
         val opening = state.intervalMs
         var drops = 0
-        while (state.isPlaying && state.level == 1 && drops < 40) {
+        while (state.isPlaying && state.level == 1 && drops < 60) {
             state = playOne(state)
             drops++
         }
@@ -175,18 +176,49 @@ class CascadeSimulationTest {
                 val landed = field.withGlass(updates)
                 val rows = landed.fullRows()
                 val settled = if (rows.isEmpty()) landed else landed.clearedRows(rows)
-                val height = (settled.occupiedCoords().maxOfOrNull { it.y } ?: -1) + 1
+                val heights = columnHeights(settled)
+                val aggregate = heights.sum()
+                val bumpiness = bumpiness(heights)
                 val holes = holes(settled)
-                // Clears pay most; a row that is nearly complete is worth building, a tall
-                // stack and a buried empty cell are worth avoiding.
-                val score = rows.size * 100 + nearlyRows(settled) * 6 - height * 4 - holes * 8
+                // The classic shape of this heuristic, and the reason it works here: a clear
+                // pays most, a row that is nearly complete is worth building, and a tall,
+                // uneven or perforated stack is worth avoiding. Without the height and
+                // bumpiness terms every landing on an empty board scores the same and the
+                // agent stacks one column until it tops out.
+                val score = rows.size * 100 + nearlyRows(settled) * 8 -
+                    aggregate * 3 - bumpiness * 2 - holes * 16
 
                 if (best == null || score > best!!.score) {
-                    best = Candidate(rotation, x, score, rows.size, height, holes)
+                    best = Candidate(rotation, x, score, rows.size, aggregate, holes)
                 }
             }
         }
         return best ?: Candidate(0, 0, Int.MIN_VALUE, 0, 0, 0)
+    }
+
+    /** The height of each column, measured from the topmost filled cell. */
+    private fun columnHeights(field: FallField): IntArray {
+        val heights = IntArray(field.width)
+        for (x in 0 until field.width) {
+            var top = field.height
+            for (y in 0 until field.height) {
+                if (!field.isVacant(x, y)) {
+                    top = y
+                    break
+                }
+            }
+            heights[x] = field.height - top
+        }
+        return heights
+    }
+
+    /** How uneven the surface is: what a player works to keep flat. */
+    private fun bumpiness(heights: IntArray): Int {
+        var total = 0
+        for (index in 0 until heights.size - 1) {
+            total += kotlin.math.abs(heights[index] - heights[index + 1])
+        }
+        return total
     }
 
     /** Rows that are one or two cells from clearing, which is what a player builds towards. */
