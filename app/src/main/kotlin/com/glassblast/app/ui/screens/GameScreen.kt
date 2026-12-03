@@ -45,6 +45,7 @@ import com.glassblast.app.ui.components.GlassIconButton
 import com.glassblast.app.ui.components.GlassModal
 import com.glassblast.app.ui.components.GlassPrimaryButton
 import com.glassblast.app.ui.components.GlassSecondaryButton
+import com.glassblast.app.ui.components.GlassToggleRow
 import com.glassblast.app.ui.game.ScoreHud
 import com.glassblast.app.ui.game.GameplayTable
 import com.glassblast.app.ui.glass.CelebrationOverlay
@@ -338,6 +339,24 @@ fun GameScreen(
                 GlassPrimaryButton(
                     label = "Resume game",
                     onClick = { viewModel.resume() },
+                )
+                Spacer(Modifier.height(GlassSpacing.md))
+                // The design's pause menu carries the three toggles itself, so a player can
+                // quiet the game without leaving it.
+                GlassToggleRow(
+                    title = "Sound effects",
+                    checked = ui.stored.soundEnabled,
+                    onCheckedChange = { viewModel.setSound(it) },
+                )
+                GlassToggleRow(
+                    title = "Music",
+                    checked = ui.stored.musicEnabled,
+                    onCheckedChange = { viewModel.setMusic(it) },
+                )
+                GlassToggleRow(
+                    title = "Haptics",
+                    checked = ui.stored.hapticsEnabled,
+                    onCheckedChange = { viewModel.setHaptics(it) },
                 )
                 Spacer(Modifier.height(GlassSpacing.sm))
                 GlassSecondaryButton(
