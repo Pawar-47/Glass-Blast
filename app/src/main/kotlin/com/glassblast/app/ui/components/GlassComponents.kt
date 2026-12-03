@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -90,12 +91,32 @@ fun GlassPrimaryButton(
                 contentDescription = label
             },
         shape = CircleShape,
-        color = if (enabled) palette.primary else palette.surfaceHighest,
+        color = Color.Transparent,
+        border = if (enabled) {
+            BorderStroke(
+                1.dp,
+                Brush.verticalGradient(
+                    listOf(Color(0xFFF5E9FF), palette.accent, palette.primary),
+                ),
+            )
+        } else {
+            BorderStroke(1.dp, glassPanelRim(palette))
+        },
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
+                .background(
+                    if (enabled) {
+                        Brush.verticalGradient(
+                            listOf(Color(0xFFBFA0FF), Color(0xFF7C3AED), Color(0xFF4C1D95)),
+                        )
+                    } else {
+                        Brush.verticalGradient(listOf(palette.surfaceHighest, palette.surfaceLow))
+                    },
+                    CircleShape,
+                )
                 .clickable(
                     interactionSource = interaction,
                     indication = null,
@@ -151,13 +172,32 @@ fun GlassSecondaryButton(
                 contentDescription = label
             },
         shape = CircleShape,
-        color = if (enabled) glassPanelFill(palette) else palette.surfaceLow,
-        border = BorderStroke(1.dp, glassPanelRim(palette)),
+        color = Color.Transparent,
+        border = BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                listOf(
+                    Color.White.copy(alpha = if (enabled) 0.82f else 0.28f),
+                    palette.accent.copy(alpha = 0.48f),
+                    glassPanelRim(palette),
+                ),
+            ),
+        ),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            palette.surfaceHighest.copy(alpha = if (enabled) 0.76f else 0.34f),
+                            glassPanelFill(palette),
+                            palette.surfaceLow.copy(alpha = 0.92f),
+                        ),
+                    ),
+                    CircleShape,
+                )
                 .clickable(
                     interactionSource = interaction,
                     indication = null,
@@ -377,12 +417,33 @@ fun GlassToggleRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = palette.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(palette.primaryContainer, palette.primary.copy(alpha = 0.82f)),
+                        ),
+                        CircleShape,
+                    )
+                    .border(
+                        BorderStroke(
+                            1.dp,
+                            Brush.linearGradient(
+                                listOf(Color.White.copy(alpha = 0.82f), palette.accent.copy(alpha = 0.72f)),
+                            ),
+                        ),
+                        CircleShape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = palette.onPrimaryContainer,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
             Spacer(Modifier.width(GlassSpacing.md))
         }
         Column(modifier = Modifier.weight(1f)) {
