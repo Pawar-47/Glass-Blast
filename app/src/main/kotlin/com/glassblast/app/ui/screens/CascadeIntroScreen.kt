@@ -242,14 +242,17 @@ private fun ObjectiveTile(
 @Composable
 private fun ObstacleTile(level: CascadeLevel, modifier: Modifier = Modifier) {
     val palette = GlassTheme.palette
+    // A local, because a property declared in another module cannot be smart-cast here.
+    val hole = level.blackHole
+    val panes = level.obstacles
     val count = when {
-        level.obstacles.isNotEmpty() -> level.obstacles.size.toString()
-        level.blackHole != null -> level.blackHole.cells().size.toString()
+        panes.isNotEmpty() -> panes.size.toString()
+        hole != null -> hole.cells().size.toString()
         else -> "0"
     }
     val label = when {
-        level.obstacles.isNotEmpty() -> "Panes"
-        level.blackHole != null -> "Void cells"
+        panes.isNotEmpty() -> "Panes"
+        hole != null -> "Void cells"
         else -> "Open field"
     }
     Row(
