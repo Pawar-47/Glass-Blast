@@ -569,7 +569,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 cascade = next,
                 cascadeGhost = cascadeEngine.ghost(next),
                 cascadeLandingRows = cascadeEngine.rowsAtLanding(next),
-                cascadeLast = step,
+                // Only a lock is an event worth animating: a gravity frame that merely moved
+                // the piece would otherwise restart the sound effect every frame.
+                cascadeLast = if (step.locked > 0) step else it.cascadeLast,
                 cascadeShatter = step.shattered,
                 cascadeTrigger = if (step.shattered.isEmpty()) {
                     it.cascadeTrigger
