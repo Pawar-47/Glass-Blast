@@ -98,6 +98,7 @@ def faceted_gem(name, location, scale, material):
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
     obj.location = location
+    obj.rotation_euler[0] = math.pi / 2.0
     obj.scale = scale
     bevel = obj.modifiers.new("Micro bevels catching the studio lights", "BEVEL")
     bevel.width = 0.008
@@ -228,8 +229,10 @@ def render_medallion(output, resolution):
     gold = metal_material("Medal warm gold", (0.98, 0.64, 0.16))
     purple = glass_material("Medal violet crystal", (0.38, 0.08, 0.94))
     blue = glass_material("Medal sapphire crystal", (0.04, 0.32, 0.98))
-    cylinder("Medal outer rim", 1.0, 0.20, (0, 0, 0), gold, 0.06)
-    cylinder("Medal inner face", 0.84, 0.22, (0, -0.12, 0), metal_material("Medal inset", (0.36, 0.14, 0.66), 0.72, 0.24), 0.035)
+    outer = cylinder("Medal outer rim", 1.0, 0.20, (0, 0, 0), gold, 0.06)
+    outer.rotation_euler[0] = math.pi / 2.0
+    inner = cylinder("Medal inner face", 0.84, 0.22, (0, -0.12, 0), metal_material("Medal inset", (0.36, 0.14, 0.66), 0.72, 0.24), 0.035)
+    inner.rotation_euler[0] = math.pi / 2.0
     faceted_gem("Medal centre jewel", (0, -0.28, 0.02), (0.62, 0.56, 0.62), purple)
     faceted_gem("Medal side glint left", (-0.58, -0.12, 0.02), (0.20, 0.18, 0.20), blue)
     faceted_gem("Medal side glint right", (0.58, -0.12, 0.02), (0.20, 0.18, 0.20), blue)
