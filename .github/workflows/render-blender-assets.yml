@@ -79,6 +79,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Rendering may take several minutes while other documentation commits land.
+          # Rebase onto the latest feature branch before committing the generated binaries.
+          git fetch origin "${GITHUB_REF_NAME}"
+          git rebase "origin/${GITHUB_REF_NAME}"
           git add app/src/main/res/drawable-nodpi/glass_blast_*.png
           if git diff --cached --quiet; then
             echo "Generated artwork is unchanged."
