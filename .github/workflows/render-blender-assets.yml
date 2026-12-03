@@ -1,0 +1,59 @@
+name: Render Blender Artwork
+
+on:
+  workflow_dispatch:
+    inputs:
+      resolution:
+        description: "Square output resolution for each transparent PNG"
+        required: false
+        default: "1024"
+  push:
+    branches:
+      - feature/premium-visual-experience
+    paths:
+      - "tools/blender/**"
+      - ".github/workflows/render-blender-assets.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: Render original crystal assets
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Blender runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libxi6 libxrender1 libxxf86vm1
+
+      - name: Download Blender 4.2.0
+        run: |
+          curl --fail --location --retry 3 \
+            https://download.blender.org/release/Blender4.2/blender-4.2.0-linux-x64.tar.xz \
+            --output /tmp/blender.tar.xz
+          mkdir -p /opt/blender
+          tar -xJf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
+          echo "/opt/blender" >> "$GITHUB_PATH"
+          /opt/blender/blender --version
+
+      - name: Render transparent artwork
+        env:
+          OUTPUT_RESOLUTION: ${{ inputs.resolution || '1024' }}
+        run: |
+          blender --background \
+            --python tools/blender/render_glass_blast_assets.py \
+            -- --output-dir app/src/main/res/drawable-nodpi/generated \
+               --resolution "$OUTPUT_RESOLUTION"
+
+      - name: Upload rendered assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: glass-blast-blender-artwork
+          path: app/src/main/res/drawable-nodpi/generated/*.png
+          if-no-files-found: error
+          retention-days: 30
