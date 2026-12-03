@@ -100,13 +100,17 @@ class CascadeLibraryTest {
             val field = level.toConfig().field()
             for (shape in CascadeShapes.all) {
                 val form = shape.state(0)
-                val x = ((level.boardSize - form.width) / 2).coerceAtLeast(0)
-                for (offset in form.offsets) {
-                    assertTrue(
-                        "level ${level.id}: shape ${shape.id} cannot spawn at ($x,0)",
-                        field.isVacant(x + offset.dx, offset.dy),
-                    )
+                var somewhere = false
+                for (x in 0..level.boardSize - form.width) {
+                    if (form.offsets.all { field.isVacant(x + it.dx, it.dy) }) {
+                        somewhere = true
+                        break
+                    }
                 }
+                assertTrue(
+                    "level ${level.id}: shape ${shape.id} has nowhere to appear",
+                    somewhere,
+                )
             }
         }
     }

@@ -71,6 +71,19 @@ while another arrives four times — and it is deterministic from the saved RNG 
 are tried with a short, fixed kick list (in place, then sideways, then up one), so a turn is
 never a surprise.
 
+### Where a piece appears
+
+A new piece appears in the **centre column if it fits**, then in the nearest column outward,
+alternating left and right. It never appears overlapping anything, and a run ends only when no
+column on the board can take the next piece at all.
+
+That rule exists because of the void. The first version spawned in the centre column and ended
+the run when that column was blocked, which meant a 5-tall bar dealt on a level with a central
+void ended the run instantly with the board still half empty. A central void is a cost — the
+rows through it can never clear — and it must not be an immediate loss, so the spawn searches
+outwards. `CascadeLibrary.validationProblems()` now checks the weaker, correct property: every
+shape has *somewhere* to appear on every level.
+
 ## Levels
 
 `CascadeLibrary` holds twelve descents in teaching order:

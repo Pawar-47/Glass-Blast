@@ -331,6 +331,22 @@ object CascadeLibrary {
                 }
             }
 
+            // Every falling shape must have somewhere to appear, or a run could end the
+            // first time that shape is dealt — with the board still half empty.
+            for (shape in CascadeShapes.all) {
+                val form = shape.state(0)
+                var somewhere = false
+                var x = 0
+                val highest = level.boardSize - form.width
+                while (x <= highest && !somewhere) {
+                    somewhere = form.offsets.all { field.isVacant(x + it.dx, it.dy) }
+                    x++
+                }
+                if (!somewhere) {
+                    problems.add("$label: shape ${shape.id} has nowhere to appear")
+                }
+            }
+
             if (level.objective.kind == ObjectiveKind.CLEAR_LINES &&
                 level.objective.target > clearableRows * MAX_LINE_CLEARS_PER_ROW
             ) {

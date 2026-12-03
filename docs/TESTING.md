@@ -63,7 +63,7 @@ report rather than glossed over.
 | Test | What it pins |
 | --- | --- |
 | `CascadeFieldTest` | A pane counts to a row and clears with it; a row crossing the void never clears; clearing is in place; content equality |
-| `CascadeEngineTest` | Spawn, gravity per interval, the clamp after a stall, locking, four-row clears, pane destruction, hard and soft drop payment, the ghost, rotation and its kicks, walls, top-out, objectives, level-up, pause, determinism |
+| `CascadeEngineTest` | Spawn and the spawn column, gravity per interval, the clamp after a stall, locking, four-row clears, pane destruction, hard and soft drop payment, the ghost, rotation and its kicks, walls, top-out, objectives, level-up, pause, determinism |
 | `CascadeBagTest` | Every bag holds each shape once; reproducible from its seed; different seeds differ |
 | `CascadeLibraryTest` | All twelve levels structurally valid; spawn band clear for every shape; the speed curve tightens; the void is taught alone; stars ascend |
 | `CascadeSaveTest` | A played game round trips exactly; a restored run deals the same pieces and keeps its accumulator; corrupt fields, off-board pieces and truncation are rejected |

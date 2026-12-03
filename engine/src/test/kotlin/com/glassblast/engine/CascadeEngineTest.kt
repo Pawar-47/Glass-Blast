@@ -19,6 +19,7 @@ import com.glassblast.engine.glass.GlassColor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -341,10 +342,15 @@ class CascadeEngineTest {
 
     @Test
     fun `a spawn that cannot happen ends the run`() {
+        // Every second column is sealed across the top two rows, so no square has a column
+        // pair to appear in — and no row is complete, so nothing clears first.
         var field = FallField.empty(8)
-        for (coord in listOf(Coord(3, 0), Coord(4, 0), Coord(3, 1), Coord(4, 1))) {
-            field = field.withGlass(mapOf(coord to Cell.of(GlassColor.RUBY)))
+        val sealed = LinkedHashMap<Coord, Cell>()
+        for (y in 0..1) {
+            for (x in 0 until 8 step 2) sealed[Coord(x, y)] = Cell.of(GlassColor.RUBY)
         }
+        field = field.withGlass(sealed)
+
         val state = craft(
             field = field,
             active = ActivePiece(square, 0, 6),
@@ -356,7 +362,25 @@ class CascadeEngineTest {
 
         assertEquals(FallStatus.LOST, step.state.status)
         assertFalse(step.state.isPlaying)
-        assertNotNull("the blocked piece is still shown", step.state.active)
+        assertNull("no piece could appear, so none is drawn", step.state.active)
+    }
+
+    @Test
+    fun `a piece that cannot appear in the centre appears beside it`() {
+        // The centre column is void in the spawn band; the piece must appear beside it
+        // rather than end the run, which is what makes a central void a cost.
+        val field = FallField.empty(8).withBlocks(
+            listOf(
+                BlockCell(3, 0, BlockKind.BLACK_HOLE),
+                BlockCell(3, 1, BlockKind.BLACK_HOLE),
+            ),
+        )
+        val x = engine.spawnColumn(field, square.form)
+        assertNotNull(x)
+        assertEquals("the nearest free column, right of the void", 4, x)
+        for (offset in square.form.offsets) {
+            assertTrue(field.isVacant(x!! + offset.dx, offset.dy))
+        }
     }
 
     @Test

@@ -258,8 +258,6 @@ class CascadeEngine(
         val piece = state.queue.firstOrNull()
             ?: return state.copy(active = null, status = FallStatus.LOST)
         val form = piece.form
-        val x = ((state.field.width - form.width) / 2).coerceAtLeast(0)
-        val active = ActivePiece(piece, x, 0)
 
         val rest = state.queue.drop(1)
         val deal = CascadeBag.deal(
@@ -267,16 +265,40 @@ class CascadeEngine(
             upcoming = rest,
             rngState = state.rngState,
         )
-        val spawned = state.copy(
-            active = active,
+        val staged = state.copy(
             queue = deal.upcoming,
             bag = deal.bag,
             rngState = deal.rngState,
             dropAccumMs = 0,
         )
-        // A spawn that cannot happen is the only honest game over left in this mode: the
-        // player kept the field full, and the next piece has nowhere to appear.
-        return if (fits(spawned.field, form, x, 0)) spawned else spawned.copy(status = FallStatus.LOST)
+
+        val x = spawnColumn(staged.field, form)
+            ?: return staged.copy(active = null, status = FallStatus.LOST)
+        return staged.copy(active = ActivePiece(piece, x, 0))
+    }
+
+    /**
+     * The column a new piece appears in: the centre if it fits, then the nearest column
+     * outward, alternating left and right.
+     *
+     * A piece never appears overlapping anything, and a run only ends when *no* column on the
+     * board can take the next piece — not merely because the centre column cannot. That is
+     * what makes a void in the middle a cost rather than an immediate loss, and it is why a
+     * level's data only has to guarantee that every shape has somewhere to appear.
+     */
+    fun spawnColumn(field: FallField, form: PieceShape): Int? {
+        val highest = field.width - form.width
+        if (highest < 0) return null
+        val centre = highest / 2
+        for (step in 0..highest) {
+            val x = when {
+                step == 0 -> centre
+                step % 2 == 1 -> centre - (step + 1) / 2
+                else -> centre + step / 2
+            }
+            if (x in 0..highest && fits(field, form, x, 0)) return x
+        }
+        return null
     }
 
     private fun levelFor(config: CascadeConfig, lines: Int): Int {
