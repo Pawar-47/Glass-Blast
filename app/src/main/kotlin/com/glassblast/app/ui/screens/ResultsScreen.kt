@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.glassblast.app.game.GameViewModel
 import com.glassblast.app.game.UiState
+import com.glassblast.app.ui.components.CrystalTrophy
 import com.glassblast.app.ui.components.BadgeTone
 import com.glassblast.app.ui.components.GlassBadge
 import com.glassblast.app.ui.components.GlassCard
@@ -73,49 +74,13 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
     ) {
         Spacer(Modifier.height(GlassSpacing.xl))
 
-        // The design's star burst: three lit discs, the middle one larger, so a three-star
-        // clear reads as one trophy rather than a row of icons.
-        Row(
+        // Dimensional trophy artwork anchors the result instead of relying on a row of flat stars.
+        val lit = if (mode == GameMode.JOURNEY) ui.lastGameStars.coerceIn(0, 3) else 1
+        Box(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
+            contentAlignment = Alignment.Center,
         ) {
-            val lit = if (mode == GameMode.JOURNEY) ui.lastGameStars.coerceIn(0, 3) else 1
-            for (index in 0 until 3) {
-                val disc = if (index == 1) 60.dp else 42.dp
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = GlassSpacing.xs)
-                        .offset(y = if (index == 1) (-6).dp else 0.dp)
-                        .size(disc)
-                        .background(
-                            Brush.verticalGradient(
-                                if (index < lit) {
-                                    listOf(Color(0xFFFFE7A3), Color(0xFFF5B942), Color(0xFF9C5A16))
-                                } else {
-                                    listOf(palette.surfaceHighest, palette.surfaceContainer, palette.surfaceLow)
-                                },
-                            ),
-                            RoundedCornerShape(GlassRadii.full),
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = if (index < lit) Color(0xFFFFF0C2) else palette.outlineVariant.copy(alpha = 0.42f),
-                            shape = RoundedCornerShape(GlassRadii.full),
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "★",
-                        style = if (index == 1) {
-                            GlassTheme.type.headline
-                        } else {
-                            GlassTheme.type.headlineSmall
-                        },
-                        color = if (index < lit) palette.tertiary else palette.outlineVariant,
-                    )
-                }
-            }
+            CrystalTrophy(stars = lit)
         }
 
         Column(
