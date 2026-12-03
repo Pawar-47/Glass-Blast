@@ -97,9 +97,13 @@ fun CascadeBoard(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center,
     ) {
-        // Square cells on a taller field: the cell is whichever axis runs out first, and
-        // the frame is then exactly as wide and as tall as its own grid.
-        val cell = minOf(maxWidth / columns, maxHeight / rows)
+        // Square cells on a taller field: the cell is whichever axis runs out first, and the
+        // frame is then exactly as wide and as tall as its own grid. A caller that gives the
+        // board no height would otherwise measure it at zero and draw nothing at all, so an
+        // unbounded or empty height falls back to the field's own proportions.
+        val bounded = maxHeight.isFinite() && maxHeight > 0.dp
+        val height = if (bounded) maxHeight else maxWidth * rows / columns
+        val cell = minOf(maxWidth / columns, height / rows)
         if (cell <= 0.dp) return@BoxWithConstraints
 
         Box(

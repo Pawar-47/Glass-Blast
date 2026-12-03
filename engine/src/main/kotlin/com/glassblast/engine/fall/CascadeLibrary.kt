@@ -25,13 +25,19 @@ object CascadeSpeed {
     fun intervalMs(level: Int): Long =
         intervalsMs[(level - 1).coerceIn(0, intervalsMs.lastIndex)]
 
-    /** The speed the HUD shows, as the design's "Speed 1.4x" pill. */
+    /**
+     * The speed the HUD shows, as the design's "Speed 1.4x" pill.
+     *
+     * The multiplier is the ratio of the slowest interval to the current one, so it is 1.0 at
+     * the first level and rises as the level does. The value carries an explicit times sign
+     * so a small "1.0x" can never be misread as "10x".
+     */
     fun multiplier(level: Int): String {
         val base = intervalsMs.first().toFloat()
         val current = intervalMs(level).toFloat()
         val ratio = base / current
         val rounded = kotlin.math.round(ratio * 10f) / 10f
-        return "${rounded}x"
+        return "×${rounded}"
     }
 
     fun label(level: Int): String = when {

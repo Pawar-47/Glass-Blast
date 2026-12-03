@@ -257,8 +257,13 @@ fun CascadeGameScreen(
             }
 
             // --- arcade controls --------------------------------------------------
+            // A fixed height, deliberately: a footer that is free to fill the remaining
+            // height takes it from the weighted arena above, which leaves the board measured
+            // at zero and therefore invisible.
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
                 horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -286,7 +291,9 @@ fun CascadeGameScreen(
                             audio.play(GlassSound.UI, volume = 0.6f)
                             control.onPress()
                         },
-                        modifier = Modifier.weight(1f),
+                        // Compact, never stretched: four controls must not become the
+                        // content of the screen.
+                        modifier = Modifier.size(48.dp),
                     )
                 }
             }
@@ -580,7 +587,6 @@ private fun ArcadeButton(
 
     Surface(
         modifier = modifier
-            .heightIn(min = 56.dp)
             .scale(scale)
             .semantics {
                 role = Role.Button
