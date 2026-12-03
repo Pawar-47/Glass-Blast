@@ -60,6 +60,26 @@ class GlassHaptics(context: Context) {
 
     fun combo() = oneShot(26, 150)
 
+    /** A short three-beat pattern: a milestone is felt as well as heard. */
+    fun milestone() {
+        if (!enabled) return
+        val device = vibrator ?: return
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                device.vibrate(
+                    VibrationEffect.createWaveform(
+                        longArrayOf(0, 20, 40, 20, 40, 30),
+                        intArrayOf(0, 140, 0, 160, 0, 190),
+                        -1,
+                    ),
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                device.vibrate(90)
+            }
+        }
+    }
+
     fun win() {
         if (!enabled) return
         val device = vibrator ?: return

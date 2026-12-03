@@ -90,6 +90,20 @@ fun GlassBlastApp(
             }
         }
 
+        // A celebration is heard and felt only when it was earned, and the tier decides how
+        // loud: a routine clear gets nothing extra, a milestone a chime, a level a fanfare.
+        LaunchedEffect(ui.celebrationTrigger) {
+            if (ui.celebrationTrigger == 0) return@LaunchedEffect
+            when {
+                ui.celebrationTier >= 3 -> {
+                    audio.play(GlassSound.MILESTONE)
+                    haptics.milestone()
+                }
+                ui.celebrationTier == 2 -> haptics.combo()
+                else -> Unit
+            }
+        }
+
         val reduced = ui.stored.reducedMotion
         // AnimatedContent declares its transitions against its own scope, so the receiver type
         // is stated explicitly. A plain () -> ContentTransform does not convert to it, and

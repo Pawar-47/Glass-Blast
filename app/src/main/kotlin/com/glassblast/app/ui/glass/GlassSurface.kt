@@ -162,6 +162,22 @@ object GlassSurface {
             cap = StrokeCap.Round,
         )
 
+        // 5b. Thickness: an inner shadow along the bottom and right edges, so the pane reads
+        // as a solid slab of glass rather than a film of colour stretched over a cell.
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    Color.Black.copy(alpha = 0.26f * alpha),
+                ),
+                start = Offset(topLeft.x, topLeft.y + size.height * 0.45f),
+                end = Offset(topLeft.x + size.width, topLeft.y + size.height),
+            ),
+            topLeft = topLeft + Offset(rim, rim),
+            size = Size(size.width - rim * 2f, size.height - rim * 2f),
+            cornerRadius = corner,
+        )
+
         // Material layer.
         when (material) {
             GlassMaterial.REINFORCED -> drawReinforcement(topLeft, size, corner, alpha)

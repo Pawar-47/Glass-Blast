@@ -74,6 +74,13 @@ data class UiState(
     val cascadeResumeAvailable: Boolean = false,
     /** The level whose briefing is open, or null when none is. */
     val cascadeIntroLevel: Int? = null,
+    /** The celebration currently earned: 0 none, 1 combo, 2 multi-line, 3 streak, 4 level. */
+    val celebrationTier: Int = 0,
+    val celebrationLabel: String = "",
+    val celebrationTrigger: Int = 0,
+    /** The next score milestone, and the consecutive-clearing streak. */
+    val milestone: Int = MilestoneStep,
+    val streak: Int = 0,
 ) {
     val board get() = session?.state?.board
 
@@ -211,6 +218,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 hintCells = emptySet(),
                 totalShatteredThisGame = 0,
                 lastGameLevel = config.levelId,
+                celebrationTier = 0,
+                celebrationLabel = "",
+                streak = 0,
+                milestone = MilestoneStep,
             )
         }
         persist(session)
@@ -222,6 +233,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val session = _ui.value.session ?: return
         if (!session.state.isPlaying || _ui.value.paused) return
 
+        val previousScore = session.state.score
         val result = try {
             engine.place(session, placement)
         } catch (error: IllegalArgumentException) {
@@ -230,6 +242,29 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         shatteredThisGame += result.resolution.shatteredCount
+
+        // The celebration is decided from real events only: a completed objective, a score
+        // milestone crossed by this move, a streak, or the size of the clear. Nothing here
+        // fires on a guess, so the burst always matches what the player just did.
+        val crossed = result.state.score / MilestoneStep > previousScore / MilestoneStep
+        val streakAfter = if (result.didClear) _ui.value.streak + 1 else 0
+        val tier = when {
+            result.status == GameStatus.WON -> 4
+            crossed -> 3
+            result.comboAfter >= 3 -> 3
+            result.totalLines >= 2 -> 2
+            result.didClear -> 1
+            else -> 0
+        }
+        val label = when {
+            result.status == GameStatus.WON -> "Level complete"
+            crossed -> "Milestone ${milestoneAfter(result.state.score)}"
+            result.comboAfter >= 3 -> "Streak ×${result.comboAfter}"
+            result.totalLines >= 3 -> "Triple clear"
+            result.totalLines == 2 -> "Double clear"
+            result.didClear -> "Clean clear"
+            else -> ""
+        }
 
         _ui.update { state ->
             state.copy(
@@ -240,6 +275,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 scoreAward = result.breakdown.takeIf { !it.isEmpty },
                 awardVisible = !result.breakdown.isEmpty,
                 totalShatteredThisGame = shatteredThisGame,
+                celebrationTier = tier,
+                celebrationLabel = label,
+                celebrationTrigger = if (tier > 0) {
+                    state.celebrationTrigger + 1
+                } else {
+                    state.celebrationTrigger
+                },
+                milestone = milestoneAfter(result.state.score),
+                streak = streakAfter,
                 toast = null,
             )
         }
@@ -247,6 +291,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         persist(result.session)
         handleOutcome(result)
     }
+
+    /** The next multiple of [MilestoneStep] at or after [score]. */
+    private fun milestoneAfter(score: Int): Int =
+        ((score / MilestoneStep) + 1) * MilestoneStep
 
     private fun handleOutcome(result: MoveResult) {
         when (result.status) {
@@ -326,6 +374,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 shatterCells = emptyList(),
                 awardVisible = false,
                 paused = false,
+                // An undone move has not happened, so nothing it earned is still celebrated.
+                celebrationTier = 0,
+                streak = 0,
             )
         }
         persist(undone)
@@ -578,11 +629,34 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun applyCascadeStep(step: CascadeStep) {
         val next = step.state
+        // A falling clear earns the same celebrations as a placement clear, and a level-up
+        // or a lost run earns the biggest one — decided from the engine's own step.
+        val tier = when {
+            next.status == FallStatus.WON -> 4
+            step.levelUp -> 3
+            step.clearedRows.size >= 2 -> 2
+            step.didClear -> 1
+            else -> 0
+        }
+        val label = when {
+            next.status == FallStatus.WON -> "Descent complete"
+            step.levelUp -> "Level ${next.level}"
+            step.clearedRows.size >= 2 -> "${step.clearedRows.size} rows at once"
+            step.didClear -> "Clean clear"
+            else -> ""
+        }
         _ui.update {
             it.copy(
                 cascade = next,
                 cascadeGhost = cascadeEngine.ghost(next),
                 cascadeLandingRows = cascadeEngine.rowsAtLanding(next),
+                celebrationTier = if (tier > 0) tier else it.celebrationTier,
+                celebrationLabel = if (tier > 0) label else it.celebrationLabel,
+                celebrationTrigger = if (tier > 0) {
+                    it.celebrationTrigger + 1
+                } else {
+                    it.celebrationTrigger
+                },
                 // Only a lock is an event worth animating: a gravity frame that merely moved
                 // the piece would otherwise restart the sound effect every frame.
                 cascadeLast = if (step.locked > 0) step else it.cascadeLast,
@@ -697,3 +771,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         return Solver.hasAnyMove(session.state.board, session.state.slots)
     }
 }
+
+
+/**
+ * How far apart the score milestones are.
+ *
+ * A milestone is a score the player can actually reach inside a session — a step of 2,500 is
+ * roughly two clean clears — so the trophy HUD's bar moves often enough to mean something,
+ * and a celebration does not fire so rarely that it reads as noise.
+ */
+private const val MilestoneStep: Int = 2500

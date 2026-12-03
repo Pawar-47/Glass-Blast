@@ -5,7 +5,7 @@ placement mechanics and satisfying glass destruction.
 
 **Platform:** Android (native, API 26+)
 **Stack:** Kotlin · Jetpack Compose · single Activity · MVVM · independent Kotlin puzzle engine
-**Status:** Playable vertical slice — all four modes, the full rule set, glass rendering and
+**Status:** Playable vertical slice — all five modes, the full rule set, glass rendering and
 fracture, audio, haptics, persistence and settings are implemented. Built and verified so far
 only by the compiler-free path described under [Status](#status).
 
@@ -82,6 +82,8 @@ Implemented but unverified without a device:
 
 - The Compose UI, glass rendering, fracture animation, drag and tap placement, audio
   synthesis, haptics, settings and lifecycle restoration.
+- The trophy HUD, the celebration layer and the new move / milestone / achievement sounds,
+  which are all UI and audio code with no test beyond the compiler.
 - The dock glyph layout, which is pure arithmetic and has its own JVM unit test.
 
 Not implemented:

@@ -86,3 +86,23 @@ The second design export changes the canvas, not the material model. Three addit
 The six glass families are now one set of jewel tones on both polarities, exactly as the
 design system gives them. The `dark` argument stays on `glassFamilyOf` because every caller
 already knows its polarity and a future variant needs the hook, not a new signature.
+
+
+## Light, celebration and the trophy HUD
+
+Three more parts of the improvement pass, all of them in the presentation layer:
+
+- **Thickness.** `paintCell` now draws an inner shadow along the bottom and right edges on
+  top of the dome, so a pane reads as a slab rather than a film. It is one more rounded
+  rect per cell — bounded work, and the same call for every board, dock and emblem.
+- **Celebration** (`ui/glass/Celebration.kt`). A burst whose tier is decided by real events
+  only: 1 for a combo, 2 for a multi-line clear, 3 for a streak or a score milestone, 4 for a
+  completed level. The tier sets the particle count (6 to 18), the ring count and the length,
+  so a routine clear stays quick. It is drawn in the top portion of the screen, above the
+  board's own cells, so a burst can never hide the move it celebrates; with reduced motion it
+  draws one soft ring and no sparks.
+- **The trophy HUD** (`ui/game/ScoreHud.kt`). Score, stored best, level inside a drawn trophy
+  cup, the combo multiplier, the consecutive-clear streak, the lines cleared and the next
+  score milestone as a fraction earned. Every value is live: the mode-specific trailing value
+  (moves left, or the daily best) is passed in rather than guessed, and a milestone the
+  player has not reached is never shown as reached.

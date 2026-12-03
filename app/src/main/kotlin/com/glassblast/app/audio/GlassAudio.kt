@@ -17,6 +17,7 @@ import kotlin.random.Random
 /** The game's sound vocabulary. */
 enum class GlassSound(val fileName: String) {
     PICKUP("pickup"),
+    MOVE("move"),
     PLACE("place"),
     INVALID("invalid"),
     CRACK("crack"),
@@ -26,6 +27,8 @@ enum class GlassSound(val fileName: String) {
     CHAIN("chain"),
     PRISM("prism"),
     EXPLOSIVE("explosive"),
+    MILESTONE("milestone"),
+    ACHIEVEMENT("achievement"),
     LEVEL_COMPLETE("level_complete"),
     GAME_OVER("game_over"),
     UI("ui"),
@@ -106,6 +109,7 @@ object GlassSynth {
         val random = Random(sound.ordinal * 7919 + 13)
         val durationMs = when (sound) {
             GlassSound.PICKUP -> 90
+            GlassSound.MOVE -> 70
             GlassSound.PLACE -> 150
             GlassSound.INVALID -> 160
             GlassSound.CRACK -> 140
@@ -115,6 +119,8 @@ object GlassSynth {
             GlassSound.CHAIN -> 520
             GlassSound.PRISM -> 560
             GlassSound.EXPLOSIVE -> 480
+            GlassSound.MILESTONE -> 700
+            GlassSound.ACHIEVEMENT -> 900
             GlassSound.LEVEL_COMPLETE -> 900
             GlassSound.GAME_OVER -> 800
             GlassSound.UI -> 60
@@ -125,6 +131,12 @@ object GlassSynth {
             GlassSound.PICKUP -> {
                 buffer.tone(1240f, 0.30f, 0.030f)
                 buffer.tone(2480f, 0.12f, 0.018f)
+            }
+            GlassSound.MOVE -> {
+                // A softer, shorter tick than a pickup: moving a piece must never read as
+                // picking one up.
+                buffer.tone(1560f, 0.18f, 0.018f)
+                buffer.tone(3120f, 0.07f, 0.012f)
             }
             GlassSound.PLACE -> {
                 buffer.tone(880f, 0.34f, 0.045f)
@@ -177,6 +189,23 @@ object GlassSynth {
                 buffer.tone(90f, 0.44f, 0.16f, endFreq = 42f)
                 buffer.noise(0.46f, 0.18f, 0.30f, random)
                 buffer.noise(0.22f, 0.06f, 0.90f, random)
+            }
+            GlassSound.MILESTONE -> {
+                // A rising four-note arpeggio with a bright tail: the reward sound.
+                buffer.tone(523f, 0.26f, 0.16f, startFraction = 0.00f)
+                buffer.tone(659f, 0.24f, 0.16f, startFraction = 0.12f)
+                buffer.tone(784f, 0.24f, 0.18f, startFraction = 0.24f)
+                buffer.tone(1047f, 0.26f, 0.30f, startFraction = 0.36f)
+                buffer.tone(2093f, 0.10f, 0.24f, startFraction = 0.44f)
+                buffer.noise(0.08f, 0.24f, 0.85f, random)
+            }
+            GlassSound.ACHIEVEMENT -> {
+                // Bells over a shimmer: the longest celebration in the vocabulary.
+                buffer.tone(1319f, 0.22f, 0.24f, startFraction = 0.00f)
+                buffer.tone(1976f, 0.20f, 0.30f, startFraction = 0.08f)
+                buffer.tone(2637f, 0.16f, 0.26f, startFraction = 0.18f)
+                buffer.tone(3951f, 0.10f, 0.20f, startFraction = 0.26f)
+                buffer.noise(0.10f, 0.34f, 0.92f, random)
             }
             GlassSound.LEVEL_COMPLETE -> {
                 buffer.tone(659f, 0.22f, 0.16f, startFraction = 0.00f)

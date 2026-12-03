@@ -69,6 +69,7 @@ import com.glassblast.app.ui.components.GlassModal
 import com.glassblast.app.ui.components.GlassPrimaryButton
 import com.glassblast.app.ui.components.GlassSecondaryButton
 import com.glassblast.app.ui.game.DockSizing
+import com.glassblast.app.ui.glass.CelebrationOverlay
 import com.glassblast.app.ui.glass.GlassSurface
 import com.glassblast.app.ui.glass.ShatterQuality
 import com.glassblast.app.ui.glass.drawGlassCell
@@ -225,8 +226,14 @@ fun CascadeGameScreen(
                     shatterCells = ui.cascadeShatter,
                     shatterTrigger = ui.cascadeTrigger,
                     shatterQuality = quality,
-                    onMove = { viewModel.cascadeMove(it) },
-                    onRotate = { viewModel.cascadeRotate() },
+                    onMove = {
+                        audio.play(GlassSound.MOVE, volume = 0.5f)
+                        viewModel.cascadeMove(it)
+                    },
+                    onRotate = {
+                        audio.play(GlassSound.MOVE, volume = 0.5f)
+                        viewModel.cascadeRotate()
+                    },
                     onSoftDrop = { viewModel.cascadeSoftDrop() },
                     modifier = Modifier.weight(2f),
                 )
@@ -284,6 +291,20 @@ fun CascadeGameScreen(
                 }
             }
         }
+
+        // The celebration stays above the arena, so a burst never hides the field a player is
+        // still steering into.
+        CelebrationOverlay(
+            trigger = ui.celebrationTrigger,
+            tier = ui.celebrationTier,
+            label = ui.celebrationLabel,
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.34f)
+                .align(Alignment.TopCenter)
+                .padding(top = 56.dp),
+            enabled = !GlassTheme.reducedMotion,
+        )
 
         // --- award toast ---------------------------------------------------------
         AnimatedVisibility(

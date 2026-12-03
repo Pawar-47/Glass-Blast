@@ -45,7 +45,9 @@ import com.glassblast.app.ui.components.GlassIconButton
 import com.glassblast.app.ui.components.GlassModal
 import com.glassblast.app.ui.components.GlassPrimaryButton
 import com.glassblast.app.ui.components.GlassSecondaryButton
+import com.glassblast.app.ui.game.ScoreHud
 import com.glassblast.app.ui.game.GameplayTable
+import com.glassblast.app.ui.glass.CelebrationOverlay
 import com.glassblast.app.ui.glass.ShatterQuality
 import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassSpacing
@@ -135,42 +137,25 @@ fun GameScreen(
                 )
             }
 
-            // --- score bar -------------------------------------------------------
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(palette.surfaceLowest, RoundedCornerShape(GlassRadii.lg))
-                    .padding(horizontal = GlassSpacing.lg, vertical = GlassSpacing.md),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Score", style = GlassTheme.type.labelSmall, color = palette.onSurfaceVariant)
-                    Text(
-                        text = formatScore(state.score),
-                        style = GlassTheme.type.score,
-                        color = palette.onSurface,
-                    )
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = when (config.mode) {
-                            GameMode.JOURNEY -> "Moves left"
-                            GameMode.DAILY -> "Daily best"
-                            else -> "Best"
-                        },
-                        style = GlassTheme.type.labelSmall,
-                        color = palette.onSurfaceVariant,
-                    )
-                    Text(
-                        text = when (config.mode) {
-                            GameMode.JOURNEY -> (state.moveLimitRemaining ?: 0).toString()
-                            else -> formatScore(ui.stored.bestScore)
-                        },
-                        style = GlassTheme.type.scoreSmall,
-                        color = palette.primary,
-                    )
-                }
-            }
+            // --- trophy HUD ------------------------------------------------------
+            ScoreHud(
+                score = state.score,
+                best = ui.stored.bestScore,
+                level = config.levelId ?: (1 + state.linesCleared / 10),
+                combo = state.combo,
+                streak = ui.streak,
+                lines = state.linesCleared,
+                milestone = ui.milestone,
+                trailingLabel = when (config.mode) {
+                    GameMode.JOURNEY -> "Moves left"
+                    GameMode.DAILY -> "Daily best"
+                    else -> "Best"
+                },
+                trailingValue = when (config.mode) {
+                    GameMode.JOURNEY -> (state.moveLimitRemaining ?: 0).toString()
+                    else -> formatScore(ui.stored.bestScore)
+                },
+            )
 
             // --- objective -------------------------------------------------------
             val objective = state.objectiveProgress
@@ -268,6 +253,20 @@ fun GameScreen(
                 )
             }
         }
+
+        // The celebration sits above the board's top edge and never over the cells the player
+        // is still reading, so a burst cannot hide the move it is celebrating.
+        CelebrationOverlay(
+            trigger = ui.celebrationTrigger,
+            tier = ui.celebrationTier,
+            label = ui.celebrationLabel,
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.46f)
+                .align(Alignment.TopCenter)
+                .padding(top = 96.dp),
+            enabled = !GlassTheme.reducedMotion,
+        )
 
         // --- award toast ---------------------------------------------------------
         AnimatedVisibility(
