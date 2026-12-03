@@ -1,0 +1,254 @@
+"""Render original Glass Blast crystal assets with Blender.
+
+Usage:
+  blender -b --python tools/blender/render_glass_blast_assets.py -- --output-dir /path/to/output
+
+The script creates three transparent PNG renders: a jewel cluster, a trophy, and an
+achievement medallion. Geometry and materials are original and procedural; no third-party
+mesh or texture is embedded. Tested target: Blender 4.2+ (Eevee Next).
+"""
+from __future__ import annotations
+
+import argparse
+import math
+import os
+import sys
+
+import bpy
+from mathutils import Vector
+
+
+def arguments():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output-dir", default="app/src/main/res/drawable-nodpi/generated")
+    parser.add_argument("--resolution", type=int, default=1024)
+    return parser.parse_args(argv)
+
+
+def clear_scene():
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    for datablocks in (bpy.data.meshes, bpy.data.curves, bpy.data.materials, bpy.data.cameras, bpy.data.lights):
+        for block in list(datablocks):
+            if block.users == 0:
+                datablocks.remove(block)
+
+
+def set_socket(node, names, value):
+    for name in names:
+        socket = node.inputs.get(name)
+        if socket is not None:
+            socket.default_value = value
+            return
+
+
+def glass_material(name, color):
+    material = bpy.data.materials.new(name)
+    material.diffuse_color = (*color, 1.0)
+    material.use_nodes = True
+    shader = material.node_tree.nodes.get("Principled BSDF")
+    set_socket(shader, ("Base Color",), (*color, 1.0))
+    set_socket(shader, ("Metallic",), 0.12)
+    set_socket(shader, ("Roughness",), 0.12)
+    set_socket(shader, ("IOR",), 1.47)
+    set_socket(shader, ("Transmission Weight", "Transmission"), 0.28)
+    set_socket(shader, ("Coat Weight", "Clearcoat"), 0.48)
+    set_socket(shader, ("Coat Roughness", "Clearcoat Roughness"), 0.08)
+    return material
+
+
+def metal_material(name, color, metallic=0.86, roughness=0.2):
+    material = bpy.data.materials.new(name)
+    material.diffuse_color = (*color, 1.0)
+    material.use_nodes = True
+    shader = material.node_tree.nodes.get("Principled BSDF")
+    set_socket(shader, ("Base Color",), (*color, 1.0))
+    set_socket(shader, ("Metallic",), metallic)
+    set_socket(shader, ("Roughness",), roughness)
+    set_socket(shader, ("Coat Weight", "Clearcoat"), 0.35)
+    return material
+
+
+def faceted_gem(name, location, scale, material):
+    sides = 10
+    rings = ((0.22, 0.34), (0.43, 0.22), (0.58, 0.02), (0.40, -0.19), (0.025, -0.43))
+    vertices = []
+    for radius, z in rings:
+        for i in range(sides):
+            angle = (2.0 * math.pi * i / sides) + math.pi / sides
+            vertices.append((math.cos(angle) * radius, math.sin(angle) * radius, z))
+    faces = []
+    for ring in range(len(rings) - 1):
+        for i in range(sides):
+            a = ring * sides + i
+            b = ring * sides + (i + 1) % sides
+            c = (ring + 1) * sides + (i + 1) % sides
+            d = (ring + 1) * sides + i
+            if (i + ring) % 2:
+                faces.extend(((a, b, d), (b, c, d)))
+            else:
+                faces.extend(((a, b, c), (a, c, d)))
+    faces.append(tuple(range(sides)))
+    faces.append(tuple((len(rings) - 1) * sides + i for i in reversed(range(sides))))
+    mesh = bpy.data.meshes.new(name + " Facets")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.materials.append(material)
+    mesh.update()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    obj.location = location
+    obj.scale = scale
+    bevel = obj.modifiers.new("Micro bevels catching the studio lights", "BEVEL")
+    bevel.width = 0.008
+    bevel.segments = 2
+    bevel.limit_method = "ANGLE"
+    obj.modifiers.new("Weighted facet normals", "WEIGHTED_NORMAL")
+    return obj
+
+
+def cylinder(name, radius, depth, location, material, bevel=0.04):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=radius, depth=depth, location=location)
+    obj = bpy.context.object
+    obj.name = name
+    obj.data.materials.append(material)
+    if bevel:
+        modifier = obj.modifiers.new("Machined edge glints", "BEVEL")
+        modifier.width = bevel
+        modifier.segments = 3
+        obj.modifiers.new("Weighted normals", "WEIGHTED_NORMAL")
+    return obj
+
+
+def lathe(name, profile, material, segments=96):
+    vertices = []
+    for radius, z in profile:
+        for i in range(segments):
+            angle = 2.0 * math.pi * i / segments
+            vertices.append((math.cos(angle) * radius, math.sin(angle) * radius, z))
+    faces = []
+    for ring in range(len(profile) - 1):
+        for i in range(segments):
+            a = ring * segments + i
+            b = ring * segments + (i + 1) % segments
+            c = (ring + 1) * segments + (i + 1) % segments
+            d = (ring + 1) * segments + i
+            faces.append((a, b, c, d))
+    mesh = bpy.data.meshes.new(name + " turned mesh")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.materials.append(material)
+    mesh.update()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    bevel = obj.modifiers.new("Polished profile edges", "BEVEL")
+    bevel.width = 0.018
+    bevel.segments = 3
+    obj.modifiers.new("Weighted normals", "WEIGHTED_NORMAL")
+    return obj
+
+
+def area_light(name, location, energy, color, size, target=(0, 0, 0)):
+    bpy.ops.object.light_add(type="AREA", location=location)
+    light = bpy.context.object
+    light.name = name
+    light.data.energy = energy
+    light.data.color = color
+    light.data.shape = "DISK"
+    light.data.size = size
+    light.rotation_euler = (Vector(target) - light.location).to_track_quat("-Z", "Y").to_euler()
+
+
+def setup_camera(target=(0, 0, 0), distance=8.0, height=1.3, ortho=4.0):
+    bpy.ops.object.camera_add(location=(0, -distance, height))
+    camera = bpy.context.object
+    camera.name = "Asset render camera"
+    camera.rotation_euler = (Vector(target) - camera.location).to_track_quat("-Z", "Y").to_euler()
+    camera.data.type = "ORTHO"
+    camera.data.ortho_scale = ortho
+    bpy.context.scene.camera = camera
+
+
+def setup_render(path, resolution):
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.eevee.taa_render_samples = 96
+    scene.render.resolution_x = resolution
+    scene.render.resolution_y = resolution
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.render.film_transparent = True
+    scene.view_settings.view_transform = "AgX"
+    scene.render.filepath = path
+    scene.world.color = (0.018, 0.008, 0.045)
+
+
+def render_cluster(output, resolution):
+    clear_scene()
+    purple = glass_material("Amethyst optical glass", (0.30, 0.055, 0.82))
+    blue = glass_material("Sapphire optical glass", (0.025, 0.24, 0.92))
+    amber = glass_material("Golden amber optical glass", (1.0, 0.39, 0.035))
+    faceted_gem("Hero central amethyst", (0, 0, 0.18), (1.18, 1.0, 1.18), purple)
+    faceted_gem("Left sapphire", (-0.83, 0.04, -0.18), (0.78, 0.78, 0.78), blue)
+    faceted_gem("Right golden citrine", (0.83, 0.04, -0.18), (0.78, 0.78, 0.78), amber)
+    area_light("Large softbox left", (-3.5, -4.0, 4.8), 850, (0.72, 0.58, 1.0), 4.0)
+    area_light("Cool rim right", (3.0, 1.8, 2.8), 1100, (0.34, 0.58, 1.0), 3.0)
+    area_light("Warm top strip", (0.2, -1.0, 5.0), 700, (1.0, 0.72, 0.42), 2.2)
+    setup_camera(target=(0, 0, 0), distance=7.8, height=1.25, ortho=3.65)
+    setup_render(output, resolution)
+    bpy.ops.render.render(write_still=True)
+
+
+def render_trophy(output, resolution):
+    clear_scene()
+    gold = metal_material("Champagne gold", (0.95, 0.58, 0.12))
+    gold_light = metal_material("Pale polished gold", (1.0, 0.78, 0.34), 0.9, 0.14)
+    amethyst = glass_material("Trophy amethyst", (0.32, 0.06, 0.88))
+    lathe("Sculpted trophy bowl", ((0.30, 0.36), (0.43, 0.43), (0.58, 0.82), (0.64, 1.16), (0.56, 1.22), (0.48, 0.82), (0.30, 0.55)), gold_light)
+    for x in (-0.58, 0.58):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.28, minor_radius=0.065, major_segments=64, minor_segments=16, location=(x, 0, 0.98), rotation=(math.pi / 2, 0, 0))
+        handle = bpy.context.object
+        handle.name = "Swept trophy handle"
+        handle.scale = (1.0, 1.25, 1.0)
+        handle.data.materials.append(gold)
+    cylinder("Trophy neck", 0.22, 0.28, (0, 0, 0.28), gold)
+    cylinder("Trophy foot", 0.55, 0.16, (0, 0, 0.12), gold_light)
+    cylinder("Trophy plinth", 0.72, 0.18, (0, 0, -0.02), gold)
+    faceted_gem("Amethyst trophy inset", (0, -0.51, 0.84), (0.32, 0.22, 0.32), amethyst)
+    area_light("Gold key softbox", (-3.0, -4.0, 4.0), 950, (1.0, 0.72, 0.38), 3.5)
+    area_light("Cool edge softbox", (3.0, 1.2, 2.5), 1150, (0.52, 0.48, 1.0), 2.8)
+    area_light("Top highlight", (0.0, -1.0, 5.0), 650, (1.0, 0.9, 0.68), 2.0)
+    setup_camera(target=(0, 0, 0.58), distance=8.2, height=1.55, ortho=3.1)
+    setup_render(output, resolution)
+    bpy.ops.render.render(write_still=True)
+
+
+def render_medallion(output, resolution):
+    clear_scene()
+    gold = metal_material("Medal warm gold", (0.98, 0.64, 0.16))
+    purple = glass_material("Medal violet crystal", (0.38, 0.08, 0.94))
+    blue = glass_material("Medal sapphire crystal", (0.04, 0.32, 0.98))
+    cylinder("Medal outer rim", 1.0, 0.20, (0, 0, 0), gold, 0.06)
+    cylinder("Medal inner face", 0.84, 0.22, (0, -0.12, 0), metal_material("Medal inset", (0.36, 0.14, 0.66), 0.72, 0.24), 0.035)
+    faceted_gem("Medal centre jewel", (0, -0.28, 0.02), (0.62, 0.56, 0.62), purple)
+    faceted_gem("Medal side glint left", (-0.58, -0.12, 0.02), (0.20, 0.18, 0.20), blue)
+    faceted_gem("Medal side glint right", (0.58, -0.12, 0.02), (0.20, 0.18, 0.20), blue)
+    area_light("Medal key", (-3.0, -4.0, 3.5), 900, (1.0, 0.78, 0.45), 3.0)
+    area_light("Medal violet rim", (2.5, 1.0, 2.5), 1000, (0.56, 0.38, 1.0), 2.5)
+    setup_camera(target=(0, 0, 0), distance=7.5, height=0.8, ortho=2.75)
+    setup_render(output, resolution)
+    bpy.ops.render.render(write_still=True)
+
+
+def main():
+    args = arguments()
+    output_dir = os.path.abspath(args.output_dir)
+    os.makedirs(output_dir, exist_ok=True)
+    render_cluster(os.path.join(output_dir, "glass_blast_hero_crystals.png"), args.resolution)
+    render_trophy(os.path.join(output_dir, "glass_blast_trophy.png"), args.resolution)
+    render_medallion(os.path.join(output_dir, "glass_blast_achievement_medal.png"), args.resolution)
+    print("Glass Blast assets rendered to:", output_dir)
+
+
+if __name__ == "__main__":
+    main()
