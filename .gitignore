@@ -1,0 +1,54 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# Android
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+captures/
+.externalNativeBuild/
+.cxx/
+*.jks
+*.keystore
+!debug.keystore
+output.json
+release/
+
+# Kotlin
+.kotlin/
+
+# IDE — Android Studio / IntelliJ
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+.navigation/
+gen/
+
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Logs and temporary files
+*.log
+*.hprof
+/tmp/
+/temp/
+*.tmp
+
+# Secrets — never commit these
+.env
+.env.*
+secrets.properties
+keystore.properties
+google-services.json
