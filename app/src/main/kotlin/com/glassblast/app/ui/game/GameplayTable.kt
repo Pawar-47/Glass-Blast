@@ -7,11 +7,12 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -110,6 +111,12 @@ fun GameplayTable(
     val geometry = remember(boardWidthPx, boardSize) {
         if (boardWidthPx <= 0f) null else buildGeometry(boardWidthPx, boardSize, boardWidthPx * 0.02f)
     }
+
+    // The dock prefers a cell a little smaller than a board cell, so a piece in the dock
+    // reads as the same glass as the piece on the board. Before the board has been
+    // measured, a plain dp value is used instead.
+    val fallbackCellPx = with(density) { 18.dp.toPx() }
+    val dockCellPx = DockSizing.preferredCell(geometry?.cellPx ?: fallbackCellPx)
 
     fun previewFor(slot: Int, piece: Piece, pointerRoot: Offset): PlacementPreview? {
         val coords = boardCoords ?: return null
@@ -290,6 +297,7 @@ fun GameplayTable(
                         selectedSlot = if (selectedSlot == slot) null else slot
                         if (selectedSlot != null) onPickup()
                     },
+                    preferredCellPx = dockCellPx,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -307,6 +315,8 @@ private fun DockSlot(
     onDrag: (Offset) -> Unit,
     onDragEnd: () -> Unit,
     onTap: () -> Unit,
+    /** The cell size this slot would like, from the board's own cell size. */
+    preferredCellPx: Float,
     modifier: Modifier = Modifier,
 ) {
     val palette = GlassTheme.palette
@@ -372,34 +382,39 @@ private fun DockSlot(
                 color = palette.primary,
             )
             else -> {
-                val cell = 20.dp
-                val gap = 2.dp
-                Canvas(
+                // The glyph is measured from the slot's own constraints, not from an aspect
+                // ratio: a piece that is taller than it is wide used to be measured taller
+                // than its slot and clipped. DockSizing.layout picks one cell size from both
+                // the container and the piece's span, so the glyph always fits and always
+                // keeps its padding.
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .aspectRatio(piece.shape.width.toFloat() / piece.shape.height.toFloat())
-                        .padding(horizontal = GlassSpacing.md, vertical = GlassSpacing.xs),
+                        .height(56.dp)
+                        .padding(horizontal = GlassSpacing.xs),
                 ) {
-                    val unit = minOf(
-                        (size.width - gap.toPx() * (piece.shape.width - 1)) / piece.shape.width,
-                        (size.height - gap.toPx() * (piece.shape.height - 1)) / piece.shape.height,
+                    val layout = DockSizing.layout(
+                        shapeWidth = piece.shape.width,
+                        shapeHeight = piece.shape.height,
+                        containerWidth = constraints.maxWidth.toFloat(),
+                        containerHeight = constraints.maxHeight.toFloat(),
+                        preferredCellPx = preferredCellPx,
                     )
-                    val originX = (size.width - (unit * piece.shape.width + gap.toPx() * (piece.shape.width - 1))) / 2f
-                    val originY = (size.height - (unit * piece.shape.height + gap.toPx() * (piece.shape.height - 1))) / 2f
-                    for (offset in piece.shape.offsets) {
-                        val topLeft = Offset(
-                            originX + offset.dx * (unit + gap.toPx()),
-                            originY + offset.dy * (unit + gap.toPx()),
-                        )
-                        drawGlassCell(
-                            topLeft = topLeft,
-                            size = Size(unit, unit),
-                            radius = unit * 0.18f,
-                            family = glassFamilyOf(piece.color, !palette.isLight),
-                            material = piece.material,
-                            facet = GlassSurface.facetFor(piece.color),
-                            showFacet = false,
-                        )
+                    if (!layout.isEmpty) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            for (offset in piece.shape.offsets) {
+                                val (left, top) = layout.cellTopLeft(offset.dx, offset.dy)
+                                drawGlassCell(
+                                    topLeft = Offset(left, top),
+                                    size = Size(layout.cellPx, layout.cellPx),
+                                    radius = layout.cellPx * 0.2f,
+                                    family = glassFamilyOf(piece.color, !palette.isLight),
+                                    material = piece.material,
+                                    facet = GlassSurface.facetFor(piece.color),
+                                    showFacet = false,
+                                )
+                            }
+                        }
                     }
                 }
             }

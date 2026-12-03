@@ -61,3 +61,15 @@ placement rules, the same clearing, the same glass.
 Nothing in `GameEngine` branches on the mode except the Zen refresh and the objective check.
 Everything else — placement, clearing, chains, scoring, the dock, the generator — is shared,
 which is why a rule fixed once is fixed in all four modes.
+
+
+## Glass Cascade
+
+The fifth mode is the falling one: pieces enter from the top and the player steers, turns and
+drops them. It is a separate engine (`com.glassblast.engine.fall`) and a separate screen pair,
+not a flag on the placement game, so that nothing in Classic Blast had to change to make room
+for it. Levels, gravity, obstacles, the black hole and the save format are documented in
+[CASCADE.md](CASCADE.md).
+
+The other four modes are unchanged: the same board rules, the same generator, the same
+specials, the same saves.

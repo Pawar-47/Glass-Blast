@@ -7,6 +7,13 @@ import com.glassblast.app.data.GameRepository
 import com.glassblast.app.data.StoredState
 import com.glassblast.app.ui.nav.Screen
 import com.glassblast.engine.core.Coord
+import com.glassblast.engine.fall.ActivePiece
+import com.glassblast.engine.fall.CascadeCodec
+import com.glassblast.engine.fall.CascadeEngine
+import com.glassblast.engine.fall.CascadeLibrary
+import com.glassblast.engine.fall.CascadeState
+import com.glassblast.engine.fall.CascadeStep
+import com.glassblast.engine.fall.FallStatus
 import com.glassblast.engine.game.DailyChallenge
 import com.glassblast.engine.game.GameConfig
 import com.glassblast.engine.game.GameEngine
@@ -51,6 +58,20 @@ data class UiState(
     val dailyPlayedScore: Int? = null,
     val hintCells: Set<Coord> = emptySet(),
     val totalShatteredThisGame: Int = 0,
+    /** The falling mode's position, and everything the falling screen animates. */
+    val cascade: CascadeState? = null,
+    val cascadeGhost: ActivePiece? = null,
+    /** Rows that would clear if the piece were dropped now, for the board's highlight. */
+    val cascadeLandingRows: List<Int> = emptyList(),
+    val cascadeLast: CascadeStep? = null,
+    val cascadeShatter: List<ShatteredCell> = emptyList(),
+    val cascadeTrigger: Int = 0,
+    val cascadeAward: ScoreBreakdown? = null,
+    val cascadeAwardVisible: Boolean = false,
+    val cascadePaused: Boolean = false,
+    val cascadeStars: Int = 0,
+    val cascadeCleared: Boolean = false,
+    val cascadeResumeAvailable: Boolean = false,
 ) {
     val board get() = session?.state?.board
 
@@ -87,6 +108,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         stored = stored,
                         dailyPlayedScore = stored.dailyScores[DailyChallenge.keyFor(DailyChallenge.today())],
                         resumeAvailable = stored.savedSession != null,
+                        cascadeResumeAvailable = stored.savedCascade != null,
                     )
                 }
             }
@@ -365,6 +387,252 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         viewModelScope.launch { repository.saveSession(null) }
+    }
+
+    // --- glass cascade ------------------------------------------------------------
+
+    /**
+     * The falling mode.
+     *
+     * The engine is driven by elapsed time handed in from the screen's own frame clock, so
+     * nothing here starts a timer of its own and a paused game costs nothing. The position is
+     * written to disk after every lock, which is the same promise the placement mode keeps.
+     */
+
+    private val cascadeEngine = CascadeEngine()
+
+    fun openCascade() {
+        _ui.update { it.copy(screen = Screen.Cascade, cascadePaused = false) }
+    }
+
+    fun startCascadeLevel(levelId: Int) {
+        val level = CascadeLibrary.level(levelId) ?: return
+        val state = cascadeEngine.newGame(level.toConfig())
+        _ui.update {
+            it.copy(
+                cascade = state,
+                cascadeGhost = cascadeEngine.ghost(state),
+                cascadeLandingRows = cascadeEngine.rowsAtLanding(state),
+                cascadeLast = null,
+                cascadeShatter = emptyList(),
+                cascadeTrigger = 0,
+                cascadeAward = null,
+                cascadeAwardVisible = false,
+                cascadePaused = false,
+                cascadeStars = 0,
+                cascadeCleared = false,
+                screen = Screen.CascadeGame,
+                toast = null,
+            )
+        }
+        persistCascade(state)
+    }
+
+    fun restartCascade() {
+        val config = _ui.value.cascade?.config ?: return
+        val state = cascadeEngine.newGame(config)
+        _ui.update {
+            it.copy(
+                cascade = state,
+                cascadeGhost = cascadeEngine.ghost(state),
+                cascadeLandingRows = cascadeEngine.rowsAtLanding(state),
+                cascadeLast = null,
+                cascadeShatter = emptyList(),
+                cascadeAward = null,
+                cascadeAwardVisible = false,
+                cascadePaused = false,
+                cascadeStars = 0,
+                cascadeCleared = false,
+            )
+        }
+        persistCascade(state)
+    }
+
+    fun resumeSavedCascade() {
+        val encoded = _ui.value.stored.savedCascade ?: return
+        val restored = try {
+            CascadeCodec.decode(encoded)
+        } catch (error: SaveFormatException) {
+            viewModelScope.launch { repository.saveCascade(null) }
+            _ui.update { it.copy(toast = "That saved run could not be restored") }
+            return
+        }
+        _ui.update {
+            it.copy(
+                cascade = restored,
+                cascadeGhost = cascadeEngine.ghost(restored),
+                cascadeLandingRows = cascadeEngine.rowsAtLanding(restored),
+                cascadeLast = null,
+                cascadeShatter = emptyList(),
+                cascadeAward = null,
+                cascadeAwardVisible = false,
+                cascadePaused = restored.status == FallStatus.PAUSED,
+                cascadeStars = 0,
+                cascadeCleared = false,
+                screen = Screen.CascadeGame,
+            )
+        }
+    }
+
+    /** One frame of falling play. The screen calls this with its own frame delta. */
+    fun cascadeTick(elapsedMs: Long) {
+        val state = _ui.value.cascade ?: return
+        if (!state.isPlaying || _ui.value.cascadePaused) return
+        applyCascadeStep(cascadeEngine.advance(state, elapsedMs))
+    }
+
+    fun cascadeMove(dx: Int) {
+        val state = _ui.value.cascade ?: return
+        if (!state.isPlaying || _ui.value.cascadePaused) return
+        val input = cascadeEngine.move(state, dx)
+        if (input.accepted) adoptCascade(input.state)
+    }
+
+    fun cascadeRotate(clockwise: Boolean = true) {
+        val state = _ui.value.cascade ?: return
+        if (!state.isPlaying || _ui.value.cascadePaused) return
+        val input = cascadeEngine.rotate(state, clockwise)
+        if (input.accepted) adoptCascade(input.state) else _ui.update { it.copy(toast = "No room to turn") }
+    }
+
+    fun cascadeSoftDrop() {
+        val state = _ui.value.cascade ?: return
+        if (!state.isPlaying || _ui.value.cascadePaused) return
+        val input = cascadeEngine.softDrop(state)
+        if (input.accepted) adoptCascade(input.state)
+    }
+
+    fun cascadeHardDrop() {
+        val state = _ui.value.cascade ?: return
+        if (!state.isPlaying || _ui.value.cascadePaused) return
+        applyCascadeStep(cascadeEngine.hardDrop(state))
+    }
+
+    fun pauseCascade() {
+        val state = _ui.value.cascade ?: return
+        if (!state.isPlaying) return
+        val paused = cascadeEngine.pause(state)
+        _ui.update { it.copy(cascade = paused, cascadePaused = true) }
+        persistCascade(paused)
+    }
+
+    fun resumeCascade() {
+        val state = _ui.value.cascade ?: return
+        val playing = cascadeEngine.resume(state)
+        _ui.update { it.copy(cascade = playing, cascadePaused = false) }
+        persistCascade(playing)
+    }
+
+    /** Back to the level map, keeping the saved position so the run can be resumed. */
+    fun leaveCascade() {
+        _ui.update { it.copy(screen = Screen.Cascade, cascadePaused = false) }
+    }
+
+    fun abandonCascade() {
+        _ui.update {
+            it.copy(
+                screen = Screen.Cascade,
+                cascade = null,
+                cascadeGhost = null,
+                cascadeLast = null,
+                cascadeShatter = emptyList(),
+                cascadeAwardVisible = false,
+                cascadePaused = false,
+            )
+        }
+        viewModelScope.launch { repository.saveCascade(null) }
+    }
+
+    fun dismissCascadeAward() {
+        _ui.update { it.copy(cascadeAwardVisible = false) }
+    }
+
+    fun nextCascadeLevel(): Int? {
+        val levelId = _ui.value.cascade?.config?.levelId ?: return null
+        return CascadeLibrary.level(levelId + 1)?.id
+    }
+
+    private fun adoptCascade(state: CascadeState) {
+        _ui.update {
+            it.copy(
+                cascade = state,
+                cascadeGhost = cascadeEngine.ghost(state),
+                cascadeLandingRows = cascadeEngine.rowsAtLanding(state),
+            )
+        }
+    }
+
+    private fun applyCascadeStep(step: CascadeStep) {
+        val next = step.state
+        _ui.update {
+            it.copy(
+                cascade = next,
+                cascadeGhost = cascadeEngine.ghost(next),
+                cascadeLandingRows = cascadeEngine.rowsAtLanding(next),
+                cascadeLast = step,
+                cascadeShatter = step.shattered,
+                cascadeTrigger = if (step.shattered.isEmpty()) {
+                    it.cascadeTrigger
+                } else {
+                    it.cascadeTrigger + 1
+                },
+                cascadeAward = if (step.awards.isEmpty()) {
+                    it.cascadeAward
+                } else {
+                    step.latestAward?.breakdown?.takeIf { award -> !award.isEmpty }
+                },
+                // A frame with no lock must not dismiss the award it is already showing.
+                cascadeAwardVisible = if (step.awards.isEmpty()) {
+                    it.cascadeAwardVisible
+                } else {
+                    step.latestAward != null
+                },
+            )
+        }
+        if (step.locked > 0) persistCascade(next)
+        when (next.status) {
+            FallStatus.WON -> recordCascadeWin(next)
+            FallStatus.LOST -> recordCascadeLoss(next)
+            else -> Unit
+        }
+    }
+
+    private fun recordCascadeWin(state: CascadeState) {
+        val levelId = state.config.levelId
+        val stars = levelId?.let { CascadeLibrary.level(it)?.starsFor(state.score) } ?: 3
+        _ui.update {
+            it.copy(
+                cascadeStars = stars,
+                cascadeCleared = true,
+                cascadeAwardVisible = false,
+                cascadePaused = false,
+            )
+        }
+        viewModelScope.launch {
+            if (levelId != null) repository.recordCascadeLevel(levelId, stars, state.score)
+            repository.recordCascadeRun(state.score, state.linesCleared, state.shatteredCells)
+            repository.saveCascade(null)
+        }
+    }
+
+    private fun recordCascadeLoss(state: CascadeState) {
+        _ui.update {
+            it.copy(
+                cascadeStars = 0,
+                cascadeCleared = false,
+                cascadeAwardVisible = false,
+                cascadePaused = false,
+            )
+        }
+        viewModelScope.launch {
+            repository.recordCascadeRun(state.score, state.linesCleared, state.shatteredCells)
+            repository.saveCascade(null)
+        }
+    }
+
+    private fun persistCascade(state: CascadeState?) {
+        val encoded = if (state == null) null else CascadeCodec.encode(state)
+        viewModelScope.launch { repository.saveCascade(encoded) }
     }
 
     // --- settings ----------------------------------------------------------------

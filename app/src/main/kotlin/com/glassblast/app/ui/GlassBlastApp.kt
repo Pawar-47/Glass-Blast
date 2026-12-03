@@ -21,6 +21,8 @@ import com.glassblast.app.audio.rememberGlassAudio
 import com.glassblast.app.game.GameViewModel
 import com.glassblast.app.game.UiState
 import com.glassblast.app.ui.nav.Screen
+import com.glassblast.app.ui.screens.CascadeGameScreen
+import com.glassblast.app.ui.screens.CascadeScreen
 import com.glassblast.app.ui.screens.DailyScreen
 import com.glassblast.app.ui.screens.GameScreen
 import com.glassblast.app.ui.screens.HomeScreen
@@ -128,6 +130,13 @@ fun GlassBlastApp(
                 Screen.Tutorial -> TutorialScreen(ui = ui, viewModel = viewModel)
                 Screen.Game -> GameScreen(ui = ui, viewModel = viewModel, audio = audio, haptics = haptics)
                 Screen.Results -> ResultsScreen(ui = ui, viewModel = viewModel)
+                Screen.Cascade -> CascadeScreen(ui = ui, viewModel = viewModel)
+                Screen.CascadeGame -> CascadeGameScreen(
+                    ui = ui,
+                    viewModel = viewModel,
+                    audio = audio,
+                    haptics = haptics,
+                )
             }
         }
     }

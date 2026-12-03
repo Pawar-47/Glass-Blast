@@ -36,6 +36,7 @@ import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
 import com.glassblast.app.ui.theme.glassFamilyOf
 import com.glassblast.app.ui.glass.drawGlassCell
+import com.glassblast.engine.fall.CascadeLibrary
 import com.glassblast.engine.game.GameMode
 import com.glassblast.engine.game.LevelLibrary
 import com.glassblast.engine.glass.GlassColor
@@ -62,6 +63,14 @@ fun ModesScreen(ui: UiState, viewModel: GameViewModel) {
             detail = "Best ${formatScore(ui.stored.bestScore)}",
             colors = listOf(GlassColor.CYAN, GlassColor.SAPPHIRE, GlassColor.EMERALD, GlassColor.RUBY),
             onClick = { viewModel.startClassic() },
+        )
+        ModeCard(
+            title = GameMode.CASCADE.displayName,
+            tagline = GameMode.CASCADE.tagline,
+            detail = "${ui.stored.cascadeHighestLevel} of " +
+                "${CascadeLibrary.levels.size} descents cleared",
+            colors = listOf(GlassColor.CYAN, GlassColor.RUBY, GlassColor.CYAN, GlassColor.AMBER),
+            onClick = { viewModel.openCascade() },
         )
         ModeCard(
             title = GameMode.JOURNEY.displayName,

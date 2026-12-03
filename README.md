@@ -17,7 +17,8 @@ only by the compiler-free path described under [Status](#status).
   keep their colour and catch the light, and tumble away.
 - Simple to learn, strategically deep: three pieces at a time, full row/column clears, combos,
   and slow unlock of special glass.
-- Four modes: Classic Blast, Glass Journey, Daily Challenge, Zen Glass.
+- Five modes: Classic Blast, Glass Cascade (blocks fall from above), Glass Journey,
+  Daily Challenge and Zen Glass.
 - Fully offline. No accounts, no forced advertising, no unfair generation — the app declares
   no network permission at all.
 
@@ -37,8 +38,9 @@ Core game rules never live inside Compose screens.
 ## Documentation
 
 Start at [docs/](docs/). The rules are in [docs/GAME_RULES.md](docs/GAME_RULES.md), the
-special mechanics in [docs/SPECIALS.md](docs/SPECIALS.md), and the reasoning behind the major
-technical choices in [docs/DECISIONS.md](docs/DECISIONS.md).
+special mechanics in [docs/SPECIALS.md](docs/SPECIALS.md), the falling mode in
+[docs/CASCADE.md](docs/CASCADE.md), and the reasoning behind the major technical choices in
+[docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Design
 
@@ -59,8 +61,9 @@ open the project in Android Studio, run `gradle wrapper` once, or use a local Gr
 does. Full instructions, signing and the release checklist are in
 [docs/BUILD.md](docs/BUILD.md).
 
-CI (`.github/workflows/android.yml`) runs the engine tests and assembles a debug APK on every
-push, uploading the APK as a workflow artefact.
+CI (`.github/workflows/android.yml`) runs the engine unit tests, the app unit tests (the dock
+sizing maths needs no device) and assembles a debug APK on every push, uploading the APK as a
+workflow artefact.
 
 ## Status
 
@@ -68,16 +71,22 @@ Written and covered by engine unit tests — the tests are written but have not 
 in the authoring environment, which has no JDK or shell. CI is the first real run.
 
 - Board, pieces, placement rules, line clearing, specials, chain reactions, scoring, undo,
-  generator, solver, all four modes, save/restore.
+  generator, solver, all four placement modes, save/restore.
+- Glass Cascade: the field with panes and the black hole, gravity driven by elapsed time, the
+  seven-bag queue, rotation with kicks, locking, in-place clears, twelve levels, its own save
+  format, and an agent that plays whole runs (see [docs/CASCADE.md](docs/CASCADE.md)).
 
 Implemented but unverified without a device:
 
 - The Compose UI, glass rendering, fracture animation, drag and tap placement, audio
   synthesis, haptics, settings and lifecycle restoration.
+- The dock glyph layout, which is pure arithmetic and has its own JVM unit test.
 
 Not implemented:
 
 - Instrumented UI tests, visual acceptance passes, release signing configuration.
+- Undo in Glass Cascade: a falling position cannot be rewound without also unwinding the
+  gravity accumulator, and the mode offers pause and restart instead.
 
 The honest inventory is in [docs/TESTING.md](docs/TESTING.md).
 

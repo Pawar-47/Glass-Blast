@@ -1,0 +1,550 @@
+package com.glassblast.app.ui.screens
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import com.glassblast.app.audio.GlassAudio
+import com.glassblast.app.audio.GlassHaptics
+import com.glassblast.app.audio.GlassSound
+import com.glassblast.app.game.GameViewModel
+import com.glassblast.app.game.UiState
+import com.glassblast.app.ui.cascade.CascadeBoard
+import com.glassblast.app.ui.components.BadgeTone
+import com.glassblast.app.ui.components.GlassBadge
+import com.glassblast.app.ui.components.GlassIconButton
+import com.glassblast.app.ui.components.GlassModal
+import com.glassblast.app.ui.components.GlassPrimaryButton
+import com.glassblast.app.ui.components.GlassSecondaryButton
+import com.glassblast.app.ui.game.DockSizing
+import com.glassblast.app.ui.glass.GlassSurface
+import com.glassblast.app.ui.glass.ShatterQuality
+import com.glassblast.app.ui.glass.drawGlassCell
+import com.glassblast.app.ui.theme.GlassRadii
+import com.glassblast.app.ui.theme.GlassSpacing
+import com.glassblast.app.ui.theme.GlassTheme
+import com.glassblast.app.ui.theme.glassFamilyOf
+import com.glassblast.engine.fall.CascadePiece
+import com.glassblast.engine.fall.CascadeSpeed
+import com.glassblast.engine.fall.CascadeState
+import com.glassblast.engine.fall.FallStatus
+import kotlinx.coroutines.delay
+
+/**
+ * The falling gameplay screen: HUD, field, the queue, controls, and the sheets.
+ *
+ * This screen owns exactly one thing the engine cannot: the clock. A frame loop asks the view
+ * model to advance gravity by the frame's own delta, so the engine never reads a stopwatch and a
+ * paused or finished game costs nothing. Pausing simply stops asking.
+ *
+ * Everything else is a translation of [UiState]: the board, the ghost, the rows that would
+ * clear, the queue and the awards are all decided by the engine and only drawn here.
+ */
+@Composable
+fun CascadeGameScreen(
+    ui: UiState,
+    viewModel: GameViewModel,
+    audio: GlassAudio,
+    haptics: GlassHaptics,
+) {
+    val palette = GlassTheme.palette
+    val state = ui.cascade
+
+    if (state == null) {
+        LaunchedEffect(Unit) { viewModel.openCascade() }
+        return
+    }
+
+    val quality = remember {
+        val heapMb = Runtime.getRuntime().maxMemory() / (1024L * 1024L)
+        when {
+            heapMb >= 256 -> ShatterQuality.HIGH
+            heapMb >= 128 -> ShatterQuality.MEDIUM
+            else -> ShatterQuality.LOW
+        }
+    }
+    val leftHanded = GlassTheme.leftHanded
+
+    // The only clock in the falling mode. It asks for frames while the run is live and stops
+    // asking the moment the run is paused, won or lost.
+    LaunchedEffect(state.config.levelId, state.status) {
+        if (state.status != FallStatus.PLAYING) return@LaunchedEffect
+        var previous = withFrameNanos { it }
+        while (true) {
+            val now = withFrameNanos { it }
+            val deltaMs = (now - previous) / 1_000_000L
+            previous = now
+            viewModel.cascadeTick(deltaMs.coerceIn(0L, 120L))
+        }
+    }
+
+    // Sound and haptics follow the engine's own events, never a guess about what happened.
+    LaunchedEffect(ui.cascadeLast) {
+        val step = ui.cascadeLast ?: return@LaunchedEffect
+        if (step.locked > 0) audio.play(GlassSound.PLACE, volume = 0.7f)
+        if (step.destroyedObstacles.isNotEmpty()) audio.play(GlassSound.CRACK)
+        if (step.didClear) {
+            audio.play(GlassSound.SHATTER, volume = 0.9f)
+            haptics.shatter(step.clearedRows.size)
+        }
+        if (step.levelUp) {
+            audio.play(GlassSound.COMBO)
+            haptics.combo()
+        }
+        when (step.state.status) {
+            FallStatus.WON -> {
+                audio.play(GlassSound.LEVEL_COMPLETE)
+                haptics.win()
+            }
+            FallStatus.LOST -> audio.play(GlassSound.GAME_OVER)
+            else -> Unit
+        }
+    }
+
+    LaunchedEffect(ui.cascadeAwardVisible) {
+        if (ui.cascadeAwardVisible) {
+            delay(1200)
+            viewModel.dismissCascadeAward()
+        }
+    }
+
+    LaunchedEffect(ui.toast) {
+        if (ui.toast != null) {
+            delay(1600)
+            viewModel.clearToast()
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize().background(palette.background)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(horizontal = GlassSpacing.pageMargin, vertical = GlassSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
+        ) {
+            // --- top HUD ---------------------------------------------------------
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GlassBadge(
+                    text = state.config.title.ifEmpty { "Cascade" },
+                    tone = BadgeTone.NEUTRAL,
+                )
+                Spacer(Modifier.width(GlassSpacing.sm))
+                GlassBadge(
+                    text = "Lv. ${state.level} · ${CascadeSpeed.label(state.level)}",
+                    tone = BadgeTone.NUMERIC,
+                )
+                if (state.combo > 1) {
+                    Spacer(Modifier.width(GlassSpacing.sm))
+                    GlassBadge(
+                        text = "Combo ×${state.combo}",
+                        tone = BadgeTone.NUMERIC,
+                        icon = Icons.Rounded.Refresh,
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                GlassIconButton(
+                    icon = Icons.Rounded.Pause,
+                    contentDescription = "Pause the run",
+                    onClick = {
+                        audio.play(GlassSound.UI)
+                        viewModel.pauseCascade()
+                    },
+                )
+            }
+
+            // --- score and speed ------------------------------------------------
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.surfaceLowest, RoundedCornerShape(GlassRadii.lg))
+                    .padding(horizontal = GlassSpacing.lg, vertical = GlassSpacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Score",
+                        style = GlassTheme.type.labelSmall,
+                        color = palette.onSurfaceVariant,
+                    )
+                    Text(
+                        text = formatScore(state.score),
+                        style = GlassTheme.type.score,
+                        color = palette.onSurface,
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "Lines · best fall",
+                        style = GlassTheme.type.labelSmall,
+                        color = palette.onSurfaceVariant,
+                    )
+                    Text(
+                        text = "${state.linesCleared} · ${formatScore(ui.stored.cascadeBest)}",
+                        style = GlassTheme.type.scoreSmall,
+                        color = palette.primary,
+                    )
+                }
+            }
+
+            // --- objective -------------------------------------------------------
+            val objective = state.objectiveProgress
+            if (objective != null) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = objective.title,
+                            style = GlassTheme.type.labelSmall,
+                            color = palette.onSurfaceVariant,
+                        )
+                        Text(
+                            text = objective.detail,
+                            style = GlassTheme.type.labelSmall,
+                            color = palette.primary,
+                        )
+                    }
+                    Spacer(Modifier.height(GlassSpacing.xs))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .background(palette.surfaceHigh, RoundedCornerShape(GlassRadii.full)),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(objective.fraction)
+                                .fillMaxHeight()
+                                .background(palette.success, RoundedCornerShape(GlassRadii.full)),
+                        )
+                    }
+                }
+            }
+
+            // --- field -----------------------------------------------------------
+            CascadeBoard(
+                state = state,
+                ghost = ui.cascadeGhost,
+                landingRows = ui.cascadeLandingRows,
+                shatterCells = ui.cascadeShatter,
+                shatterTrigger = ui.cascadeTrigger,
+                shatterQuality = quality,
+                onMove = { viewModel.cascadeMove(it) },
+                onRotate = { viewModel.cascadeRotate() },
+                onSoftDrop = { viewModel.cascadeSoftDrop() },
+                modifier = Modifier.weight(1f),
+            )
+
+            // --- the queue -------------------------------------------------------
+            NextPieces(queue = state.upcoming, modifier = Modifier.fillMaxWidth())
+
+            // --- controls -------------------------------------------------------
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val controls = listOf(
+                    CascadeControl(Icons.Rounded.KeyboardArrowLeft, "Move left") {
+                        viewModel.cascadeMove(-1)
+                    },
+                    CascadeControl(Icons.Rounded.Refresh, "Turn the piece clockwise") {
+                        viewModel.cascadeRotate(true)
+                    },
+                    CascadeControl(Icons.Rounded.KeyboardArrowDown, "Nudge the piece down") {
+                        viewModel.cascadeSoftDrop()
+                    },
+                    CascadeControl(Icons.Rounded.KeyboardArrowRight, "Move right") {
+                        viewModel.cascadeMove(1)
+                    },
+                )
+                val ordered = if (leftHanded) controls.reversed() else controls
+                for (control in ordered) {
+                    GlassIconButton(
+                        icon = control.icon,
+                        contentDescription = control.label,
+                        onClick = {
+                            audio.play(GlassSound.UI, volume = 0.5f)
+                            control.onPress()
+                        },
+                    )
+                }
+                GlassPrimaryButton(
+                    label = "Drop",
+                    icon = Icons.Rounded.KeyboardArrowDown,
+                    onClick = {
+                        audio.play(GlassSound.UI)
+                        viewModel.cascadeHardDrop()
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        // --- award toast ---------------------------------------------------------
+        AnimatedVisibility(
+            visible = ui.cascadeAwardVisible,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 130.dp),
+        ) {
+            val award = ui.cascadeAward
+            if (award != null) {
+                Row(
+                    modifier = Modifier
+                        .background(palette.inverseSurface, RoundedCornerShape(GlassRadii.full))
+                        .padding(horizontal = GlassSpacing.lg, vertical = GlassSpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = award.headline?.label ?: "Points",
+                        style = GlassTheme.type.label,
+                        color = palette.inverseOnSurface,
+                    )
+                    Spacer(Modifier.width(GlassSpacing.sm))
+                    Text(
+                        text = "+${formatScore(award.total)}",
+                        style = GlassTheme.type.scoreSmall,
+                        color = Color(0xFF6EE7B7),
+                    )
+                }
+            }
+        }
+
+        // --- pause sheet ---------------------------------------------------------
+        if (ui.cascadePaused || state.status == FallStatus.PAUSED) {
+            GlassModal(onDismiss = { viewModel.resumeCascade() }) {
+                Text(
+                    text = "Paused",
+                    style = GlassTheme.type.headlineSmall,
+                    color = palette.onSurface,
+                )
+                Spacer(Modifier.height(GlassSpacing.xs))
+                Text(
+                    text = "${formatScore(state.score)} points · ${state.linesCleared} lines · " +
+                        "level ${state.level}",
+                    style = GlassTheme.type.bodySmall,
+                    color = palette.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(GlassSpacing.xl))
+                GlassPrimaryButton(
+                    label = "Resume the fall",
+                    onClick = { viewModel.resumeCascade() },
+                )
+                Spacer(Modifier.height(GlassSpacing.sm))
+                GlassSecondaryButton(
+                    label = "Restart",
+                    icon = Icons.Rounded.Refresh,
+                    onClick = { viewModel.restartCascade() },
+                )
+                Spacer(Modifier.height(GlassSpacing.sm))
+                GlassSecondaryButton(
+                    label = "Back to the map",
+                    onClick = { viewModel.leaveCascade() },
+                )
+            }
+        }
+
+        // --- won ---------------------------------------------------------------
+        if (state.status == FallStatus.WON) {
+            GlassModal(onDismiss = { viewModel.openCascade() }, dismissible = false) {
+                Text(
+                    text = "Descent complete",
+                    style = GlassTheme.type.headlineSmall,
+                    color = palette.onSurface,
+                )
+                Spacer(Modifier.height(GlassSpacing.xs))
+                Text(
+                    text = "The objective is met with the field still standing.",
+                    style = GlassTheme.type.bodySmall,
+                    color = palette.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(GlassSpacing.lg))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    StatBlock("Score", formatScore(state.score))
+                    StatBlock("Lines", state.linesCleared.toString())
+                    StatBlock("Shattered", state.shatteredCells.toString())
+                }
+                Spacer(Modifier.height(GlassSpacing.sm))
+                Text(
+                    text = "★".repeat(ui.cascadeStars.coerceIn(0, 3)) +
+                        "☆".repeat((3 - ui.cascadeStars).coerceIn(0, 3)),
+                    style = GlassTheme.type.title,
+                    color = palette.warning,
+                )
+                Spacer(Modifier.height(GlassSpacing.xl))
+                val next = viewModel.nextCascadeLevel()
+                if (next != null) {
+                    GlassPrimaryButton(
+                        label = "Next descent",
+                        onClick = { viewModel.startCascadeLevel(next) },
+                    )
+                    Spacer(Modifier.height(GlassSpacing.sm))
+                }
+                GlassSecondaryButton(
+                    label = "Back to the map",
+                    onClick = { viewModel.openCascade() },
+                )
+            }
+        }
+
+        // --- lost ---------------------------------------------------------------
+        if (state.status == FallStatus.LOST) {
+            GlassModal(onDismiss = { viewModel.openCascade() }, dismissible = false) {
+                Text(
+                    text = "The fall is over",
+                    style = GlassTheme.type.headlineSmall,
+                    color = palette.onSurface,
+                )
+                Spacer(Modifier.height(GlassSpacing.xs))
+                Text(
+                    text = "The next piece had nowhere to appear. That is a fair ending — " +
+                        "the field was full before it arrived.",
+                    style = GlassTheme.type.bodySmall,
+                    color = palette.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(GlassSpacing.lg))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    StatBlock("Score", formatScore(state.score))
+                    StatBlock("Lines", state.linesCleared.toString())
+                    StatBlock("Level", state.level.toString())
+                }
+                Spacer(Modifier.height(GlassSpacing.xl))
+                GlassPrimaryButton(
+                    label = "Try again",
+                    onClick = { viewModel.restartCascade() },
+                )
+                Spacer(Modifier.height(GlassSpacing.sm))
+                GlassSecondaryButton(
+                    label = "Back to the map",
+                    onClick = { viewModel.openCascade() },
+                )
+            }
+        }
+
+        // --- toast ---------------------------------------------------------------
+        AnimatedVisibility(
+            visible = ui.toast != null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 120.dp),
+        ) {
+            Text(
+                text = ui.toast.orEmpty(),
+                style = GlassTheme.type.labelSmall,
+                color = palette.inverseOnSurface,
+                modifier = Modifier
+                    .background(palette.inverseSurface, RoundedCornerShape(GlassRadii.full))
+                    .padding(horizontal = GlassSpacing.lg, vertical = GlassSpacing.sm),
+            )
+        }
+    }
+}
+
+private data class CascadeControl(
+    val icon: ImageVector,
+    val label: String,
+    val onPress: () -> Unit,
+)
+
+/**
+ * The next three pieces.
+ *
+ * Each glyph is laid out by the same [DockSizing] the placement dock uses, in one slot of its
+ * own, so a wide piece and a tall piece are both drawn inside their third of the strip and no
+ * piece can overflow it.
+ */
+@Composable
+private fun NextPieces(queue: List<CascadePiece>, modifier: Modifier = Modifier) {
+    val palette = GlassTheme.palette
+    val showFacets = GlassTheme.facetSymbols
+    val dark = !palette.isLight
+    val shown = queue.take(3)
+
+    BoxWithConstraints(
+        modifier = modifier
+            .height(52.dp)
+            .background(palette.surfaceLow, RoundedCornerShape(GlassRadii.md)),
+    ) {
+        val width = constraints.maxWidth.toFloat()
+        val height = constraints.maxHeight.toFloat()
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            if (shown.isEmpty() || width <= 0f || height <= 0f) return@Canvas
+            val gap = width * 0.03f
+            val slotWidth = (width - gap * 2f) / 3f
+            shown.forEachIndexed { index, piece ->
+                val form = piece.form
+                val layout = DockSizing.layout(
+                    shapeWidth = form.width,
+                    shapeHeight = form.height,
+                    containerWidth = slotWidth,
+                    containerHeight = height,
+                    preferredCellPx = DockSizing.preferredCell(height * 0.42f),
+                )
+                if (layout.isEmpty) return@forEachIndexed
+                val slotLeft = index * (slotWidth + gap)
+                for (offset in form.offsets) {
+                    val (left, top) = layout.cellTopLeft(offset.dx, offset.dy)
+                    drawGlassCell(
+                        topLeft = Offset(slotLeft + left, top),
+                        size = Size(layout.cellPx, layout.cellPx),
+                        radius = layout.cellPx * 0.2f,
+                        family = glassFamilyOf(piece.color, dark),
+                        facet = GlassSurface.facetFor(piece.color),
+                        showFacet = showFacets,
+                    )
+                }
+            }
+        }
+    }
+}

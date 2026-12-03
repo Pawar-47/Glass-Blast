@@ -31,6 +31,11 @@ data class StoredState(
     /** -1 follows the system, 0 is light, 1 is dark. */
     val themeChoice: Int = -1,
     val savedSession: String? = null,
+    /** The falling mode's own progress, kept apart from the placement records. */
+    val cascadeBest: Int = 0,
+    val cascadeHighestLevel: Int = 0,
+    val cascadeStars: Map<Int, Int> = emptyMap(),
+    val savedCascade: String? = null,
 )
 
 /**
@@ -70,6 +75,15 @@ class GameRepository(private val context: Context) {
             leftHanded = prefs[KEY_LEFT_HANDED] ?: false,
             themeChoice = prefs[KEY_THEME] ?: -1,
             savedSession = prefs[KEY_SESSION],
+            cascadeBest = prefs[KEY_CASCADE_BEST] ?: 0,
+            cascadeHighestLevel = prefs[KEY_CASCADE_HIGHEST] ?: 0,
+            cascadeStars = decodePairs(prefs[KEY_CASCADE_STARS])
+                .mapNotNull { (key, value) ->
+                    val id = key.toIntOrNull() ?: return@mapNotNull null
+                    id to (value.toIntOrNull() ?: 0)
+                }
+                .toMap(),
+            savedCascade = prefs[KEY_CASCADE_SESSION],
         )
     }
 
@@ -117,6 +131,31 @@ class GameRepository(private val context: Context) {
         prefs[KEY_BEST_SCORE] = maxOf(prefs[KEY_BEST_SCORE] ?: 0, score)
     }
 
+    /** Saves the live falling position after every lock, so a kill -9 loses nothing. */
+    suspend fun saveCascade(encoded: String?) = store.edit { prefs ->
+        if (encoded == null) {
+            prefs.remove(KEY_CASCADE_SESSION)
+        } else {
+            prefs[KEY_CASCADE_SESSION] = encoded
+        }
+    }
+
+    suspend fun recordCascadeRun(score: Int, lines: Int, shattered: Int) = store.edit { prefs ->
+        prefs[KEY_CASCADE_BEST] = maxOf(prefs[KEY_CASCADE_BEST] ?: 0, score)
+        prefs[KEY_GAMES] = (prefs[KEY_GAMES] ?: 0) + 1
+        prefs[KEY_LINES] = (prefs[KEY_LINES] ?: 0) + lines
+        prefs[KEY_SHATTERED] = (prefs[KEY_SHATTERED] ?: 0) + shattered
+    }
+
+    suspend fun recordCascadeLevel(levelId: Int, stars: Int, score: Int) = store.edit { prefs ->
+        val stars0 = decodePairs(prefs[KEY_CASCADE_STARS])
+        val previous = stars0[levelId.toString()]?.toIntOrNull() ?: 0
+        val updated = stars0 + (levelId.toString() to maxOf(previous, stars).toString())
+        prefs[KEY_CASCADE_STARS] = encodePairs(updated)
+        prefs[KEY_CASCADE_HIGHEST] = maxOf(prefs[KEY_CASCADE_HIGHEST] ?: 0, levelId)
+        prefs[KEY_CASCADE_BEST] = maxOf(prefs[KEY_CASCADE_BEST] ?: 0, score)
+    }
+
     private fun decodePairs(raw: String?): Map<String, String> {
         if (raw.isNullOrBlank()) return emptyMap()
         val result = LinkedHashMap<String, String>()
@@ -148,6 +187,10 @@ class GameRepository(private val context: Context) {
         val KEY_LEFT_HANDED = booleanPreferencesKey("left_handed")
         val KEY_THEME = intPreferencesKey("theme_choice")
         val KEY_SESSION = stringPreferencesKey("saved_session")
+        val KEY_CASCADE_BEST = intPreferencesKey("cascade_best")
+        val KEY_CASCADE_HIGHEST = intPreferencesKey("cascade_highest_level")
+        val KEY_CASCADE_STARS = stringPreferencesKey("cascade_stars")
+        val KEY_CASCADE_SESSION = stringPreferencesKey("saved_cascade")
     }
 }
 

@@ -56,3 +56,26 @@ in this repository has been reported as tested on that basis yet.
 
 Those need a person, a device and a build. They are listed as outstanding in the release
 report rather than glossed over.
+
+
+## Glass Cascade
+
+| Test | What it pins |
+| --- | --- |
+| `CascadeFieldTest` | A pane counts to a row and clears with it; a row crossing the void never clears; clearing is in place; content equality |
+| `CascadeEngineTest` | Spawn, gravity per interval, the clamp after a stall, locking, four-row clears, pane destruction, hard and soft drop payment, the ghost, rotation and its kicks, walls, top-out, objectives, level-up, pause, determinism |
+| `CascadeBagTest` | Every bag holds each shape once; reproducible from its seed; different seeds differ |
+| `CascadeLibraryTest` | All twelve levels structurally valid; spawn band clear for every shape; the speed curve tightens; the void is taught alone; stars ascend |
+| `CascadeSaveTest` | A played game round trips exactly; a restored run deals the same pieces and keeps its accumulator; corrupt fields, off-board pieces and truncation are rejected |
+| `CascadeSimulationTest` | A heuristic agent plays whole runs and measurably clears lines, completes level 1, scores more over a longer run, and speeds up as lines accumulate |
+
+`CascadeSimulationTest` states its own limits: the agent does not look ahead at the queue,
+plans one piece at a time, and cannot turn a piece whose kicks are blocked. Its assertions
+therefore only claim what it achieved, and the level data is checked structurally by
+`CascadeLibraryTest` rather than by the agent's success.
+
+## App unit tests
+
+`app/src/test/.../DockSizingTest.kt` runs on the JVM with no device: the dock glyph maths is
+pure arithmetic, so every shape in the library is checked against slots from 48 px to 240 px for
+fitting, padding, centring, consistent cell size, and the exact overflow that was reported.

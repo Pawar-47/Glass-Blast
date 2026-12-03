@@ -35,6 +35,14 @@ jobs:
           gradle :engine:test --no-daemon --continue --console=plain 2>&1 \
             | tee engine-build.log
 
+      # The dock-sizing and layout maths live in the app module but need no Android runtime,
+      # so they are checked on the JVM here rather than only on a device.
+      - name: App unit tests
+        run: |
+          set -o pipefail
+          gradle :app:testDebugUnitTest --no-daemon --continue --console=plain 2>&1 \
+            | tee app-test.log
+
       # Compiler output is long, and a reader of the job log only ever sees the last screen.
       # Summarise: which files are failing, what the first errors actually say, and how many
       # there are. The first error is usually the root cause; the rest are its cascade.
@@ -58,6 +66,15 @@ jobs:
           echo "===== TEST FAILURES ====="
           grep -E "^[A-Za-z].*(FAILED|failed)$|AssertionError|expected:<|What went wrong" \
             engine-build.log | head -12 || true
+          if [ -f app-test.log ]; then
+            echo "===== APP TEST ERRORS ====="
+            grep -E "^e: " app-test.log \
+              | sed -E 's#^e: file://[^ ]*/GlassBlast/##' \
+              | head -8 || true
+            echo "===== APP TEST FAILURES ====="
+            grep -E "^[A-Za-z].*(FAILED|failed)$|AssertionError|expected:<|What went wrong" \
+              app-test.log | head -12 || true
+          fi
 
       - name: Assemble debug APK
         if: success()

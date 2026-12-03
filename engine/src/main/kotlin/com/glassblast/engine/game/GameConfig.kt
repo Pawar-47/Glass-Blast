@@ -5,7 +5,7 @@ import com.glassblast.engine.core.PresetCell
 import com.glassblast.engine.generator.SpecialsProfile
 import com.glassblast.engine.glass.GlassColor
 
-/** The four launch modes. They share one engine and differ only in configuration. */
+/** The five launch modes. They share one board vocabulary; Cascade has its own fall. */
 enum class GameMode(val displayName: String, val tagline: String) {
     CLASSIC(
         displayName = "Classic Blast",
@@ -22,6 +22,10 @@ enum class GameMode(val displayName: String, val tagline: String) {
     ZEN(
         displayName = "Zen Glass",
         tagline = "No game over. Place, clear, breathe.",
+    ),
+    CASCADE(
+        displayName = "Glass Cascade",
+        tagline = "Blocks fall from above. Steer, rotate, drop, clear.",
     ),
     ;
 

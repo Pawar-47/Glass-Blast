@@ -1,0 +1,158 @@
+# Glass Cascade — the falling mode
+
+Glass Cascade is the game's second way to play. Classic Blast asks you to place three
+pieces into a board that never moves; Cascade asks you to steer a single piece downwards
+while the board fills from below your hands. Both share the same board, the same glass
+renderer, the same shatter animation, the same audio and the same save discipline. Neither
+shares the other's rules.
+
+The placement mode was not changed to make room for it. `GameMode.CASCADE` exists for
+labelling and storage; the falling rules live in `com.glassblast.engine.fall` and never touch
+`GameEngine`, `Resolver` or `PlacementRules`.
+
+## The field
+
+A Cascade field is an 8×8 (or 9×9) board of locked glass, plus the cells that are not
+playable at all:
+
+| Kind | Counts to a row | Cleared with its row | Can be entered |
+| --- | --- | --- | --- |
+| Empty | — | — | yes |
+| Locked glass | yes | yes | no |
+| Obstacle pane | **yes** | **yes** | no |
+| Black hole | **never** | never | no |
+
+Obstacles living *inside* the field rather than beside it is the same decision `Cell` makes
+for cracks: one structure means a save, a snapshot and a line clear can never leave the glass
+and the obstacles disagreeing about what is where.
+
+Three rules follow from that table, and all three are pinned by tests:
+
+1. **A pane counts towards its row.** A row of sealed panes is a full row and clears. Without
+   this, any level with a wall of panes across the board would be permanently unsolvable, and
+   the difficulty would come from an impossible board rather than from play.
+2. **A row that crosses the void can never clear.** That is the whole cost of the black hole,
+   and it is why every level with a void still leaves at least three clearable rows — checked
+   by `CascadeLibrary.validationProblems()`.
+3. **Clearing happens in place.** A cleared row does not collapse and nothing above it moves
+   down. This is deliberate: the void and the pane layout are *authored positions*, and a
+   collapsing board would slide them around under the player's hands. It also matches the
+   game's own identity — Glass Blast shatters glass where it is.
+
+## Gravity, without a clock
+
+The engine never reads a clock. `CascadeEngine.advance(state, elapsedMs)` adds the elapsed
+time to an accumulator carried *in the state*, and takes one gravity step for each whole
+interval. Consequences worth stating plainly:
+
+- A unit test plays a thousand rows of fall without sleeping, and every timing claim in
+  `CascadeEngineTest` is exact.
+- A restored save resumes with the same accumulator, so no time is lost or invented across a
+  process death.
+- A frame that arrives after a long stall is worth at most 200 ms (`MAX_ELAPSED_MS`), and a
+  single call can never take more than 24 steps (`MAX_STEPS_PER_CALL`), so a stall cannot
+  make the piece teleport to the floor.
+
+The gravity curve is a table, not a formula: `CascadeSpeed.intervalsMs` runs from 1000 ms at
+level 1 to 180 ms at level 20, getting strictly faster at every step. A table is reviewable
+and exactly testable; a `pow()` expression is neither, and its rounding can differ between
+platforms.
+
+## Shapes and the bag
+
+Seven shapes — bar, square, tee, two zigzags, jay and ell — each with four orientation
+states precomputed from its own geometry through `PieceShape.rotateClockwise()`. A shape's
+colour is fixed for the whole run, so a piece is recognisable after it locks and a colour
+objective counts something a player can see.
+
+The queue is a **seven-bag**: every seven pieces contain each shape exactly once. That is the
+same fairness promise the placement generator makes in a different form — no shape is withheld
+while another arrives four times — and it is deterministic from the saved RNG state. Rotations
+are tried with a short, fixed kick list (in place, then sideways, then up one), so a turn is
+never a surprise.
+
+## Levels
+
+`CascadeLibrary` holds twelve descents in teaching order:
+
+| Level | Introduces | Speed |
+| --- | --- | --- |
+| 1 First Descent | the fall itself | 1 |
+| 2 Falling Faster | speed alone | 3 |
+| 3 Pillars | obstacle panes | 3 |
+| 4 The Void | the black hole, alone | 4 |
+| 5 Squeeze | a sealed wall | 5 |
+| 6 Colour Rush | a colour objective | 5 |
+| 7 Void Walls | void + panes | 6 |
+| 8 Choke Point | narrow passages | 7 |
+| 9 Speed Cut | speed alone, no obstacles | 9 |
+| 10 Hollow Core | a 3×3 void | 9 |
+| 11 Rush | fast + panes, score objective | 12 |
+| 12 Final Descent | 9×9, void, panes, fastest | 14 |
+
+No level introduces two unfamiliar mechanics at once: 1–2 are speed, 3 is panes, 4 is the
+void, and 5–8 harden each of those on its own terms before 9–12 combine them.
+
+`validationProblems()` is a structural test of the data, run by `CascadeLibraryTest`:
+
+- nothing sits in rows 0 and 1, because a piece spawns there and a pane in the spawn band
+  would end every run on its first piece;
+- no cell is painted twice, and the void does not overlap a pane;
+- at least three rows can ever clear, and every clearable row has somewhere to put glass;
+- the starting speed is one the curve actually has, and a line target is not larger than the
+  field could ever be made to clear.
+
+## Scoring
+
+`CascadeScoring` keeps every constant in a config: per landed cell, per soft and hard drop
+cell, per line, a super-linear multi-line bonus, a combo bonus that rises and is capped,
+per shattered cell, a per-pane bonus, and a level multiplier on the whole subtotal. Every
+award is itemised into `ScoreLine`s, so the toast can say *why* points were earned, exactly as
+the placement mode's award does.
+
+## Saving
+
+`CascadeCodec` records the logical position — the field's glass and panes, the piece in
+flight, the queue and the remaining bag, the gravity accumulator, the RNG state and every
+counter — in a versioned, line-based, dependency-free format. It refuses rather than draws:
+
+- a version mismatch;
+- glass sealed inside a pane or in the void;
+- a piece that overlaps a filled cell or sits off the board;
+- a truncated line.
+
+The position is written after every lock, so the process being killed loses at most the piece
+in flight. The tests decode a played-in game and replay it six pieces further, asserting the
+same pieces, the same score and the same accumulator.
+
+## Presentation
+
+`ui/cascade/CascadeBoard` draws six layers and gets every rule from the field: empty wells,
+panes (opaque, hatched, deliberately unlike glass), the void (dark core, slow swirl that stops
+for reduced motion), locked glass through the same `drawGlassCell` as the placement board, the
+rows that would clear (highlighted from the engine's own `rowsAtLanding`), the ghost, and the
+piece in flight eased towards its next row by `dropProgress`.
+
+Input is two-way, as in the placement table: drag horizontally to steer one column per cell of
+travel, drag down to nudge, tap to turn, and exact buttons for left, turn, nudge, right and
+drop. The buttons reverse for left-handed play.
+
+`CascadeGameScreen` owns the one thing the engine cannot: the clock. A frame loop asks the
+view model to advance gravity by the frame's delta, so a paused or finished run costs nothing.
+
+## What is not here
+
+Cascade has no undo. A falling position cannot be rewound without also unwinding the gravity
+timing that produced it, and the mode offers pause and restart instead of a limited undo that
+could disagree with the accumulator. It is listed as not implemented in `docs/TESTING.md` rather
+than implied by a button that does nothing.
+
+## The dock-sizing fix
+
+The placement dock drew each piece with `fillMaxWidth().aspectRatio(width / height)`, so a piece
+taller than it was wide was measured taller than its slot and clipped — and pieces were sized
+differently from each other. `ui/game/DockSizing.kt` replaces that with arithmetic: one cell
+size from the measured container and the piece's own span, then centred, with padding and gap as
+fractions. A cell that fits always produces a glyph that fits, at any screen size, and the
+property is tested on the JVM for every shape in the library from a 48 px slot to a 240 px one
+(`app/src/test/.../DockSizingTest.kt`).
