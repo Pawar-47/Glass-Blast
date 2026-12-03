@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -254,6 +255,7 @@ fun GlassCard(
     content: @Composable () -> Unit,
 ) {
     val palette = GlassTheme.palette
+    val shape = RoundedCornerShape(GlassRadii.lg)
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -264,12 +266,34 @@ fun GlassCard(
                     Modifier
                 },
             ),
-        shape = RoundedCornerShape(GlassRadii.lg),
-        color = glassPanelFill(palette),
-        border = BorderStroke(1.dp, glassPanelRim(palette)),
-        shadowElevation = 10.dp,
+        shape = shape,
+        color = Color.Transparent,
+        border = BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                listOf(
+                    Color(0xFFF5E9FF).copy(alpha = if (palette.isLight) 0.95f else 0.78f),
+                    palette.accent.copy(alpha = 0.58f),
+                    palette.primary.copy(alpha = 0.72f),
+                ),
+            ),
+        ),
+        shadowElevation = 16.dp,
     ) {
-        Column(modifier = Modifier.padding(GlassSpacing.lg)) {
+        Column(
+            modifier = Modifier
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            palette.surfaceHighest.copy(alpha = if (palette.isLight) 0.38f else 0.58f),
+                            glassPanelFill(palette),
+                            palette.surfaceLow.copy(alpha = if (palette.isLight) 0.88f else 0.96f),
+                        ),
+                    ),
+                    shape,
+                )
+                .padding(GlassSpacing.lg),
+        ) {
             content()
         }
     }
