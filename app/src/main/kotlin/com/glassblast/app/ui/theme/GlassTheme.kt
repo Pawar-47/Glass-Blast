@@ -71,82 +71,82 @@ data class GlassPalette(
     val scrim: Color,
 )
 
-/** Alabaster — the light theme. Values are the design system's `light` block. */
+/** Lavender — the light theme of the latest purple edition. */
 val LightPalette = GlassPalette(
     isLight = true,
-    primary = Color(0xFF004659),
+    primary = Color(0xFF5B21B6),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFF155E75),
-    onPrimaryContainer = Color(0xFFDFF4FF),
-    secondary = Color(0xFF4B626C),
-    secondaryContainer = Color(0xFFCEE6F2),
-    onSecondaryContainer = Color(0xFF1D333C),
+    primaryContainer = Color(0xFF7C3AED),
+    onPrimaryContainer = Color(0xFFF3E8FF),
+    secondary = Color(0xFF6B21A8),
+    secondaryContainer = Color(0xFFE9D5FF),
+    onSecondaryContainer = Color(0xFF2E1065),
     tertiary = Color(0xFF5F3503),
     tertiaryContainer = Color(0xFFFFDCBF),
     onTertiaryContainer = Color(0xFF4B2800),
-    background = Color(0xFFF8F9FB),
-    onBackground = Color(0xFF191C1E),
-    surface = Color(0xFFF8F9FB),
-    onSurface = Color(0xFF191C1E),
-    surfaceVariant = Color(0xFFDBE4E9),
-    onSurfaceVariant = Color(0xFF40484C),
+    background = Color(0xFFFAF5FF),
+    onBackground = Color(0xFF1E1035),
+    surface = Color(0xFFFAF5FF),
+    onSurface = Color(0xFF1E1035),
+    surfaceVariant = Color(0xFFE9D5FF),
+    onSurfaceVariant = Color(0xFF4C1D95),
     surfaceLowest = Color(0xFFFFFFFF),
-    surfaceLow = Color(0xFFF2F4F6),
-    surfaceContainer = Color(0xFFECEEF0),
-    surfaceHigh = Color(0xFFE7E8EA),
-    surfaceHighest = Color(0xFFE1E3E4),
-    outline = Color(0xFF70787D),
-    outlineVariant = Color(0xFFBFC8CC),
-    accent = Color(0xFF38BDF8),
+    surfaceLow = Color(0xFFF3E8FF),
+    surfaceContainer = Color(0xFFE9D5FF),
+    surfaceHigh = Color(0xFFDDD6FE),
+    surfaceHighest = Color(0xFFC4B5FD),
+    outline = Color(0xFF7E22CE),
+    outlineVariant = Color(0xFFC084FC),
+    accent = Color(0xFFC084FC),
     success = Color(0xFF34D399),
     warning = Color(0xFFFBBF24),
     error = Color(0xFFBA1A1A),
     errorContainer = Color(0xFFFFDAD6),
     onErrorContainer = Color(0xFF93000A),
-    inverseSurface = Color(0xFF2E3132),
-    inverseOnSurface = Color(0xFFEFF1F3),
+    inverseSurface = Color(0xFF2E1065),
+    inverseOnSurface = Color(0xFFFAF5FF),
     scrim = Color(0xFF000000),
 )
 
 /**
- * Rich Luminous Dark-Aurora — the primary canvas polarity of the design system.
+ * Rich Luminous Royal Purple — the primary canvas polarity of the latest edition.
  *
- * The surface steps are deep navy, not grey, because the translucent panels above them let
- * the aurora pools through: a neutral grey would read as flat plastic next to them.
+ * The surface steps are plum, not navy: the translucent violet panels sit on them, and a
+ * neutral backdrop would read as flat plastic beside them.
  */
 val DarkPalette = GlassPalette(
     isLight = false,
-    primary = Color(0xFF38BDF8),
-    onPrimary = Color(0xFF04243B),
-    primaryContainer = Color(0xFF0E4D64),
-    onPrimaryContainer = Color(0xFFE0F2FE),
-    secondary = Color(0xFF7DD3FC),
-    secondaryContainer = Color(0xFF1E3A5F),
-    onSecondaryContainer = Color(0xFFE0F2FE),
+    primary = Color(0xFF7C3AED),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFF4C1D95),
+    onPrimaryContainer = Color(0xFFF3E8FF),
+    secondary = Color(0xFFD8B4FE),
+    secondaryContainer = Color(0xFF3B0764),
+    onSecondaryContainer = Color(0xFFF3E8FF),
     tertiary = Color(0xFFFBBF24),
-    tertiaryContainer = Color(0xFF78350F),
+    tertiaryContainer = Color(0xFF581C87),
     onTertiaryContainer = Color(0xFFFEF3C7),
-    background = Color(0xFF0A1628),
-    onBackground = Color(0xFFF8FAFC),
-    surface = Color(0xFF0A1628),
-    onSurface = Color(0xFFF8FAFC),
-    surfaceVariant = Color(0xFF1E3A66),
-    onSurfaceVariant = Color(0xFFBAE6FD),
-    surfaceLowest = Color(0xFF081120),
-    surfaceLow = Color(0xFF10213D),
-    surfaceContainer = Color(0xFF162C4F),
-    surfaceHigh = Color(0xFF1E3A66),
-    surfaceHighest = Color(0xFF26487D),
-    outline = Color(0xFF7DD3FC),
-    outlineVariant = Color(0xFF38BDF8),
-    accent = Color(0xFF38BDF8),
+    background = Color(0xFF13072B),
+    onBackground = Color(0xFFFFFFFF),
+    surface = Color(0xFF13072B),
+    onSurface = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFF3B1C7A),
+    onSurfaceVariant = Color(0xFFE9D5FF),
+    surfaceLowest = Color(0xFF1A0B3B),
+    surfaceLow = Color(0xFF24104F),
+    surfaceContainer = Color(0xFF2E1563),
+    surfaceHigh = Color(0xFF3B1C7A),
+    surfaceHighest = Color(0xFF4C1D95),
+    outline = Color(0xFFC084FC),
+    outlineVariant = Color(0xFFA855F7),
+    accent = Color(0xFFC084FC),
     success = Color(0xFF34D399),
     warning = Color(0xFFFBBF24),
     error = Color(0xFFFDA4AF),
     errorContainer = Color(0xFF881337),
     onErrorContainer = Color(0xFFFFE4E6),
-    inverseSurface = Color(0xFFF8FAFC),
-    inverseOnSurface = Color(0xFF0A1628),
+    inverseSurface = Color(0xFFF3E8FF),
+    inverseOnSurface = Color(0xFF13072B),
     scrim = Color(0xFF000000),
 )
 
@@ -493,10 +493,10 @@ object GlassAurora {
     )
 
     val pools: List<Pool> = listOf(
-        Pool(0.18f, 0.12f, Color(0xFF06B6D4), 0.36f, 0.78f),
-        Pool(0.86f, 0.32f, Color(0xFF3B82F6), 0.34f, 0.70f),
-        Pool(0.50f, 0.84f, Color(0xFF8B5CF6), 0.28f, 0.80f),
-        Pool(0.08f, 0.72f, Color(0xFF10B981), 0.18f, 0.55f),
+        Pool(0.18f, 0.12f, Color(0xFF7C3AED), 0.36f, 0.78f),
+        Pool(0.86f, 0.30f, Color(0xFFD946EF), 0.30f, 0.70f),
+        Pool(0.50f, 0.86f, Color(0xFFA855F7), 0.30f, 0.80f),
+        Pool(0.08f, 0.70f, Color(0xFFC084FC), 0.22f, 0.55f),
     )
 }
 
@@ -524,18 +524,18 @@ fun Modifier.auroraBackground(palette: GlassPalette): Modifier = drawBehind {
     }
 }
 
-/** The liquid-glass fill of a panel, a HUD or a modal. */
+/** The liquid-glass fill of a panel, a HUD or a modal: translucent royal violet. */
 fun glassPanelFill(palette: GlassPalette): Color =
-    if (palette.isLight) Color.White.copy(alpha = 0.68f) else Color.White.copy(alpha = 0.11f)
+    if (palette.isLight) Color(0xFFFFFFFF).copy(alpha = 0.70f) else Color(0xFF4C1D95).copy(alpha = 0.42f)
 
-/** The 1dp specular rim of a liquid-glass panel. */
+/** The illuminated 1.5dp rim of a liquid-glass panel in the latest edition. */
 fun glassPanelRim(palette: GlassPalette): Color =
-    if (palette.isLight) palette.outlineVariant else Color.White.copy(alpha = 0.28f)
+    if (palette.isLight) palette.outlineVariant else Color(0xFFE9D5FF).copy(alpha = 0.42f)
 
 /** The recessed well of a board cell. */
 fun glassWellFill(palette: GlassPalette): Color =
-    if (palette.isLight) palette.surfaceLow else palette.surfaceLowest.copy(alpha = 0.48f)
+    if (palette.isLight) palette.surfaceLow else Color(0xFF1A0B3B).copy(alpha = 0.55f)
 
 /** The hairline edge of a board well. */
 fun glassWellRim(palette: GlassPalette): Color =
-    if (palette.isLight) palette.outlineVariant else Color.White.copy(alpha = 0.06f)
+    if (palette.isLight) palette.outlineVariant else Color(0xFFE9D5FF).copy(alpha = 0.08f)

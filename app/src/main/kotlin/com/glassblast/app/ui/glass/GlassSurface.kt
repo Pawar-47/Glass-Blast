@@ -137,8 +137,9 @@ object GlassSurface {
             cornerRadius = corner,
         )
 
-        // 5. Specular rim: bright top-left, dark bottom bevel.
-        val rim = (size.minDimension * 0.045f).coerceIn(1f, 4f)
+        // 5. Specular rim: a 2dp white catchlight on the top and left, a 3dp dark bevel
+        // along the bottom, which is what makes a block read as a bevelled jewel.
+        val rim = (size.minDimension * 0.055f).coerceIn(1.5f, 4.5f)
         drawRoundRect(
             brush = Brush.linearGradient(
                 colors = listOf(
