@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -438,5 +439,27 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
         style = GlassTheme.type.labelSmall,
         color = GlassTheme.palette.onSurfaceVariant,
         modifier = modifier,
+    )
+}
+
+/** A section heading of the latest edition: 14sp semibold at full ink strength. */
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = GlassTheme.type.label,
+        color = GlassTheme.palette.onSurface,
+        modifier = modifier,
+    )
+}
+
+/** The hairline that separates rows inside a card, as the latest edition divides them. */
+@Composable
+fun GlassDivider(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(glassPanelRim(GlassTheme.palette)),
     )
 }

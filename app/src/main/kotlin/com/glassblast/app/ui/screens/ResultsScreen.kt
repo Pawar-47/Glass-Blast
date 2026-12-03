@@ -18,12 +18,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.glassblast.app.game.GameViewModel
 import com.glassblast.app.game.UiState
@@ -111,23 +116,49 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
                 Spacer(Modifier.height(GlassSpacing.xs))
             }
             Text(
-                text = when {
-                    ui.lastGameCleared && mode == GameMode.JOURNEY -> "Level cleared"
-                    !ui.lastGameCleared && mode == GameMode.JOURNEY -> "Level not cleared"
-                    else -> "Run complete"
+                text = if (mode == GameMode.JOURNEY) {
+                    LevelLibrary.level(ui.lastGameLevel ?: 0)?.name ?: "Level ${ui.lastGameLevel ?: 0}"
+                } else {
+                    "Run complete"
                 },
-                style = GlassTheme.type.headlineSmall,
+                style = GlassTheme.type.headline,
                 color = palette.onSurface,
-            )
-            Spacer(Modifier.height(GlassSpacing.xs))
-            Text(
-                text = formatScore(ui.lastGameScore),
-                style = GlassTheme.type.score,
-                color = palette.primary,
+                textAlign = TextAlign.Center,
             )
             if (ui.lastGameBest) {
                 Spacer(Modifier.height(GlassSpacing.xs))
                 GlassBadge(text = "New personal best ★", tone = BadgeTone.NUMERIC)
+            }
+        }
+
+        // The export's stage-score card: the run's score at display size, then what the run
+        // paid out — the stars a level awarded, or the stored best outside the Journey.
+        GlassCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    SectionLabel("Stage score")
+                    Text(
+                        text = formatScore(ui.lastGameScore),
+                        style = GlassTheme.type.score,
+                        color = palette.onSurface,
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    SectionLabel(if (mode == GameMode.JOURNEY) "Reward" else "Best")
+                    Text(
+                        text = if (mode == GameMode.JOURNEY) {
+                            "+${ui.lastGameStars} ★"
+                        } else {
+                            formatScore(ui.stored.bestScore)
+                        },
+                        style = GlassTheme.type.scoreSmall,
+                        color = if (mode == GameMode.JOURNEY) {
+                            palette.onTertiaryContainer
+                        } else {
+                            palette.onSurface
+                        },
+                    )
+                }
             }
         }
 
@@ -185,15 +216,15 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
             ) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(48.dp)
                         .background(palette.tertiaryContainer, RoundedCornerShape(GlassRadii.full)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Star,
+                        imageVector = Icons.Rounded.WorkspacePremium,
                         contentDescription = null,
                         tint = palette.tertiary,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(24.dp),
                     )
                 }
                 Spacer(Modifier.width(GlassSpacing.md))
@@ -221,18 +252,14 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
 
         if (mode == GameMode.JOURNEY && ui.lastGameCleared && nextLevelId != null) {
             GlassPrimaryButton(
-                label = if (nextLevelId != null) "Next: Level $nextLevelId" else "Next level",
-                onClick = {
-                    if (nextLevelId != null) {
-                        viewModel.openJourneyIntro(nextLevelId)
-                    } else {
-                        viewModel.openJourney()
-                    }
-                },
+                label = "Next: Level $nextLevelId",
+                icon = Icons.Rounded.ArrowForward,
+                onClick = { viewModel.openJourneyIntro(nextLevelId) },
             )
         } else {
             GlassPrimaryButton(
                 label = if (ui.lastGameCleared) "Play again" else "Try again",
+                icon = Icons.Rounded.Refresh,
                 onClick = {
                     val config = session?.state?.config
                     if (config != null) {
@@ -248,9 +275,14 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
             )
         }
 
+        // The export's second action: straight back to the map from a level's results, and
+        // home everywhere else.
         GlassSecondaryButton(
-            label = "Back to menu",
-            onClick = { viewModel.goHome() },
+            label = if (mode == GameMode.JOURNEY) "Adventure Map" else "Back to menu",
+            icon = if (mode == GameMode.JOURNEY) Icons.Rounded.Map else Icons.Rounded.Home,
+            onClick = {
+                if (mode == GameMode.JOURNEY) viewModel.openJourney() else viewModel.goHome()
+            },
         )
 
         Spacer(Modifier.height(GlassSpacing.md))

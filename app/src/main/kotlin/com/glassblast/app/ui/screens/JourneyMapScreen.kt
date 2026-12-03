@@ -22,7 +22,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -128,7 +132,7 @@ fun JourneyMapScreen(ui: UiState, viewModel: GameViewModel) {
                 Text(
                     text = "Chapter ${chapter.first} · ${chapter.second}",
                     style = GlassTheme.type.labelSmall,
-                    color = palette.onPrimaryContainer,
+                    color = palette.onSurface,
                 )
                 Text(
                     text = "Adventure Map",
@@ -136,7 +140,11 @@ fun JourneyMapScreen(ui: UiState, viewModel: GameViewModel) {
                     color = palette.onSurface,
                 )
             }
-            GlassBadge(text = "$starsEarned/${total * 3}", tone = BadgeTone.NUMERIC)
+            GlassBadge(
+                text = "$starsEarned/${total * 3}",
+                tone = BadgeTone.NUMERIC,
+                icon = Icons.Rounded.Star,
+            )
         }
 
         Surface(
@@ -155,10 +163,11 @@ fun JourneyMapScreen(ui: UiState, viewModel: GameViewModel) {
                         .background(palette.primaryContainer, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = "${chapter.first}",
-                        style = GlassTheme.type.scoreSmall,
-                        color = palette.primary,
+                    Icon(
+                        imageVector = Icons.Rounded.Explore,
+                        contentDescription = null,
+                        tint = palette.secondary,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
                 Spacer(Modifier.width(GlassSpacing.sm))
@@ -337,15 +346,22 @@ private fun MapLevelNode(
             enabled = unlocked,
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    text = "${level.id}",
-                    style = if (active) GlassTheme.type.score else GlassTheme.type.scoreSmall,
-                    color = when {
-                        !unlocked -> palette.onSurfaceVariant.copy(alpha = 0.55f)
-                        active -> palette.onPrimaryContainer
-                        else -> palette.onSecondaryContainer
-                    },
-                )
+                // The export draws a padlock on a stage that is still closed; the number stays
+                // for every stage the player has reached.
+                if (!unlocked) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = palette.onSurfaceVariant.copy(alpha = 0.55f),
+                        modifier = Modifier.size(20.dp),
+                    )
+                } else {
+                    Text(
+                        text = "${level.id}",
+                        style = if (active) GlassTheme.type.score else GlassTheme.type.scoreSmall,
+                        color = if (active) palette.onPrimaryContainer else palette.onSecondaryContainer,
+                    )
+                }
             }
         }
 

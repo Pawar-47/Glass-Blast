@@ -6,11 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -21,25 +19,28 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.glassblast.app.game.GameViewModel
 import com.glassblast.app.game.UiState
 import com.glassblast.app.ui.components.GlassCard
+import com.glassblast.app.ui.components.GlassDivider
 import com.glassblast.app.ui.components.GlassSecondaryButton
 import com.glassblast.app.ui.components.GlassToggleRow
-import com.glassblast.app.ui.components.SectionLabel
+import com.glassblast.app.ui.components.SectionTitle
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
 import com.glassblast.app.ui.theme.auroraBackground
-import com.glassblast.engine.game.GameMode
 
 /**
- * Settings.
+ * Settings, laid out as the latest edition lays it out: a "Preferences" eyebrow over the
+ * "Settings" title, then one card per group of switches, then the offline promise.
  *
  * Every switch here does something real and immediately visible, which is the only reason
  * to show a switch at all. Sound effects and music are separate because they are separate
  * players; motion reduction actually replaces the animations; the facet-symbol switch
- * actually adds a shape cue to every colour.
+ * actually adds a shape cue to every colour. The theme choice at the end is the one group
+ * the export does not draw — a settings screen without it would lose the light palette.
  */
 @Composable
 fun SettingsScreen(ui: UiState, viewModel: GameViewModel) {
@@ -53,50 +54,52 @@ fun SettingsScreen(ui: UiState, viewModel: GameViewModel) {
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = GlassSpacing.pageMargin, vertical = GlassSpacing.lg),
-        verticalArrangement = Arrangement.spacedBy(GlassSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(GlassSpacing.lg),
     ) {
-        ScreenHeader(title = "Settings", onBack = { viewModel.goHome() })
+        ScreenHeader(
+            label = "Preferences",
+            title = "Settings",
+            onBack = { viewModel.goHome() },
+        )
 
-        GlassCard {
-            SectionLabel("Audio")
+        SettingsGroup(title = "Audio & Tactile") {
             GlassToggleRow(
-                title = "Sound effects",
-                subtitle = "Placement, shattering, combos",
+                title = "Crystal SFX",
+                subtitle = "Glass chimes & shatter resonance",
                 checked = stored.soundEnabled,
                 onCheckedChange = viewModel::setSound,
             )
+            GlassDivider()
             GlassToggleRow(
-                title = "Ambient music",
-                subtitle = "A quiet loop behind the menus",
+                title = "Ambient Music",
+                subtitle = "Adaptive synth pads",
                 checked = stored.musicEnabled,
                 onCheckedChange = viewModel::setMusic,
             )
-        }
-
-        GlassCard {
-            SectionLabel("Feedback")
+            GlassDivider()
             GlassToggleRow(
-                title = "Haptics",
-                subtitle = "Short taps on pickup and shatter",
+                title = "Haptic Feedback",
+                subtitle = "Snap & line-clear vibration",
                 checked = stored.hapticsEnabled,
                 onCheckedChange = viewModel::setHaptics,
             )
-            GlassToggleRow(
-                title = "Reduce motion",
-                subtitle = "Fades instead of slides and flying fragments",
-                checked = stored.reducedMotion,
-                onCheckedChange = viewModel::setReducedMotion,
-            )
         }
 
-        GlassCard {
-            SectionLabel("Accessibility")
+        SettingsGroup(title = "Accessibility") {
             GlassToggleRow(
-                title = "Shape cues on glass",
-                subtitle = "A distinct glyph per colour, so hue is never the only signal",
+                title = "Block Facet Symbols",
+                subtitle = "Colorblind-safe geometric marks",
                 checked = stored.facetSymbols,
                 onCheckedChange = viewModel::setFacetSymbols,
             )
+            GlassDivider()
+            GlassToggleRow(
+                title = "Reduce Motion",
+                subtitle = "Soften shatter & particle glow",
+                checked = stored.reducedMotion,
+                onCheckedChange = viewModel::setReducedMotion,
+            )
+            GlassDivider()
             GlassToggleRow(
                 title = "Left-handed layout",
                 subtitle = "Mirrors the dock controls",
@@ -105,37 +108,56 @@ fun SettingsScreen(ui: UiState, viewModel: GameViewModel) {
             )
         }
 
-        GlassCard {
-            SectionLabel("Appearance")
-            Spacer(Modifier.height(GlassSpacing.sm))
-            Row(horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm)) {
-                ThemeChoice("Follow system", -1, stored.themeChoice, viewModel::setTheme)
-                ThemeChoice("Light", 0, stored.themeChoice, viewModel::setTheme)
-                ThemeChoice("Dark", 1, stored.themeChoice, viewModel::setTheme)
+        SettingsGroup(title = "Appearance") {
+            Column(modifier = Modifier.padding(top = GlassSpacing.sm)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm)) {
+                    ThemeChoice("Follow system", -1, stored.themeChoice, viewModel::setTheme)
+                    ThemeChoice("Light", 0, stored.themeChoice, viewModel::setTheme)
+                    ThemeChoice("Dark", 1, stored.themeChoice, viewModel::setTheme)
+                }
             }
         }
 
-        GlassCard {
-            SectionLabel("Learn to play")
-            Spacer(Modifier.height(GlassSpacing.sm))
-            GlassSecondaryButton(
-                label = "Replay tutorial",
-                onClick = { viewModel.openTutorial() },
-            )
+        SettingsGroup(title = "Learn to play") {
+            Column(modifier = Modifier.padding(top = GlassSpacing.sm)) {
+                GlassSecondaryButton(
+                    label = "Replay tutorial",
+                    onClick = { viewModel.openTutorial() },
+                )
+            }
         }
 
-        GlassCard {
-            SectionLabel("About")
-            Spacer(Modifier.height(GlassSpacing.xs))
+        SettingsGroup(title = "About") {
             Text(
                 text = "Glass Blast runs entirely on this device. No account, no connection, " +
                     "no advertising, and no generated sequence designed to make you lose.",
                 style = GlassTheme.type.bodySmall,
                 color = palette.onSurfaceVariant,
+                modifier = Modifier.padding(top = GlassSpacing.xs),
             )
         }
 
-        Spacer(Modifier.height(GlassSpacing.xl))
+        Text(
+            text = "Glass Blast v2.0 · 100% Offline · Zero Ads",
+            style = GlassTheme.type.labelSmall,
+            color = palette.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = GlassSpacing.sm, bottom = GlassSpacing.xl),
+        )
+    }
+}
+
+/** One headed card: section title above, hairline-separated rows inside. */
+@Composable
+private fun SettingsGroup(
+    title: String,
+    content: @Composable () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(GlassSpacing.sm)) {
+        SectionTitle(title)
+        GlassCard(content = content)
     }
 }
 

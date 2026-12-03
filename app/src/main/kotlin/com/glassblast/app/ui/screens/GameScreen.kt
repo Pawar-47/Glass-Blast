@@ -22,12 +22,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -122,7 +130,10 @@ fun GameScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                GlassBadge(text = config.title.ifEmpty { config.mode.displayName })
+                GlassBadge(
+                    text = config.title.ifEmpty { config.mode.displayName },
+                    icon = if (config.mode == GameMode.ZEN) Icons.Rounded.Spa else null,
+                )
                 Spacer(Modifier.width(GlassSpacing.sm))
                 if (config.mode == GameMode.ZEN) {
                     // The design's zen header: the mode says outright that nothing here is
@@ -171,7 +182,7 @@ fun GameScreen(
                         )
                     }
                     Text(
-                        text = "Endless · relaxed pace",
+                        text = "Endless · Lavender Calm",
                         style = GlassTheme.type.bodySmall,
                         color = palette.onSurfaceVariant,
                     )
@@ -278,6 +289,33 @@ fun GameScreen(
                         viewModel.showHint()
                     },
                 )
+                // The export's facet-symbol control: the accessibility cue is switched from
+                // the game itself, and its pressed state says which way it is set.
+                GlassIconButton(
+                    icon = Icons.Rounded.Category,
+                    contentDescription = "Toggle block facet symbols",
+                    active = ui.stored.facetSymbols,
+                    onClick = {
+                        viewModel.setFacetSymbols(!ui.stored.facetSymbols)
+                        audio.play(GlassSound.UI)
+                    },
+                )
+                // The Zen footer's ambient toggle, where the export puts it.
+                if (config.mode == GameMode.ZEN) {
+                    GlassIconButton(
+                        icon = if (ui.stored.musicEnabled) {
+                            Icons.Rounded.MusicNote
+                        } else {
+                            Icons.Rounded.MusicOff
+                        },
+                        contentDescription = "Toggle ambient music",
+                        active = ui.stored.musicEnabled,
+                        onClick = {
+                            viewModel.setMusic(!ui.stored.musicEnabled)
+                            audio.play(GlassSound.UI)
+                        },
+                    )
+                }
                 GlassIconButton(
                     icon = if (ui.stored.soundEnabled) {
                         Icons.Rounded.VolumeUp
@@ -383,13 +421,13 @@ fun GameScreen(
                 }
                 Spacer(Modifier.height(GlassSpacing.md))
                 Text(
-                    text = "Game paused",
+                    text = "Game Paused",
                     style = GlassTheme.type.headlineSmall,
                     color = palette.onSurface,
                 )
                 Spacer(Modifier.height(GlassSpacing.xs))
                 Text(
-                    text = "Take a break and come back soon.",
+                    text = "Take a break and come back soon!",
                     style = GlassTheme.type.bodySmall,
                     color = palette.onSurface,
                 )
@@ -426,12 +464,13 @@ fun GameScreen(
                 Spacer(Modifier.height(GlassSpacing.sm))
                 GlassSecondaryButton(
                     label = "Restart",
-                    icon = Icons.Rounded.Refresh,
+                    icon = Icons.Rounded.RestartAlt,
                     onClick = { viewModel.restartCurrent() },
                 )
                 Spacer(Modifier.height(GlassSpacing.sm))
                 GlassSecondaryButton(
                     label = "Home",
+                    icon = Icons.Rounded.Home,
                     onClick = {
                         viewModel.leaveGame()
                         viewModel.goHome()

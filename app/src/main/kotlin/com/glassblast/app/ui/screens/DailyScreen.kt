@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -103,7 +104,11 @@ fun DailyScreen(ui: UiState, viewModel: GameViewModel) {
                     color = palette.onSurface,
                 )
             }
-            GlassBadge(text = "${ui.stored.dailyStreak}d", tone = BadgeTone.NUMERIC)
+            GlassBadge(
+                text = "${ui.stored.dailyStreak}d",
+                tone = BadgeTone.NUMERIC,
+                icon = Icons.Rounded.LocalFireDepartment,
+            )
         }
 
         // --- today's puzzle -------------------------------------------------------
