@@ -67,12 +67,14 @@ report rather than glossed over.
 | `CascadeBagTest` | Every bag holds each shape once; reproducible from its seed; different seeds differ |
 | `CascadeLibraryTest` | All twelve levels structurally valid; spawn band clear for every shape; the speed curve tightens; the void is taught alone; stars ascend |
 | `CascadeSaveTest` | A played game round trips exactly; a restored run deals the same pieces and keeps its accumulator; corrupt fields, off-board pieces and truncation are rejected |
-| `CascadeSimulationTest` | A heuristic agent plays whole runs and measurably clears lines, completes level 1, scores more over a longer run, and speeds up as lines accumulate |
+| `CascadeSimulationTest` | A heuristic agent plays whole runs: it clears lines on an empty field, completes level 1, scores more over a longer run, speeds up as lines accumulate, plays the same run for the same seed, and keeps every level legal (no glass in a pane or the void, nothing off the board) |
 
 `CascadeSimulationTest` states its own limits: the agent does not look ahead at the queue,
-plans one piece at a time, and cannot turn a piece whose kicks are blocked. Its assertions
-therefore only claim what it achieved, and the level data is checked structurally by
-`CascadeLibraryTest` rather than by the agent's success.
+plans one piece at a time, cannot turn a piece whose kicks are blocked, and on a level with
+obstacle panes it can bury a well by resting a wide piece on a pillar — a real player
+mistake rather than a broken board. So it is only credited with clearing lines on an empty
+field and with keeping every level legal; the obstacle levels are validated structurally by
+`CascadeLibraryTest`, which proves properties an agent cannot.
 
 ## App unit tests
 

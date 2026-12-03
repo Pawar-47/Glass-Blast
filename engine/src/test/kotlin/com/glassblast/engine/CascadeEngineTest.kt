@@ -135,9 +135,10 @@ class CascadeEngineTest {
     @Test
     fun `a partial interval leaves the piece where it is`() {
         val state = engine.newGame(config())
-        val step = engine.advance(state, 400L)
+        // Below the clamp, so the accumulator holds exactly what was asked for.
+        val step = engine.advance(state, 150L)
         assertEquals(0, step.state.active!!.y)
-        assertEquals(400L, step.state.dropAccumMs)
+        assertEquals(150L, step.state.dropAccumMs)
         assertEquals(0, step.locked)
     }
 
