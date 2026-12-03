@@ -261,8 +261,8 @@ fun JourneyMapScreen(ui: UiState, viewModel: GameViewModel) {
                         active = level.id == activeId,
                         unlocked = LevelLibrary.isUnlocked(level.id, highest),
                         onPlay = { viewModel.startLevel(level.id) },
-                        x = (panelWidth * node.x).value,
-                        y = (panelHeight * node.y).value,
+                        x = panelWidth * node.x,
+                        y = panelHeight * node.y,
                         modifier = Modifier.align(Alignment.TopStart),
                     )
                 }
@@ -296,12 +296,14 @@ private fun MapLevelNode(
     val nodeSize = if (active) 64.dp else 56.dp
 
     Box(
-        modifier = modifier.offset(x = x, y = y),
+        modifier = modifier
+            .offset(x = x - nodeSize / 2, y = y - nodeSize / 2)
+            .size(nodeSize),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
             modifier = Modifier
-                .size(nodeSize)
+                .fillMaxSize()
                 .background(
                     brush = Brush.radialGradient(
                         listOf(
@@ -347,7 +349,7 @@ private fun MapLevelNode(
         if (active) {
             Column(
                 modifier = Modifier
-                    .offset(y = -(nodeSize + 46.dp))
+                    .offset(y = -(nodeSize / 2 + 46.dp))
                     .width(170.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
