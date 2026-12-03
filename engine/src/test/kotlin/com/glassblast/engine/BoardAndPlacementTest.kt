@@ -109,7 +109,11 @@ class BoardAndPlacementTest {
         val preview = PlacementRules.absoluteCells(piece.shape, placement.x, placement.y)
         val after = PlacementRules.apply(board, piece, placement)
 
-        assertEquals(listOf(2 to 3, 3 to 3, 2 to 4), preview.map { it.x to it.y })
+        // lTL is "#.", "#.", "##" — three cells down the left column, then one to the right.
+        assertEquals(
+            listOf(2 to 3, 2 to 4, 2 to 5, 3 to 5),
+            preview.map { it.x to it.y },
+        )
         for (coord in preview) {
             val cell = after.cellAt(coord)
             assertFalse("${coord} should be occupied", cell.isEmpty)

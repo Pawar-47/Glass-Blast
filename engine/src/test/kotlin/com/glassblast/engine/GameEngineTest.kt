@@ -236,17 +236,20 @@ class GameEngineTest {
     @Test
     fun `the game is lost only when no remaining piece fits anywhere`() {
         var board = TestBoards.solid(8, GlassColor.SAPPHIRE)
+        // The two holes share row 1 and column 1, so filling one still leaves the other: the
+        // dot must not complete a line here, or the row would empty and the two-cell piece
+        // would suddenly have somewhere to go.
         board = TestBoards.withHole(board, 1, 1)
-        board = TestBoards.withHole(board, 3, 3)
+        board = TestBoards.withHole(board, 1, 3)
         board = TestBoards.withHole(board, 5, 5)
         val config = GameConfig.classic(seed = 4)
 
-        var session = craft(board, listOf(dot(), twoBar(), twoBar()), config)
+        val session = craft(board, listOf(dot(), twoBar(), twoBar()), config)
         val result = engine.place(session, Placement(0, 1, 1))
-        session = result.session
 
+        assertEquals("no line may complete from this placement", 0, result.totalLines)
         assertEquals(GameStatus.LOST, result.status)
-        assertEquals(GameStatus.LOST, session.state.status)
+        assertEquals(GameStatus.LOST, result.state.status)
     }
 
     @Test
