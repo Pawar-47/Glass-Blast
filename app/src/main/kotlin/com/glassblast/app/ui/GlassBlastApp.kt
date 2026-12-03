@@ -27,7 +27,7 @@ import com.glassblast.app.ui.screens.CascadeScreen
 import com.glassblast.app.ui.screens.DailyScreen
 import com.glassblast.app.ui.screens.GameScreen
 import com.glassblast.app.ui.screens.HomeScreen
-import com.glassblast.app.ui.screens.JourneyScreen
+import com.glassblast.app.ui.screens.JourneyMapScreen
 import com.glassblast.app.ui.screens.ModesScreen
 import com.glassblast.app.ui.screens.ResultsScreen
 import com.glassblast.app.ui.screens.SettingsScreen
@@ -139,7 +139,7 @@ fun GlassBlastApp(
             when (screen) {
                 Screen.Home -> HomeScreen(ui = ui, viewModel = viewModel)
                 Screen.Modes -> ModesScreen(ui = ui, viewModel = viewModel)
-                Screen.Journey -> JourneyScreen(ui = ui, viewModel = viewModel)
+                Screen.Journey -> JourneyMapScreen(ui = ui, viewModel = viewModel)
                 Screen.Daily -> DailyScreen(ui = ui, viewModel = viewModel)
                 Screen.Settings -> SettingsScreen(ui = ui, viewModel = viewModel)
                 Screen.Tutorial -> TutorialScreen(ui = ui, viewModel = viewModel)

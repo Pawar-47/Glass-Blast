@@ -356,38 +356,83 @@ fun GameScreen(
             }
         }
 
-        // --- game over sheet -----------------------------------------------------
+        // --- game over sheet, following the design's game-over screen -------------
         if (state.status == GameStatus.LOST) {
             GlassModal(onDismiss = { viewModel.goHome() }, dismissible = false) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .background(palette.tertiaryContainer, RoundedCornerShape(GlassRadii.full))
+                            .border(
+                                1.dp,
+                                palette.tertiary.copy(alpha = 0.55f),
+                                RoundedCornerShape(GlassRadii.full),
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "★",
+                            style = GlassTheme.type.headline,
+                            color = palette.tertiary,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(GlassSpacing.sm))
+                if (ui.lastGameBest) {
+                    GlassBadge(text = "New personal best ★", tone = BadgeTone.NUMERIC)
+                    Spacer(Modifier.height(GlassSpacing.xs))
+                }
                 Text(
-                    text = if (config.mode == GameMode.JOURNEY) "Out of moves" else "Board full",
+                    text = if (config.mode == GameMode.JOURNEY) "No More Moves" else "Board Full",
                     style = GlassTheme.type.headlineSmall,
                     color = palette.onSurface,
                 )
                 Spacer(Modifier.height(GlassSpacing.xs))
                 Text(
-                    text = "No piece in the dock fits anywhere. That is a fair ending — the " +
+                    text = "${config.title.ifEmpty { config.mode.displayName }} · " +
+                        "no piece in the dock fits anywhere. That is a fair ending — the " +
                         "door was closing for a while.",
                     style = GlassTheme.type.bodySmall,
                     color = palette.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(GlassSpacing.lg))
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = "Final score",
+                        style = GlassTheme.type.labelSmall,
+                        color = palette.onSurfaceVariant,
+                    )
+                    Text(
+                        text = formatScore(state.score),
+                        style = GlassTheme.type.headline,
+                        color = palette.onSurface,
+                    )
+                }
+                Spacer(Modifier.height(GlassSpacing.md))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    StatBlock("Score", formatScore(state.score))
-                    StatBlock("Moves", state.moves.toString())
                     StatBlock("Lines", state.linesCleared.toString())
+                    StatBlock("Max combo", "×${state.bestCombo}")
+                    StatBlock("Shattered", state.cellsCleared.toString())
                 }
                 Spacer(Modifier.height(GlassSpacing.xl))
                 GlassPrimaryButton(
-                    label = "Play again",
+                    label = "Play Again",
+                    icon = Icons.Rounded.Refresh,
                     onClick = { viewModel.restartCurrent() },
                 )
                 Spacer(Modifier.height(GlassSpacing.sm))
                 GlassSecondaryButton(
-                    label = "Back to menu",
+                    label = "Back to Home",
                     onClick = { viewModel.goHome() },
                 )
             }
