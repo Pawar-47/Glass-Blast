@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
@@ -180,27 +181,31 @@ fun CascadeGameScreen(
                 .padding(horizontal = GlassSpacing.pageMargin, vertical = GlassSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
         ) {
-            // --- header -----------------------------------------------------------
+            // --- the Classic Blast scoreboard, as the mode must share it ----------
+            ScoreHud(
+                score = state.score,
+                best = ui.stored.cascadeBest,
+                level = state.level,
+                combo = state.combo,
+                streak = 0,
+                lines = state.linesCleared,
+                // No score milestone exists in this mode, so the bar is left out rather
+                // than drawn as a progress the player can never fill.
+                milestone = 0,
+            )
+
+            // One compact row under it: the real falling speed, the next pieces, and pause.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
             ) {
                 GlassBadge(
-                    text = "Falling Blocks",
-                    tone = BadgeTone.NEUTRAL,
-                )
-                GlassBadge(
                     text = "Speed ${CascadeSpeed.multiplier(state.level)}",
                     tone = BadgeTone.NUMERIC,
                 )
-                if (state.combo > 1) {
-                    GlassBadge(
-                        text = "Combo ×${state.combo}",
-                        tone = BadgeTone.NUMERIC,
-                        icon = Icons.Rounded.Refresh,
-                    )
-                }
+                Spacer(Modifier.weight(1f))
+                NextPieces(queue = state.upcoming, modifier = Modifier.width(132.dp))
                 Spacer(Modifier.weight(1f))
                 GlassIconButton(
                     icon = Icons.Rounded.Pause,
@@ -212,12 +217,14 @@ fun CascadeGameScreen(
                 )
             }
 
-            // --- the arena and its pods -------------------------------------------
-            Row(
+            // --- the arena: the board takes every pixel the rest does not -----------
+            // No side column and no weight split: the board is given the whole box that is
+            // left, and sizes its cells to the largest grid that fits inside it.
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
+                contentAlignment = Alignment.Center,
             ) {
                 CascadeBoard(
                     state = state,
@@ -235,25 +242,8 @@ fun CascadeGameScreen(
                         viewModel.cascadeRotate()
                     },
                     onSoftDrop = { viewModel.cascadeSoftDrop() },
-                    modifier = Modifier.weight(2f),
+                    modifier = Modifier.fillMaxSize(),
                 )
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
-                ) {
-                    NextPieces(queue = state.upcoming, modifier = Modifier.fillMaxWidth())
-                    ScorePod(
-                        score = state.score,
-                        best = ui.stored.cascadeBest,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    LevelPod(
-                        level = state.level,
-                        lines = state.linesCleared,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
             }
 
             // --- arcade controls --------------------------------------------------
@@ -267,6 +257,7 @@ fun CascadeGameScreen(
                 horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // Five compact controls, including both a soft and a hard drop.
                 val controls = listOf(
                     CascadeControl(Icons.Rounded.KeyboardArrowLeft, "Move left") {
                         viewModel.cascadeMove(-1)
@@ -277,7 +268,10 @@ fun CascadeGameScreen(
                     CascadeControl(Icons.Rounded.KeyboardArrowRight, "Move right") {
                         viewModel.cascadeMove(1)
                     },
-                    CascadeControl(Icons.Rounded.KeyboardArrowDown, "Hard drop") {
+                    CascadeControl(Icons.Rounded.KeyboardArrowDown, "Nudge the piece down") {
+                        viewModel.cascadeSoftDrop()
+                    },
+                    CascadeControl(Icons.Rounded.ArrowDownward, "Drop to the floor") {
                         viewModel.cascadeHardDrop()
                     },
                 )

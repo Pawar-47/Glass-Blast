@@ -116,7 +116,10 @@ fun ScoreHud(
                 )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(GlassSpacing.xs)) {
+            // A mode without a milestone of its own passes 0, and the bar is left out
+            // rather than drawn as a progress the player can never fill.
+            if (milestone > 0) {
+                Column(verticalArrangement = Arrangement.spacedBy(GlassSpacing.xs)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -152,6 +155,7 @@ fun ScoreHud(
                                 RoundedCornerShape(GlassRadii.full),
                             ),
                     )
+                }
                 }
             }
         }
