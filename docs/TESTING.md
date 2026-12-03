@@ -39,13 +39,15 @@ Design notes:
 
 ## Honest status
 
-At the time of writing, the test suite compiles against the engine source as written but has
-**not been executed** — this environment has no JDK, no Gradle and no shell. The first real
-run is the CI workflow in `.github/workflows/android.yml`, which runs `:engine:test` and
-`:app:assembleDebug` on every push.
+The suite is not run on the authoring device — that environment has no JDK, no Gradle and no
+shell. Every real run is the CI workflow in `.github/workflows/android.yml`, which runs
+`:engine:test`, the app's JVM unit tests and `:app:assembleDebug` on every push. Its results
+are read back from the run page, so a compile error or a failing test is fixed rather than
+assumed away.
 
-Anything reported as "tested" in a commit message or a report means CI ran it green. Nothing
-in this repository has been reported as tested on that basis yet.
+What that means in practice: the code compiles and the tests pass as of the last green run,
+and nothing here is claimed beyond that. Instrumented UI tests are still not written, and no
+build from these commits has been installed on a device.
 
 ## What passing tests would not prove
 
