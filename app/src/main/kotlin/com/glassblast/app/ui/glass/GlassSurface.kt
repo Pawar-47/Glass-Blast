@@ -37,11 +37,11 @@ import com.glassblast.engine.glass.GlassMaterial
  */
 object GlassSurface {
 
-    const val BodyAlpha: Float = 0.88f
-    const val ShadowAlpha: Float = 0.24f
-    const val RimLight: Float = 0.85f
-    const val RimDark: Float = 0.24f
-    const val SheenAlpha: Float = 0.48f
+    const val BodyAlpha: Float = 0.82f
+    const val ShadowAlpha: Float = 0.30f
+    const val RimLight: Float = 0.96f
+    const val RimDark: Float = 0.30f
+    const val SheenAlpha: Float = 0.25f
 
     /**
      * Draws one glass cell.
@@ -105,19 +105,39 @@ object GlassSurface {
         // 3. The design's glossy dome: the upper 42% of the pane, brightest along its top
         // edge, which is what makes a crystal block read as a solid piece of glass rather
         // than a tinted square.
-        val domeHeight = size.height * 0.42f
+        // A narrow reflected softbox, not a broad white overlay. Large opaque-looking
+        // highlights were making the blocks read as plastic instead of tinted glass.
+        val domeHeight = size.height * 0.25f
         drawRoundRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = 0.78f * alpha),
-                    Color.White.copy(alpha = 0.12f * alpha),
+                    Color.White.copy(alpha = 0.30f * alpha),
+                    Color.White.copy(alpha = 0.035f * alpha),
+                    Color.Transparent,
                 ),
-                startY = topLeft.y,
+                startY = topLeft.y + size.height * 0.04f,
                 endY = topLeft.y + domeHeight,
             ),
-            topLeft = Offset(topLeft.x + size.width * 0.04f, topLeft.y + size.height * 0.03f),
-            size = Size(size.width * 0.92f, domeHeight),
-            cornerRadius = CornerRadius(radius * 0.5f, radius * 0.5f),
+            topLeft = Offset(topLeft.x + size.width * 0.09f, topLeft.y + size.height * 0.045f),
+            size = Size(size.width * 0.78f, domeHeight),
+            cornerRadius = CornerRadius(radius * 0.42f, radius * 0.42f),
+        )
+        // Long, thin catchlights give the upper and left bevels a polished optical edge.
+        drawLine(
+            brush = Brush.horizontalGradient(
+                listOf(Color.White.copy(alpha = 0.78f * alpha), Color.White.copy(alpha = 0.12f * alpha), Color.Transparent),
+            ),
+            start = Offset(topLeft.x + size.width * 0.13f, topLeft.y + size.height * 0.10f),
+            end = Offset(topLeft.x + size.width * 0.80f, topLeft.y + size.height * 0.10f),
+            strokeWidth = (size.minDimension * 0.035f).coerceAtLeast(1f),
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = Color.White.copy(alpha = 0.40f * alpha),
+            start = Offset(topLeft.x + size.width * 0.10f, topLeft.y + size.height * 0.18f),
+            end = Offset(topLeft.x + size.width * 0.10f, topLeft.y + size.height * 0.66f),
+            strokeWidth = (size.minDimension * 0.018f).coerceAtLeast(0.8f),
+            cap = StrokeCap.Round,
         )
 
         // 4. Internal caustic sheen — the diagonal light seen inside real glass.
@@ -125,9 +145,9 @@ object GlassSurface {
             brush = Brush.linearGradient(
                 colors = listOf(
                     Color.White.copy(alpha = SheenAlpha * alpha),
-                    Color.White.copy(alpha = 0.08f * alpha),
+                    Color.White.copy(alpha = 0.045f * alpha),
                     Color.Transparent,
-                    Color.White.copy(alpha = 0.16f * alpha),
+                    Color.White.copy(alpha = 0.07f * alpha),
                 ),
                 start = topLeft,
                 end = Offset(topLeft.x + size.width, topLeft.y + size.height),
