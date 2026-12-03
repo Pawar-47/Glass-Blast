@@ -470,99 +470,156 @@ fun GlassEmblem(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(150.dp),
+            .height(178.dp),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
+            val cx = w * 0.5f
 
-            // The glowing orbital ring, lit from its left and brightest at its right.
-            drawOval(
-                brush = Brush.horizontalGradient(
-                    listOf(
-                        Color(0xFFE879F9).copy(alpha = 0.25f),
-                        Color(0xFFF0ABFC).copy(alpha = 0.9f),
-                        Color(0xFFC084FC).copy(alpha = 0.95f),
-                        Color.White.copy(alpha = 0.85f),
+            // A soft radial light field gives the jewel cluster a lit environment rather
+            // than the old flat crown-and-orbit logo.
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color(0xFFC084FC).copy(alpha = 0.34f),
+                        Color(0xFF7C3AED).copy(alpha = 0.14f),
+                        Color.Transparent,
                     ),
+                    center = Offset(cx, h * 0.36f),
+                    radius = h * 0.58f,
                 ),
-                topLeft = Offset(w * 0.03f, h * 0.44f),
-                size = Size(w * 0.94f, h * 0.36f),
-                style = Stroke(width = 3.dp.toPx()),
+                radius = h * 0.58f,
+                center = Offset(cx, h * 0.36f),
             )
 
-            // The crystal crown, filled with the specular gradient of a cut stone.
-            val crown = Path().apply {
-                moveTo(w * 0.36f, h * 0.21f)
-                lineTo(w * 0.32f, h * 0.03f)
-                lineTo(w * 0.44f, h * 0.12f)
-                lineTo(w * 0.50f, h * 0.01f)
-                lineTo(w * 0.56f, h * 0.12f)
-                lineTo(w * 0.68f, h * 0.03f)
-                lineTo(w * 0.64f, h * 0.21f)
+            fun polygon(points: List<Offset>) = Path().apply {
+                moveTo(points.first().x, points.first().y)
+                points.drop(1).forEach { lineTo(it.x, it.y) }
                 close()
             }
-            drawPath(
-                path = crown,
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color.White, Color(0xFFDDD6FE), Color(0xFFA855F7)),
-                    startY = 0f,
-                    endY = h * 0.22f,
-                ),
-            )
-            drawPath(
-                path = crown,
-                color = Color.White.copy(alpha = 0.9f),
-                style = Stroke(width = 1.5.dp.toPx(), join = StrokeJoin.Round),
-            )
 
-            // The jewel set in the crown, and the lens flare where the ring is brightest.
-            drawCircle(
-                color = Color(0xFF38BDF8),
-                radius = 4.dp.toPx(),
-                center = Offset(w * 0.50f, h * 0.155f),
-            )
-            drawCircle(
-                color = Color.White,
-                radius = 4.dp.toPx(),
-                center = Offset(w * 0.50f, h * 0.155f),
-                style = Stroke(width = 1.5.dp.toPx()),
-            )
-            val flare = Path().apply {
-                moveTo(w * 0.93f, h * 0.26f)
-                lineTo(w * 0.94f, h * 0.31f)
-                lineTo(w * 0.98f, h * 0.33f)
-                lineTo(w * 0.94f, h * 0.35f)
-                lineTo(w * 0.93f, h * 0.40f)
-                lineTo(w * 0.92f, h * 0.35f)
-                lineTo(w * 0.88f, h * 0.33f)
-                lineTo(w * 0.92f, h * 0.31f)
-                close()
+            fun crystal(
+                centerX: Float,
+                centerY: Float,
+                radiusX: Float,
+                radiusY: Float,
+                bright: Color,
+                middle: Color,
+                deep: Color,
+                scale: Float = 1f,
+            ) {
+                val top = Offset(centerX, centerY - radiusY)
+                val upperRight = Offset(centerX + radiusX * 0.72f, centerY - radiusY * 0.48f)
+                val right = Offset(centerX + radiusX, centerY + radiusY * 0.12f)
+                val lowerRight = Offset(centerX + radiusX * 0.55f, centerY + radiusY * 0.76f)
+                val bottom = Offset(centerX, centerY + radiusY)
+                val lowerLeft = Offset(centerX - radiusX * 0.55f, centerY + radiusY * 0.76f)
+                val left = Offset(centerX - radiusX, centerY + radiusY * 0.12f)
+                val upperLeft = Offset(centerX - radiusX * 0.72f, centerY - radiusY * 0.48f)
+                val outline = polygon(listOf(top, upperRight, right, lowerRight, bottom, lowerLeft, left, upperLeft))
+
+                // Deep cast shadow and the main cut-stone body.
+                drawPath(
+                    path = outline,
+                    color = deep.copy(alpha = 0.58f),
+                    style = Stroke(width = 5.dp.toPx()),
+                )
+                drawPath(
+                    path = outline,
+                    brush = Brush.linearGradient(
+                        listOf(Color.White.copy(alpha = 0.94f), bright, middle, deep),
+                        start = Offset(centerX - radiusX, centerY - radiusY),
+                        end = Offset(centerX + radiusX, centerY + radiusY),
+                    ),
+                )
+
+                // Large triangular facets make the stone read as a cut crystal.
+                drawPath(
+                    path = polygon(listOf(top, upperLeft, Offset(centerX, centerY + radiusY * 0.12f))),
+                    brush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.82f), bright.copy(alpha = 0.72f))),
+                )
+                drawPath(
+                    path = polygon(listOf(top, Offset(centerX, centerY + radiusY * 0.12f), upperRight)),
+                    brush = Brush.linearGradient(listOf(bright.copy(alpha = 0.72f), Color.White.copy(alpha = 0.28f))),
+                )
+                drawPath(
+                    path = polygon(listOf(upperLeft, left, bottom, Offset(centerX, centerY + radiusY * 0.12f))),
+                    brush = Brush.linearGradient(listOf(middle.copy(alpha = 0.58f), deep.copy(alpha = 0.94f))),
+                )
+                drawPath(
+                    path = polygon(listOf(upperRight, Offset(centerX, centerY + radiusY * 0.12f), bottom, right)),
+                    brush = Brush.linearGradient(listOf(bright.copy(alpha = 0.52f), deep.copy(alpha = 0.92f))),
+                )
+                drawPath(
+                    path = polygon(listOf(Offset(centerX, centerY + radiusY * 0.12f), lowerLeft, bottom, lowerRight)),
+                    brush = Brush.linearGradient(listOf(middle.copy(alpha = 0.62f), deep)),
+                )
+                drawPath(
+                    path = outline,
+                    color = Color.White.copy(alpha = 0.78f),
+                    style = Stroke(width = (1.25f * scale).dp.toPx()),
+                )
+                drawLine(
+                    color = Color.White.copy(alpha = 0.72f),
+                    start = top,
+                    end = Offset(centerX, centerY + radiusY * 0.12f),
+                    strokeWidth = 1.dp.toPx(),
+                )
+                drawLine(
+                    color = Color.White.copy(alpha = 0.42f),
+                    start = Offset(centerX, centerY + radiusY * 0.12f),
+                    end = bottom,
+                    strokeWidth = 1.dp.toPx(),
+                )
+                drawLine(
+                    color = Color.White.copy(alpha = 0.48f),
+                    start = upperLeft,
+                    end = upperRight,
+                    strokeWidth = 1.dp.toPx(),
+                )
             }
-            drawPath(path = flare, color = Color.White)
+
+            // Three interlocking jewels create a fuller, more recognisable game emblem.
+            crystal(cx, h * 0.31f, w * 0.105f, h * 0.29f, Color(0xFFD8B4FE), Color(0xFF8B5CF6), Color(0xFF3B0764), 1.2f)
+            crystal(w * 0.355f, h * 0.43f, w * 0.072f, h * 0.19f, Color(0xFFBAE6FD), Color(0xFF3B82F6), Color(0xFF1E3A8A))
+            crystal(w * 0.645f, h * 0.43f, w * 0.072f, h * 0.19f, Color(0xFFFDE68A), Color(0xFFF59E0B), Color(0xFF92400E))
+
+            // Small specular stars and glints around the stones.
+            val glints = listOf(
+                Offset(w * 0.22f, h * 0.20f),
+                Offset(w * 0.77f, h * 0.23f),
+                Offset(w * 0.25f, h * 0.60f),
+                Offset(w * 0.75f, h * 0.58f),
+            )
+            glints.forEachIndexed { index, point ->
+                val radius = if (index % 2 == 0) 2.4.dp.toPx() else 1.6.dp.toPx()
+                drawCircle(Color.White.copy(alpha = 0.88f), radius, point)
+                drawLine(Color.White.copy(alpha = 0.72f), Offset(point.x - radius * 2.2f, point.y), Offset(point.x + radius * 2.2f, point.y), 1.dp.toPx())
+                drawLine(Color.White.copy(alpha = 0.72f), Offset(point.x, point.y - radius * 2.2f), Offset(point.x, point.y + radius * 2.2f), 1.dp.toPx())
+            }
         }
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(top = 30.dp),
+            modifier = Modifier.padding(top = 108.dp),
         ) {
             Text(
                 text = "GLASS",
-                style = GlassTheme.type.display.copy(letterSpacing = 2.sp),
+                style = GlassTheme.type.display.copy(letterSpacing = 2.4.sp),
                 color = Color.White,
                 textAlign = TextAlign.Center,
             )
             Text(
                 text = "BLAST",
-                style = GlassTheme.type.display.copy(letterSpacing = 2.sp),
+                style = GlassTheme.type.display.copy(letterSpacing = 2.4.sp),
                 color = palette.tertiary,
                 textAlign = TextAlign.Center,
             )
         }
     }
 }
-
 
 /** Groups a score into thousands, e.g. 98750 → "98,750". */
 internal fun formatScore(value: Int): String {
