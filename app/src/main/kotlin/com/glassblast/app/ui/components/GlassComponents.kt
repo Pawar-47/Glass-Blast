@@ -193,6 +193,10 @@ fun GlassIconButton(
         animationSpec = tween(GlassMotion.StateChangeMs),
         label = "icon-press",
     )
+    // Bind the label to a differently named local first: inside `semantics { }` the receiver
+    // also has a `contentDescription` property, and assigning one to the other by simple name
+    // reads the receiver's getter, which throws.
+    val label = contentDescription
 
     Surface(
         modifier = modifier
@@ -200,7 +204,7 @@ fun GlassIconButton(
             .scale(scale)
             .semantics {
                 role = Role.Button
-                this.contentDescription = contentDescription
+                this.contentDescription = label
             },
         shape = RoundedCornerShape(GlassRadii.md),
         color = if (active) palette.primaryContainer else palette.surfaceLowest,
