@@ -49,13 +49,22 @@ def glass_material(name, color):
     material.use_nodes = True
     shader = material.node_tree.nodes.get("Principled BSDF")
     set_socket(shader, ("Base Color",), (*color, 1.0))
-    set_socket(shader, ("Metallic",), 0.12)
-    set_socket(shader, ("Roughness",), 0.12)
-    set_socket(shader, ("IOR",), 1.47)
-    set_socket(shader, ("Transmission Weight", "Transmission"), 0.28)
-    set_socket(shader, ("Coat Weight", "Clearcoat"), 0.48)
-    set_socket(shader, ("Coat Roughness", "Clearcoat Roughness"), 0.08)
+    set_socket(shader, ("Metallic",), 0.02)
+    set_socket(shader, ("Roughness",), 0.035)
+    set_socket(shader, ("IOR",), 1.48)
+    set_socket(shader, ("Transmission Weight", "Transmission"), 0.68)
+    set_socket(shader, ("Coat Weight", "Clearcoat"), 0.92)
+    set_socket(shader, ("Coat Roughness", "Clearcoat Roughness"), 0.035)
     return material
+
+
+def facet_materials(name, color):
+    """Subtle face-to-face colour shifts make each cut facet catch light independently."""
+    variants = []
+    for index, factor in enumerate((0.62, 0.82, 1.0, 1.12, 0.76)):
+        tint = tuple(min(1.0, channel * factor + (0.045 if index == 0 else 0.0)) for channel in color)
+        variants.append(glass_material(f"{name} facet {index + 1}", tint))
+    return variants
 
 
 def metal_material(name, color, metallic=0.86, roughness=0.2):
@@ -71,37 +80,56 @@ def metal_material(name, color, metallic=0.86, roughness=0.2):
 
 
 def faceted_gem(name, location, scale, material):
-    sides = 10
-    rings = ((0.22, 0.34), (0.43, 0.22), (0.58, 0.02), (0.40, -0.19), (0.025, -0.43))
+    # A proper brilliant-cut silhouette: broad table, crown, narrow girdle and a deep pavilion.
+    sides = 12
+    rings = (
+        (0.30, 0.38),   # table
+        (0.48, 0.23),   # crown upper edge
+        (0.58, 0.04),   # girdle
+        (0.42, -0.12),  # upper pavilion
+        (0.24, -0.31),  # lower pavilion
+        (0.035, -0.48), # culet
+    )
     vertices = []
-    for radius, z in rings:
+    for ring_index, (radius, z) in enumerate(rings):
+        phase = math.pi / sides if ring_index % 2 else 0.0
         for i in range(sides):
-            angle = (2.0 * math.pi * i / sides) + math.pi / sides
+            angle = (2.0 * math.pi * i / sides) + phase
             vertices.append((math.cos(angle) * radius, math.sin(angle) * radius, z))
     faces = []
+    face_tags = []
     for ring in range(len(rings) - 1):
         for i in range(sides):
             a = ring * sides + i
             b = ring * sides + (i + 1) % sides
             c = (ring + 1) * sides + (i + 1) % sides
             d = (ring + 1) * sides + i
+            # Split every girdle panel into two differently oriented triangular facets.
             if (i + ring) % 2:
                 faces.extend(((a, b, d), (b, c, d)))
             else:
                 faces.extend(((a, b, c), (a, c, d)))
+            face_tags.extend(((i + ring) % 5, (i * 2 + ring + 2) % 5))
     faces.append(tuple(range(sides)))
+    face_tags.append(2)
     faces.append(tuple((len(rings) - 1) * sides + i for i in reversed(range(sides))))
-    mesh = bpy.data.meshes.new(name + " Facets")
+    face_tags.append(0)
+    mesh = bpy.data.meshes.new(name + " Brilliant Cut")
     mesh.from_pydata(vertices, [], faces)
-    mesh.materials.append(material)
     mesh.update()
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
     obj.location = location
     obj.rotation_euler[0] = math.pi / 2.0
     obj.scale = scale
-    bevel = obj.modifiers.new("Micro bevels catching the studio lights", "BEVEL")
-    bevel.width = 0.008
+    variants = facet_materials(name, material)
+    for variant in variants:
+        mesh.materials.append(variant)
+    for polygon, tag in zip(mesh.polygons, face_tags):
+        polygon.material_index = tag
+        polygon.use_smooth = False
+    bevel = obj.modifiers.new("Precision facet edge glints", "BEVEL")
+    bevel.width = 0.006
     bevel.segments = 2
     bevel.limit_method = "ANGLE"
     obj.modifiers.new("Weighted facet normals", "WEIGHTED_NORMAL")
@@ -172,7 +200,7 @@ def setup_camera(target=(0, 0, 0), distance=8.0, height=1.3, ortho=4.0):
 def setup_render(path, resolution):
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT"
-    scene.eevee.taa_render_samples = 96
+    scene.eevee.taa_render_samples = 128
     scene.render.resolution_x = resolution
     scene.render.resolution_y = resolution
     scene.render.resolution_percentage = 100
@@ -189,13 +217,17 @@ def render_cluster(output, resolution):
     purple = glass_material("Amethyst optical glass", (0.30, 0.055, 0.82))
     blue = glass_material("Sapphire optical glass", (0.025, 0.24, 0.92))
     amber = glass_material("Golden amber optical glass", (1.0, 0.39, 0.035))
-    faceted_gem("Hero central amethyst", (0, 0, 0.18), (1.18, 1.0, 1.18), purple)
-    faceted_gem("Left sapphire", (-0.83, 0.04, -0.18), (0.78, 0.78, 0.78), blue)
-    faceted_gem("Right golden citrine", (0.83, 0.04, -0.18), (0.78, 0.78, 0.78), amber)
-    area_light("Large softbox left", (-3.5, -4.0, 4.8), 850, (0.72, 0.58, 1.0), 4.0)
-    area_light("Cool rim right", (3.0, 1.8, 2.8), 1100, (0.34, 0.58, 1.0), 3.0)
-    area_light("Warm top strip", (0.2, -1.0, 5.0), 700, (1.0, 0.72, 0.42), 2.2)
-    setup_camera(target=(0, 0, 0), distance=7.8, height=1.25, ortho=3.65)
+    faceted_gem("Hero central amethyst", (0, 0, 0.12), (1.12, 1.0, 1.12), (0.30, 0.055, 0.82))
+    faceted_gem("Left sapphire", (-0.86, 0.04, -0.20), (0.74, 0.76, 0.76), (0.025, 0.24, 0.92))
+    faceted_gem("Right golden citrine", (0.86, 0.04, -0.20), (0.74, 0.76, 0.76), (1.0, 0.39, 0.035))
+    # Small cut-glass accents create a more deliberate jewel cluster silhouette.
+    faceted_gem("Floating rose quartz", (-0.56, 0.10, 0.86), (0.27, 0.28, 0.27), (0.95, 0.24, 0.62))
+    faceted_gem("Floating ice crystal", (0.58, 0.12, 0.78), (0.22, 0.25, 0.22), (0.30, 0.78, 1.0))
+    area_light("Large lavender softbox", (-3.5, -4.0, 4.8), 1250, (0.72, 0.58, 1.0), 3.0)
+    area_light("Cool cyan rim strip", (3.0, 1.8, 2.8), 1500, (0.34, 0.78, 1.0), 2.0)
+    area_light("Warm top strip", (0.2, -1.0, 5.0), 950, (1.0, 0.72, 0.42), 1.6)
+    area_light("Front white card", (0.0, -4.5, 0.4), 500, (1.0, 0.94, 1.0), 2.5)
+    setup_camera(target=(0, 0, 0.08), distance=7.8, height=1.25, ortho=3.75)
     setup_render(output, resolution)
     bpy.ops.render.render(write_still=True)
 
