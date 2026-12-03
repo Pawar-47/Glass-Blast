@@ -1,6 +1,6 @@
 # Asset requirements
 
-## What is in the APK
+## What is currently in the APK
 
 | Asset | Source | Licence |
 | --- | --- | --- |
@@ -12,32 +12,44 @@
 | Ambient loop | Synthesised at first run | Project-owned |
 | Launcher icon | Vector, hand-authored | Project-owned |
 
-There is no bitmap artwork, no sprite sheet, no recorded audio and no third-party visual
-asset of any kind.
+The Blender artwork pipeline is being validated. Do not treat generated images as shipped APK assets until they are committed under Android resources, referenced by the app, and pass visual review.
 
-## What deliberately does not exist
+## Existing procedural visuals
 
-- **No glass textures.** The material is drawn in four layers by `GlassSurface`. A texture
-  would have to be re-authored for every colour, material and screen density, and would look
-  worse at small sizes.
-- **No particle sprite sheets.** Fragments are generated geometry.
-- **No shop, banner or advert assets**, because there is no monetisation surface.
+- Glass cells and board effects are drawn in Compose.
+- Shards and particle fragments are generated geometry.
+- The Compose trophy is an interim results-screen illustration.
+- No shop, banner or advert assets exist; there is no monetisation surface.
 
 ## Fonts
 
-The three typefaces are declared in `com.glassblast.app.ui.theme.GlassTheme` as `FontFamily`
-instances over variable TTFs in `app/src/main/res/font/`. Android applies weights through the
-family declaration; the variable axis is not pinned, so very heavy weights rely on synthetic
-emboldening. Shipping static instances per weight is an improvement, not a fix for a defect.
+The three typefaces are declared in `com.glassblast.app.ui.theme.GlassTheme` as `FontFamily` instances over variable TTFs in `app/src/main/res/font/`. Android applies weights through the family declaration; the variable axis is not pinned, so very heavy weights rely on synthetic emboldening. Shipping static instances per weight is an improvement, not a fix for a defect.
 
-## Procedural 3D source (not yet shipped)
+## Procedural 3D source and render pipeline
 
-The repository includes `tools/blender/render_glass_blast_assets.py`, a procedural Blender scene builder for a hero crystal cluster, a sculpted gold/amethyst trophy and an achievement medallion. It creates transparent PNG renders without third-party meshes or textures.
+The repository includes `tools/blender/render_glass_blast_assets.py`, a procedural Blender scene builder for:
 
-The script is a source pipeline only. Blender is not installed in the current CI runner, and the rendered PNGs have not yet been generated, inspected or added to the APK. Do not describe these renders as shipped artwork until the output files exist and pass visual review. The results screen currently uses a Compose-drawn dimensional trophy as an interim placeholder.
+- A multi-gem hero crystal cluster.
+- A sculpted gold trophy with amethyst and sapphire details.
+- An achievement medallion with a faceted jewel setting.
 
-## If assets are ever added
+The script uses original procedural geometry and materials, with no embedded third-party meshes or textures. GitHub Actions workflow `.github/workflows/render-blender-assets.yml` installs Blender 4.2 in a headless runner, renders transparent PNGs, verifies the expected output set, uploads a review artifact, and commits changed output to this feature branch.
 
-Keep them in `app/src/main/res` with density buckets, prefer vectors for icons, and record
-the licence and source next to the file. The project has no asset pipeline and should not
-grow one until there is a reason.
+**Android resource path:** `app/src/main/res/drawable-nodpi/`. Do not put drawable files inside a nested folder under `res/drawable-nodpi`; Android resource directories must use supported resource qualifiers directly.
+
+Run locally from the repository root:
+
+```bash
+blender -b --python tools/blender/render_glass_blast_assets.py -- --output-dir app/src/main/res/drawable-nodpi --resolution 1024
+```
+
+The earlier prototype renders were inspected and judged not yet premium enough: the glass lacked optical depth, and the trophy and medal looked generic. The glass material and output path have since been improved. The corrected render run must still complete and the new images must be visually inspected before integration. A successful CI render is a pipeline check, not a visual acceptance decision.
+
+## Integration and licensing gates
+
+- Keep artwork local and offline; never use remote runtime image URLs.
+- Use original Blender artwork for identity-defining hero assets, trophies and medals.
+- Any external HDRI, material or supporting asset must have its individual licence checked and recorded. CC0 sources may be considered, but do not assume every asset on a site has identical terms.
+- Integrate only artwork that passes inspection at actual UI scale and on the target device.
+- Preserve the Compose implementation until an approved replacement is integrated and tested.
+- Record provenance and licence alongside any third-party asset.
