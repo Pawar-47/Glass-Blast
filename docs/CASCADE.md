@@ -226,3 +226,29 @@ the first level — with an explicit times sign, because a small "1.0x" is easil
 "10x", which is what prompted the question about it. The multiplier is the ratio of the slowest
 interval to the current one, so it is 1.0 at level 1 and rises with the level; nothing in the
 engine starts a game at a high speed.
+
+
+## The screen the mode is given now
+
+The falling screen spends its space in exactly three places, and the board gets everything
+that is left:
+
+- **Top:** the same `ScoreHud` Classic Blast uses — score, stored best, the level inside the
+  trophy cup, the combo, the lines cleared — followed by one compact row for the real speed
+  multiplier, the next three pieces and pause. The HUD hides its milestone bar when a mode
+  passes no milestone, so Falling Blocks shows the Classic scoreboard without a bar it could
+  never fill.
+- **Main:** the board alone, with no side column and no weight split. It is handed the whole
+  remaining box and sizes its cells to the largest grid that fits inside it, so the playfield
+  is the largest element on the screen by construction rather than by a chosen size.
+- **Bottom:** five compact 48dp control tiles — left, clockwise, right, soft drop and hard
+  drop — in a row that has a fixed height and can never grow into the board's space.
+
+The field is **8 columns of 12 rows**, and the screen takes the board's size from the
+layout rather than from the field: the board fills the height it is given, and the small
+width it cannot use is inherent to a grid that is taller than it is wide.
+
+A 10-column field was tried and reverted. It filled a portrait phone almost exactly, but a
+ten-wide row needs ten cells to complete, and the simulation agent can no longer clear level
+1's four lines on it — the level targets were balanced against eight columns. Widening the
+field is therefore a balance change, not a layout change, and it is not made here.

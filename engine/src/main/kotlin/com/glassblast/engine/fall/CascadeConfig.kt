@@ -80,15 +80,14 @@ data class CascadeConfig(
 
     companion object {
         /**
-         * The falling field is 10 columns of 12 rows.
+         * The falling field is 8 columns of 12 rows.
          *
-         * The width is chosen for the phone it is played on, not for symmetry: a 10×12 grid
-         * has almost exactly the aspect of the space a portrait screen leaves under the HUD
-         * and above the controls, so the board fills that space instead of leaving a fifth
-         * of its width empty. An 8-wide field is the same shape as the design's markup, but
-         * it cannot fill a phone.
+         * The width is the field every level's objective was balanced against: a 10-wide field
+         * needs ten cells per row, and the simulation agent can no longer clear level 1's four
+         * lines on it. The screen therefore takes its size from the layout — the board fills
+         * the height it is given — rather than from widening the field.
          */
-        const val DEFAULT_COLUMNS: Int = 10
+        const val DEFAULT_COLUMNS: Int = 8
 
         const val DEFAULT_ROWS: Int = 12
     }
