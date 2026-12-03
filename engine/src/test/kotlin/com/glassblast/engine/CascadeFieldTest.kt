@@ -71,14 +71,19 @@ class CascadeFieldTest {
     @Test
     fun `a row crossing the void can never be full`() {
         var field = FallField.empty(8).withBlocks(
-            listOf(BlockCell(3, 3), BlockCell(4, 3), BlockCell(3, 4), BlockCell(4, 4)),
+            listOf(
+                BlockCell(3, 3, BlockKind.BLACK_HOLE),
+                BlockCell(4, 3, BlockKind.BLACK_HOLE),
+                BlockCell(3, 4, BlockKind.BLACK_HOLE),
+                BlockCell(4, 4, BlockKind.BLACK_HOLE),
+            ),
         )
         field = paintRow(field, 3, except = setOf(3, 4))
         field = paintRow(field, 4, except = setOf(3, 4))
         assertFalse(field.isRowFull(3))
         assertFalse(field.isRowFull(4))
 
-        // The same field, one row higher, clears normally.
+        // The same field, two rows higher, clears normally.
         assertTrue(paintRow(field, 2).isRowFull(2))
     }
 
