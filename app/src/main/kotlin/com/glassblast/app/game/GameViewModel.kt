@@ -74,6 +74,7 @@ data class UiState(
     val cascadeResumeAvailable: Boolean = false,
     /** The level whose briefing is open, or null when none is. */
     val cascadeIntroLevel: Int? = null,
+    val journeyIntroLevel: Int? = null,
     /** The celebration currently earned: 0 none, 1 combo, 2 multi-line, 3 streak, 4 level. */
     val celebrationTier: Int = 0,
     val celebrationLabel: String = "",
@@ -132,7 +133,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openModes() = navigate(Screen.Modes)
 
-    fun openJourney() = navigate(Screen.Journey)
+    fun openJourney() {
+        _ui.update { it.copy(screen = Screen.Journey, journeyIntroLevel = null) }
+    }
+
+    /** The Glass Journey briefing: where a level states its limit, its objective and its reward. */
+    fun openJourneyIntro(levelId: Int) {
+        if (LevelLibrary.level(levelId) == null) return
+        _ui.update {
+            it.copy(
+                screen = Screen.JourneyIntro,
+                journeyIntroLevel = levelId,
+                paused = false,
+            )
+        }
+    }
 
     fun openDaily() {
         _ui.update { it.copy(screen = Screen.Daily, dailyDate = DailyChallenge.today()) }
@@ -222,6 +237,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 celebrationLabel = "",
                 streak = 0,
                 milestone = MilestoneStep,
+                journeyIntroLevel = null,
             )
         }
         persist(session)

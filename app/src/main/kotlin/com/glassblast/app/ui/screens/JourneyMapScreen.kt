@@ -260,7 +260,7 @@ fun JourneyMapScreen(ui: UiState, viewModel: GameViewModel) {
                         stars = stars[level.id] ?: 0,
                         active = level.id == activeId,
                         unlocked = LevelLibrary.isUnlocked(level.id, highest),
-                        onPlay = { viewModel.startLevel(level.id) },
+                        onPlay = { viewModel.openJourneyIntro(level.id) },
                         x = panelWidth * node.x,
                         y = panelHeight * node.y,
                         modifier = Modifier.align(Alignment.TopStart),
@@ -272,7 +272,7 @@ fun JourneyMapScreen(ui: UiState, viewModel: GameViewModel) {
         GlassPrimaryButton(
             label = "Enter Level $activeId",
             icon = Icons.Rounded.PlayArrow,
-            onClick = { viewModel.startLevel(activeId) },
+            onClick = { viewModel.openJourneyIntro(activeId) },
         )
     }
 }

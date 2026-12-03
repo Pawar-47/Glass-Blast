@@ -57,14 +57,55 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
     ) {
         Spacer(Modifier.height(GlassSpacing.xl))
 
+        // The design's star burst: three lit discs, the middle one larger, so a three-star
+        // clear reads as one trophy rather than a row of icons.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val lit = if (mode == GameMode.JOURNEY) ui.lastGameStars.coerceIn(0, 3) else 1
+            for (index in 0 until 3) {
+                val disc = if (index == 1) 60.dp else 42.dp
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = GlassSpacing.xs)
+                        .offset(y = if (index == 1) (-6).dp else 0.dp)
+                        .size(disc)
+                        .background(
+                            if (index < lit) palette.tertiaryContainer else palette.surfaceContainer,
+                            RoundedCornerShape(GlassRadii.full),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "★",
+                        style = if (index == 1) {
+                            GlassTheme.type.headline
+                        } else {
+                            GlassTheme.type.headlineSmall
+                        },
+                        color = if (index < lit) palette.tertiary else palette.outlineVariant,
+                    )
+                }
+            }
+        }
+
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            if (mode == GameMode.JOURNEY && ui.lastGameCleared) {
+                GlassBadge(
+                    text = "Level ${ui.lastGameLevel ?: 0} cleared ★",
+                    tone = BadgeTone.SUCCESS,
+                )
+                Spacer(Modifier.height(GlassSpacing.xs))
+            }
             Text(
                 text = when {
+                    ui.lastGameCleared && mode == GameMode.JOURNEY -> "Level cleared"
                     !ui.lastGameCleared && mode == GameMode.JOURNEY -> "Level not cleared"
-                    mode == GameMode.JOURNEY -> "Level cleared"
                     else -> "Run complete"
                 },
                 style = GlassTheme.type.headlineSmall,
@@ -78,28 +119,7 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
             )
             if (ui.lastGameBest) {
                 Spacer(Modifier.height(GlassSpacing.xs))
-                Text(
-                    text = "New personal best",
-                    style = GlassTheme.type.label,
-                    color = palette.success,
-                )
-            }
-            if (mode == GameMode.JOURNEY) {
-                Spacer(Modifier.height(GlassSpacing.md))
-                Row {
-                    repeat(3) { index ->
-                        Icon(
-                            imageVector = Icons.Rounded.Star,
-                            contentDescription = null,
-                            tint = if (index < ui.lastGameStars) {
-                                palette.warning
-                            } else {
-                                palette.outlineVariant
-                            },
-                            modifier = Modifier.padding(horizontal = 3.dp),
-                        )
-                    }
-                }
+                GlassBadge(text = "New personal best ★", tone = BadgeTone.NUMERIC)
             }
         }
 
@@ -144,12 +164,63 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
             }
         }
 
+        // The achievement card, only when the run earned one: it is derived from the run's
+        // own counters, so it can never claim something that did not happen.
+        val achievement = achievementFor(ui, mode)
+        if (achievement != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.surfaceLow.copy(alpha = 0.65f), RoundedCornerShape(GlassRadii.lg))
+                    .padding(GlassSpacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(palette.tertiaryContainer, RoundedCornerShape(GlassRadii.full)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Star,
+                        contentDescription = null,
+                        tint = palette.tertiary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Spacer(Modifier.width(GlassSpacing.md))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Achievement unlocked",
+                        style = GlassTheme.type.labelSmall,
+                        color = palette.onPrimaryContainer,
+                    )
+                    Text(
+                        text = achievement.first,
+                        style = GlassTheme.type.titleSmall,
+                        color = palette.onSurface,
+                    )
+                    Text(
+                        text = achievement.second,
+                        style = GlassTheme.type.bodySmall,
+                        color = palette.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
         Spacer(Modifier.weight(1f))
 
         if (mode == GameMode.JOURNEY && ui.lastGameCleared && nextLevelId != null) {
             GlassPrimaryButton(
-                label = "Next level",
-                onClick = { viewModel.startLevel(nextLevelId) },
+                label = if (nextLevelId != null) "Next: Level $nextLevelId" else "Next level",
+                onClick = {
+                    if (nextLevelId != null) {
+                        viewModel.openJourneyIntro(nextLevelId)
+                    } else {
+                        viewModel.openJourney()
+                    }
+                },
             )
         } else {
             GlassPrimaryButton(
@@ -180,3 +251,24 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
 
 /** Kept for callers that want the raw config of the finished game. */
 internal fun GameConfig.displayTitle(): String = title.ifEmpty { mode.displayName }
+
+/**
+ * The one achievement a run earned, or nothing.
+ *
+ * Derived from the run itself — a personal best, a three-star level, a long combo, a big
+ * line count — so the card states something that happened and disappears when nothing did.
+ */
+private fun achievementFor(ui: UiState, mode: GameMode): Pair<String, String>? {
+    val state = ui.session?.state
+    return when {
+        ui.lastGameBest && ui.lastGameScore > 0 ->
+            "Glass Master" to "Set a new personal best in this mode"
+        mode == GameMode.JOURNEY && ui.lastGameCleared && ui.lastGameStars >= 3 ->
+            "Flawless Descent" to "Clear a level with all three stars"
+        (state?.bestCombo ?: 0) >= 4 ->
+            "Chain Artist" to "Reach a x4 combo in one run"
+        (state?.linesCleared ?: 0) >= 10 ->
+            "Line Breaker" to "Clear ten lines in one run"
+        else -> null
+    }
+}

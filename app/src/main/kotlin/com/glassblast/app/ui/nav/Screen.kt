@@ -16,6 +16,7 @@ sealed interface Screen {
     data object Home : Screen
     data object Modes : Screen
     data object Journey : Screen
+    data object JourneyIntro : Screen
     data object Daily : Screen
     data object Settings : Screen
     data object Tutorial : Screen
