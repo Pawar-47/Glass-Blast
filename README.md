@@ -5,50 +5,81 @@ placement mechanics and satisfying glass destruction.
 
 **Platform:** Android (native, API 26+)
 **Stack:** Kotlin · Jetpack Compose · single Activity · MVVM · independent Kotlin puzzle engine
-**Status:** Project initialised — engine, gameplay systems and UI integration in progress.
+**Status:** Playable vertical slice — all four modes, the full rule set, glass rendering and
+fracture, audio, haptics, persistence and settings are implemented. Built and verified so far
+only by the compiler-free path described under [Status](#status).
 
 ## What makes it different
 
-- Glass blocks that read as real glass: transparency, thickness, refraction, coloured
-  edges and specular highlights — not glossy plastic tiles.
-- Destruction rather than deletion: cleared blocks crack, fracture into irregular
-  fragments and shatter.
-- Simple to learn, strategically deep: three pieces at a time, full row/column clears,
-  combos, and slow unlock of special glass.
+- Glass blocks that read as real glass: a tinted body gradient, a specular rim, an internal
+  caustic sheen and a coloured shadow beneath — not a glossy plastic tile.
+- Destruction rather than deletion: cleared blocks crack, fracture into irregular shards that
+  keep their colour and catch the light, and tumble away.
+- Simple to learn, strategically deep: three pieces at a time, full row/column clears, combos,
+  and slow unlock of special glass.
 - Four modes: Classic Blast, Glass Journey, Daily Challenge, Zen Glass.
-- Fully offline. No mandatory accounts, no forced advertising, no unfair generation.
+- Fully offline. No accounts, no forced advertising, no unfair generation — the app declares
+  no network permission at all.
 
 ## Repository layout
 
 ```
-app/            Android application module (Compose UI, view models, platform glue)
-engine/         Pure-Kotlin puzzle engine: board, pieces, rules, clearing, scoring
-              generator, solver, fairness checks, special mechanics (no Android deps)
-design/         Google Stitch exports and the visual specification
-docs/           Technical documentation (architecture, rules, scoring, testing)
-gradle/         Version catalogue and wrapper
+app/            Android application module (Compose UI, view model, DataStore, audio, haptics)
+engine/         Pure-Kotlin puzzle engine: board, pieces, rules, clearing, scoring,
+                generator, solver, fairness checks, special mechanics, save codec
+design/         Google Stitch exports and the approved visual specification
+docs/           Technical documentation (rules, architecture, scoring, testing, build)
 ```
 
-The engine is presentation-agnostic and unit-testable without an Android device or
-emulator. Core game rules never live inside Compose screens.
+The engine is presentation-agnostic and unit-testable without an Android device or emulator.
+Core game rules never live inside Compose screens.
 
 ## Documentation
 
-See [docs/](docs/) for the product and gameplay specification, architecture overview,
-game-state model, scoring specification, special-mechanics specification, generator and
-fairness specification, testing strategy and build/release instructions.
+Start at [docs/](docs/). The rules are in [docs/GAME_RULES.md](docs/GAME_RULES.md), the
+special mechanics in [docs/SPECIALS.md](docs/SPECIALS.md), and the reasoning behind the major
+technical choices in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Design
 
 Visual design is produced in Google Stitch. Exports are committed under `design/` and
-implemented faithfully in the Compose UI; gameplay systems are built against the
-documented layouts and states.
+implemented faithfully in the Compose UI: the token palette, typography, spacing, radii,
+motion durations, the four-layer glass material and the per-colour facet glyphs all come from
+that specification.
 
 ## Build
 
-Build instructions will be documented in `docs/BUILD.md` once the Gradle project
-scaffold lands. Local development requires JDK 17 and the Android SDK; nothing else is
-required to run the engine tests.
+```bash
+gradle :engine:test        # the rules, no Android SDK needed
+gradle :app:assembleDebug  # debug APK
+```
+
+Requires JDK 17 and the Android SDK (compile SDK 35). `gradle-wrapper.jar` is not committed;
+open the project in Android Studio, run `gradle wrapper` once, or use a local Gradle as CI
+does. Full instructions, signing and the release checklist are in
+[docs/BUILD.md](docs/BUILD.md).
+
+CI (`.github/workflows/android.yml`) runs the engine tests and assembles a debug APK on every
+push, uploading the APK as a workflow artefact.
+
+## Status
+
+Written and covered by engine unit tests — the tests are written but have not been executed
+in the authoring environment, which has no JDK or shell. CI is the first real run.
+
+- Board, pieces, placement rules, line clearing, specials, chain reactions, scoring, undo,
+  generator, solver, all four modes, save/restore.
+
+Implemented but unverified without a device:
+
+- The Compose UI, glass rendering, fracture animation, drag and tap placement, audio
+  synthesis, haptics, settings and lifecycle restoration.
+
+Not implemented:
+
+- Instrumented UI tests, visual acceptance passes, release signing configuration.
+
+The honest inventory is in [docs/TESTING.md](docs/TESTING.md).
 
 ## Licence
 

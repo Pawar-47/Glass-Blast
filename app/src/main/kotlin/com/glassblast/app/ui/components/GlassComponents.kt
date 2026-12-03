@@ -1,0 +1,429 @@
+package com.glassblast.app.ui.components
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.glassblast.app.ui.theme.GlassMotion
+import com.glassblast.app.ui.theme.GlassRadii
+import com.glassblast.app.ui.theme.GlassSpacing
+import com.glassblast.app.ui.theme.GlassTheme
+
+/**
+ * The shared component inventory from the engineering handoff.
+ *
+ * Every control here is a real, working control — a press state that scales, a role for
+ * TalkBack, a disabled state that says why. Nothing is a painted mock-up.
+ */
+
+@Composable
+fun GlassPrimaryButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+) {
+    val palette = GlassTheme.palette
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.98f else 1f,
+        animationSpec = tween(GlassMotion.StateChangeMs),
+        label = "primary-press",
+    )
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .scale(scale)
+            .semantics {
+                role = Role.Button
+                contentDescription = label
+            },
+        shape = CircleShape,
+        color = if (enabled) palette.primary else palette.surfaceHighest,
+        shadowElevation = if (enabled) 3.dp else 0.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+                .padding(horizontal = GlassSpacing.xl, vertical = GlassSpacing.md),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (enabled) palette.onPrimary else palette.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
+                )
+                Spacer(Modifier.width(GlassSpacing.sm))
+            }
+            Text(
+                text = label,
+                style = GlassTheme.type.titleSmall,
+                color = if (enabled) palette.onPrimary else palette.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+fun GlassSecondaryButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+) {
+    val palette = GlassTheme.palette
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.98f else 1f,
+        animationSpec = tween(GlassMotion.StateChangeMs),
+        label = "secondary-press",
+    )
+
+    Surface(
+        modifier = modifier
+            .scale(scale)
+            .semantics {
+                role = Role.Button
+                contentDescription = label
+            },
+        shape = CircleShape,
+        color = if (enabled) palette.secondaryContainer else palette.surfaceLow,
+        border = BorderStroke(1.dp, palette.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+                .padding(horizontal = GlassSpacing.xl, vertical = GlassSpacing.sm),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = palette.onSecondaryContainer,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(GlassSpacing.sm))
+            }
+            Text(
+                text = label,
+                style = GlassTheme.type.label,
+                color = if (enabled) palette.onSecondaryContainer else palette.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+fun GlassIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    active: Boolean = false,
+    enabled: Boolean = true,
+) {
+    val palette = GlassTheme.palette
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.94f else 1f,
+        animationSpec = tween(GlassMotion.StateChangeMs),
+        label = "icon-press",
+    )
+
+    Surface(
+        modifier = modifier
+            .size(48.dp)
+            .scale(scale)
+            .semantics {
+                role = Role.Button
+                this.contentDescription = contentDescription
+            },
+        shape = RoundedCornerShape(GlassRadii.md),
+        color = if (active) palette.primaryContainer else palette.surfaceLowest,
+        border = BorderStroke(1.dp, palette.outlineVariant),
+        shadowElevation = 1.dp,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = when {
+                    !enabled -> palette.outline
+                    active -> palette.onPrimaryContainer
+                    else -> palette.onSurface
+                },
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    }
+}
+
+@Composable
+fun GlassCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    val palette = GlassTheme.palette
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier
+                },
+            ),
+        shape = RoundedCornerShape(GlassRadii.lg),
+        color = palette.surfaceLowest,
+        border = BorderStroke(1.dp, palette.outlineVariant),
+        shadowElevation = 2.dp,
+    ) {
+        Column(modifier = Modifier.padding(GlassSpacing.lg)) {
+            content()
+        }
+    }
+}
+
+enum class BadgeTone { NEUTRAL, NUMERIC, SUCCESS, DOT }
+
+@Composable
+fun GlassBadge(
+    text: String,
+    modifier: Modifier = Modifier,
+    tone: BadgeTone = BadgeTone.NEUTRAL,
+    icon: ImageVector? = null,
+) {
+    val palette = GlassTheme.palette
+    val background = when (tone) {
+        BadgeTone.NEUTRAL -> palette.secondaryContainer
+        BadgeTone.NUMERIC -> palette.tertiaryContainer
+        BadgeTone.SUCCESS -> palette.surfaceLow
+        BadgeTone.DOT -> palette.surfaceLow
+    }
+    val foreground = when (tone) {
+        BadgeTone.NEUTRAL -> palette.onSecondaryContainer
+        BadgeTone.NUMERIC -> palette.onTertiaryContainer
+        BadgeTone.SUCCESS -> palette.success
+        BadgeTone.DOT -> palette.onSurfaceVariant
+    }
+
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = background,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = GlassSpacing.md, vertical = GlassSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = foreground,
+                    modifier = Modifier.size(14.dp),
+                )
+                Spacer(Modifier.width(GlassSpacing.xs))
+            }
+            Text(text = text, style = GlassTheme.type.labelSmall, color = foreground)
+        }
+    }
+}
+
+/** Small status dot used by the daily-challenge card. */
+@Composable
+fun StatusDot(color: Color, contentDescription: String?) {
+    Box(
+        modifier = Modifier
+            .size(10.dp)
+            .background(color, CircleShape)
+            .semantics { this.contentDescription = contentDescription.orEmpty() },
+    )
+}
+
+@Composable
+fun GlassToggleRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+) {
+    val palette = GlassTheme.palette
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .semantics { role = Role.Switch }
+            .clickable(enabled = enabled, role = Role.Switch) { onCheckedChange(!checked) }
+            .padding(vertical = GlassSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = palette.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(GlassSpacing.md))
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = GlassTheme.type.titleSmall, color = palette.onSurface)
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = GlassTheme.type.labelSmall,
+                    color = palette.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.width(GlassSpacing.md))
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = palette.onPrimary,
+                checkedTrackColor = palette.primary,
+                uncheckedThumbColor = palette.outline,
+                uncheckedTrackColor = palette.surfaceHigh,
+                uncheckedBorderColor = palette.outlineVariant,
+            ),
+        )
+    }
+}
+
+/** The scrim-backed sheet used for pause, game over, results and confirmations. */
+@Composable
+fun GlassModal(
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    dismissible: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val palette = GlassTheme.palette
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(palette.scrim.copy(alpha = 0.35f))
+            .then(if (dismissible) Modifier.clickable(onClick = onDismiss) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(modifier = modifier.padding(GlassSpacing.xl)) {
+            Surface(
+                shape = RoundedCornerShape(GlassRadii.xl),
+                color = palette.surfaceLowest,
+                border = BorderStroke(1.dp, palette.outlineVariant),
+                shadowElevation = 12.dp,
+            ) {
+                Column(modifier = Modifier.padding(GlassSpacing.xl)) {
+                    content()
+                }
+            }
+        }
+    }
+}
+
+/** A labelled row of content inside a card, used across settings and results. */
+@Composable
+fun GlassStatRow(
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
+@Composable
+fun SectionLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = GlassTheme.type.labelSmall,
+        color = GlassTheme.palette.onSurfaceVariant,
+        modifier = modifier,
+    )
+}

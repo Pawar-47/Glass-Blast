@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only the platform theme and the adaptive icon need XML colours; the game palette
+         lives in Compose under com.glassblast.app.ui.theme.GlassPalette. -->
+    <color name="surface">#F8F9FB</color>
+    <color name="ic_launcher_background">#004659</color>
+</resources>

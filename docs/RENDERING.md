@@ -1,0 +1,63 @@
+# Rendering: glass, fracture and performance
+
+## The material
+
+A block is drawn in four layers, in this order, by `GlassSurface.paintCell`:
+
+1. **Ambient colour shadow** beneath the pane, tinted by the family's deep tone, so the block
+   sits physically above the tray.
+2. **Translucent tinted body** — a diagonal gradient from the family's base tone at 88%
+   alpha to its deep tone. The gradient is what reads as *thickness*; a flat fill reads as
+   paint.
+3. **Internal caustic sheen** — a second diagonal gradient (white 48% → 8% → transparent →
+   16%), the light that appears to pass *through* the material.
+4. **Specular rim** — a bright top-left stroke and a dark bottom bevel. This single cue does
+   more than anything else to separate glass from plastic.
+
+Materials add one layer each on top of that same base: a dark inner bevel for reinforced
+glass, an etched matte pane for frosted, a conic spectrum for prism, a hot radial core for
+explosive. Cracks are drawn last so damage reads as damage to the whole block.
+
+The whole thing is `Canvas` drawing with `Brush`, no bitmaps and no shader assets. That keeps
+the APK small, keeps the material resolution-independent, and makes a new colour a palette
+entry rather than a texture.
+
+## Colour is never the only signal
+
+Six colours, six facet glyphs: diamond, filled dot, rounded square, triangle, hollow square,
+hollow ring. The setting is on by default. A colour-blind player can read the board by shape
+alone.
+
+## Fracture
+
+Cleared cells do not vanish. Each produces 4–10 irregular shards:
+
+- shards are radial wedges with jittered rim radii around a jittered impact point, which is
+  the shape real impact fractures take — long splinters, not dust;
+- each has its own velocity, spin, weight and opacity curve;
+- each keeps the family's base tint, a bright edge stroke and one internal sliver of the deep
+  tone, so a flying shard still reads as glass;
+- patterns are seeded from the cell coordinate and the clear's sequence number, so no two
+  clears look identical and none of them is random noise.
+
+The sequence the design specifies — identify, crack, break, fly, fade, play sound, leave no
+artefacts — is driven by the engine's own ordered `ResolveStep` list, so the animation cannot
+disagree with the rules about what was destroyed.
+
+## Performance
+
+- The shatter layer is its own `Canvas` with its own frame loop. Fragments never recompose
+  the board; the loop invalidates one draw phase.
+- Fragment geometry is generated once per burst, never per frame.
+- Quality tiers pick a shard budget (`LOW` 4, `MEDIUM` 7, `HIGH` 10) and can disable spin.
+  The tier is chosen from the process heap class at screen creation.
+- The board draws 64–81 cells in a single `Canvas`. State read inside the draw lambda
+  invalidates drawing only, so dragging does not recompose the tree.
+- Reduced motion replaces fragments with an opacity fade and slides with crossfades.
+
+## What has and has not been verified
+
+The renderer is written to the design system's four-layer specification and the application
+draws everything through it. It has **not** been inspected on a device or emulator from here;
+visual acceptance is the one item in this project that genuinely requires eyes. See
+[TESTING.md](TESTING.md).

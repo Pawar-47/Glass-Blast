@@ -1,0 +1,128 @@
+package com.glassblast.app.ui
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.glassblast.app.audio.GlassSound
+import com.glassblast.app.audio.GlassHaptics
+import com.glassblast.app.audio.rememberGlassAmbient
+import com.glassblast.app.audio.rememberGlassAudio
+import com.glassblast.app.game.GameViewModel
+import com.glassblast.app.game.UiState
+import com.glassblast.app.ui.nav.Screen
+import com.glassblast.app.ui.screens.DailyScreen
+import com.glassblast.app.ui.screens.GameScreen
+import com.glassblast.app.ui.screens.HomeScreen
+import com.glassblast.app.ui.screens.JourneyScreen
+import com.glassblast.app.ui.screens.ModesScreen
+import com.glassblast.app.ui.screens.ResultsScreen
+import com.glassblast.app.ui.screens.SettingsScreen
+import com.glassblast.app.ui.screens.TutorialScreen
+import com.glassblast.app.ui.theme.GlassBlastTheme
+import com.glassblast.app.ui.theme.GlassMotion
+import com.glassblast.engine.game.GameStatus
+
+private val EnterEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+private val ExitEasing = CubicBezierEasing(0.3f, 0f, 1f, 1f)
+
+/**
+ * The application root.
+ *
+ * Screen transitions use the design system's own easing and duration, and collapse to a
+ * crossfade when reduced motion is on. Sound and haptics are driven from here by watching
+ * the engine's results, so no screen has to remember to play anything.
+ */
+@Composable
+fun GlassBlastApp(
+    viewModel: GameViewModel,
+    haptics: GlassHaptics,
+) {
+    val ui: UiState by viewModel.ui.collectAsStateWithLifecycle()
+
+    GlassBlastTheme(
+        darkTheme = ui.isDarkTheme ?: androidx.compose.foundation.isSystemInDarkTheme(),
+        reducedMotion = ui.stored.reducedMotion,
+        facetSymbols = ui.stored.facetSymbols,
+        leftHanded = ui.stored.leftHanded,
+    ) {
+        val audio = rememberGlassAudio(ui.stored.soundEnabled)
+        rememberGlassAmbient(ui.stored.musicEnabled)
+        haptics.enabled = ui.stored.hapticsEnabled
+
+        // One place decides what a move sounds and feels like.
+        LaunchedEffect(ui.shatterTrigger, ui.lastMove) {
+            val move = ui.lastMove ?: return@LaunchedEffect
+            when {
+                move.resolution.prismActivations > 0 -> audio.play(GlassSound.PRISM)
+                move.resolution.explosiveActivations > 0 -> audio.play(GlassSound.EXPLOSIVE)
+                move.comboAfter >= 3 -> audio.play(GlassSound.COMBO)
+                move.resolution.waves > 1 -> audio.play(GlassSound.CHAIN)
+                move.resolution.totalLines > 0 -> audio.play(GlassSound.LINE)
+                else -> audio.play(GlassSound.PLACE)
+            }
+            if (move.resolution.shatteredCount > 0) {
+                audio.play(GlassSound.SHATTER, volume = 0.9f)
+                haptics.shatter(move.resolution.totalLines)
+            } else {
+                haptics.place()
+            }
+            when (move.status) {
+                GameStatus.WON -> {
+                    audio.play(GlassSound.LEVEL_COMPLETE)
+                    haptics.win()
+                }
+                GameStatus.LOST -> audio.play(GlassSound.GAME_OVER)
+                else -> Unit
+            }
+        }
+
+        val reduced = ui.stored.reducedMotion
+        val transitionSpec = if (reduced) {
+            {
+                fadeIn(tween(GlassMotion.ReducedFadeMs)) togetherWith
+                    fadeOut(tween(GlassMotion.ReducedFadeMs))
+            }
+        } else {
+            {
+                (
+                    slideInHorizontally(tween(GlassMotion.SurfaceEnterMs, easing = EnterEasing)) {
+                        it / 8
+                    } + fadeIn(tween(GlassMotion.SurfaceEnterMs))
+                    ) togetherWith (
+                    slideOutHorizontally(tween(GlassMotion.SurfaceExitMs, easing = ExitEasing)) {
+                        -it / 12
+                    } + fadeOut(tween(GlassMotion.SurfaceExitMs))
+                    )
+            }
+        }
+
+        AnimatedContent(
+            targetState = ui.screen,
+            transitionSpec = transitionSpec,
+            label = "screen",
+            modifier = Modifier.fillMaxSize(),
+        ) { screen ->
+            when (screen) {
+                Screen.Home -> HomeScreen(ui = ui, viewModel = viewModel)
+                Screen.Modes -> ModesScreen(ui = ui, viewModel = viewModel)
+                Screen.Journey -> JourneyScreen(ui = ui, viewModel = viewModel)
+                Screen.Daily -> DailyScreen(ui = ui, viewModel = viewModel)
+                Screen.Settings -> SettingsScreen(ui = ui, viewModel = viewModel)
+                Screen.Tutorial -> TutorialScreen(ui = ui, viewModel = viewModel)
+                Screen.Game -> GameScreen(ui = ui, viewModel = viewModel, audio = audio, haptics = haptics)
+                Screen.Results -> ResultsScreen(ui = ui, viewModel = viewModel)
+            }
+        }
+    }
+}

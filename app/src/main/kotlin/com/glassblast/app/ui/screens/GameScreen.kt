@@ -1,0 +1,405 @@
+package com.glassblast.app.ui.screens
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Undo
+import androidx.compose.material.icons.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.glassblast.app.audio.GlassHaptics
+import com.glassblast.app.audio.GlassSound
+import com.glassblast.app.audio.GlassAudio
+import com.glassblast.app.game.GameViewModel
+import com.glassblast.app.game.UiState
+import com.glassblast.app.ui.components.BadgeTone
+import com.glassblast.app.ui.components.GlassBadge
+import com.glassblast.app.ui.components.GlassIconButton
+import com.glassblast.app.ui.components.GlassModal
+import com.glassblast.app.ui.components.GlassPrimaryButton
+import com.glassblast.app.ui.components.GlassSecondaryButton
+import com.glassblast.app.ui.game.GameplayTable
+import com.glassblast.app.ui.glass.ShatterQuality
+import com.glassblast.app.ui.theme.GlassRadii
+import com.glassblast.app.ui.theme.GlassSpacing
+import com.glassblast.app.ui.theme.GlassTheme
+import com.glassblast.engine.game.GameMode
+import com.glassblast.engine.game.GameStatus
+import kotlinx.coroutines.delay
+
+/**
+ * The gameplay screen: HUD, board, dock, and the pause and game-over sheets.
+ *
+ * The screen owns no rules. It reacts to [UiState] and forwards intents, which is why a
+ * paused game can be restored from disk with every counter intact.
+ */
+@Composable
+fun GameScreen(
+    ui: UiState,
+    viewModel: GameViewModel,
+    audio: GlassAudio,
+    haptics: GlassHaptics,
+) {
+    val palette = GlassTheme.palette
+    val session = ui.session
+
+    if (session == null) {
+        LaunchedEffect(Unit) { viewModel.goHome() }
+        return
+    }
+
+    val state = session.state
+    val config = state.config
+
+    // Fragment budget follows the device's own heap class rather than a guess.
+    val quality = remember {
+        val heapMb = Runtime.getRuntime().maxMemory() / (1024L * 1024L)
+        when {
+            heapMb >= 256 -> ShatterQuality.HIGH
+            heapMb >= 128 -> ShatterQuality.MEDIUM
+            else -> ShatterQuality.LOW
+        }
+    }
+
+    LaunchedEffect(ui.toast) {
+        if (ui.toast != null) {
+            delay(2200)
+            viewModel.clearToast()
+        }
+    }
+    LaunchedEffect(ui.awardVisible) {
+        if (ui.awardVisible) {
+            delay(1400)
+            viewModel.dismissAward()
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize().background(palette.background)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(horizontal = GlassSpacing.pageMargin, vertical = GlassSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
+        ) {
+            // --- top HUD ---------------------------------------------------------
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GlassBadge(text = config.title.ifEmpty { config.mode.displayName })
+                Spacer(Modifier.width(GlassSpacing.sm))
+                if (state.combo > 1) {
+                    GlassBadge(
+                        text = "Combo ×${state.combo}",
+                        tone = BadgeTone.NUMERIC,
+                        icon = Icons.Rounded.Refresh,
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                GlassIconButton(
+                    icon = Icons.Rounded.Pause,
+                    contentDescription = "Pause game",
+                    onClick = {
+                        audio.play(GlassSound.UI)
+                        viewModel.pause()
+                    },
+                )
+            }
+
+            // --- score bar -------------------------------------------------------
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.surfaceLowest, RoundedCornerShape(GlassRadii.lg))
+                    .padding(horizontal = GlassSpacing.lg, vertical = GlassSpacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Score", style = GlassTheme.type.labelSmall, color = palette.onSurfaceVariant)
+                    Text(
+                        text = formatScore(state.score),
+                        style = GlassTheme.type.score,
+                        color = palette.onSurface,
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = when (config.mode) {
+                            GameMode.JOURNEY -> "Moves left"
+                            GameMode.DAILY -> "Daily best"
+                            else -> "Best"
+                        },
+                        style = GlassTheme.type.labelSmall,
+                        color = palette.onSurfaceVariant,
+                    )
+                    Text(
+                        text = when (config.mode) {
+                            GameMode.JOURNEY -> (state.moveLimitRemaining ?: 0).toString()
+                            else -> formatScore(ui.stored.bestScore)
+                        },
+                        style = GlassTheme.type.scoreSmall,
+                        color = palette.primary,
+                    )
+                }
+            }
+
+            // --- objective -------------------------------------------------------
+            val objective = state.objectiveProgress
+            if (objective != null) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = objective.title,
+                            style = GlassTheme.type.labelSmall,
+                            color = palette.onSurfaceVariant,
+                        )
+                        Text(
+                            text = objective.detail,
+                            style = GlassTheme.type.labelSmall,
+                            color = palette.primary,
+                        )
+                    }
+                    Spacer(Modifier.height(GlassSpacing.xs))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .background(palette.surfaceHigh, RoundedCornerShape(GlassRadii.full)),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(objective.fraction)
+                                .fillMaxHeight()
+                                .background(palette.success, RoundedCornerShape(GlassRadii.full)),
+                        )
+                    }
+                }
+            }
+
+            // --- board + dock ----------------------------------------------------
+            GameplayTable(
+                state = state,
+                onPlace = { placement ->
+                    viewModel.clearHint()
+                    viewModel.place(placement)
+                },
+                onPickup = {
+                    audio.play(GlassSound.PICKUP, volume = 0.7f)
+                    haptics.pickup()
+                },
+                onInvalidDrop = {
+                    audio.play(GlassSound.INVALID, volume = 0.6f)
+                    haptics.invalid()
+                },
+                shatterCells = ui.shatterCells,
+                shatterTrigger = ui.shatterTrigger,
+                shatterQuality = quality,
+                modifier = Modifier.weight(1f),
+            )
+
+            // --- bottom controls -------------------------------------------------
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GlassSecondaryButton(
+                    label = "Undo",
+                    icon = Icons.Rounded.Undo,
+                    onClick = {
+                        audio.play(GlassSound.UI)
+                        viewModel.undo()
+                    },
+                    enabled = session.canUndo,
+                    modifier = Modifier.weight(1f),
+                )
+                GlassIconButton(
+                    icon = Icons.Rounded.Lightbulb,
+                    contentDescription = "Show a move",
+                    onClick = {
+                        audio.play(GlassSound.UI)
+                        viewModel.showHint()
+                    },
+                )
+                GlassIconButton(
+                    icon = if (ui.stored.soundEnabled) {
+                        Icons.Rounded.VolumeUp
+                    } else {
+                        Icons.Rounded.VolumeOff
+                    },
+                    contentDescription = "Toggle sound effects",
+                    active = ui.stored.soundEnabled,
+                    onClick = {
+                        viewModel.setSound(!ui.stored.soundEnabled)
+                        audio.play(GlassSound.UI)
+                    },
+                )
+            }
+        }
+
+        // --- award toast ---------------------------------------------------------
+        AnimatedVisibility(
+            visible = ui.awardVisible,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 120.dp),
+        ) {
+            val award = ui.scoreAward
+            if (award != null) {
+                val headline = award.headline
+                Row(
+                    modifier = Modifier
+                        .background(palette.inverseSurface, RoundedCornerShape(GlassRadii.full))
+                        .padding(horizontal = GlassSpacing.lg, vertical = GlassSpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = headline?.label ?: "Points",
+                        style = GlassTheme.type.label,
+                        color = palette.inverseOnSurface,
+                    )
+                    Spacer(Modifier.width(GlassSpacing.sm))
+                    Text(
+                        text = "+${formatScore(award.total)}",
+                        style = GlassTheme.type.scoreSmall,
+                        color = Color(0xFF6EE7B7),
+                    )
+                }
+            }
+        }
+
+        // --- toast message -------------------------------------------------------
+        AnimatedVisibility(
+            visible = ui.toast != null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 140.dp),
+        ) {
+            Text(
+                text = ui.toast.orEmpty(),
+                style = GlassTheme.type.labelSmall,
+                color = palette.inverseOnSurface,
+                modifier = Modifier
+                    .background(palette.inverseSurface, RoundedCornerShape(GlassRadii.full))
+                    .padding(horizontal = GlassSpacing.lg, vertical = GlassSpacing.sm),
+            )
+        }
+
+        // --- pause sheet ---------------------------------------------------------
+        if (ui.paused) {
+            GlassModal(onDismiss = { viewModel.resume() }) {
+                Text(
+                    text = "Paused",
+                    style = GlassTheme.type.headlineSmall,
+                    color = palette.onSurface,
+                )
+                Spacer(Modifier.height(GlassSpacing.xs))
+                Text(
+                    text = "${formatScore(state.score)} points · ${state.moves} moves",
+                    style = GlassTheme.type.bodySmall,
+                    color = palette.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(GlassSpacing.xl))
+                GlassPrimaryButton(
+                    label = "Resume game",
+                    onClick = { viewModel.resume() },
+                )
+                Spacer(Modifier.height(GlassSpacing.sm))
+                GlassSecondaryButton(
+                    label = "Restart",
+                    icon = Icons.Rounded.Refresh,
+                    onClick = { viewModel.restartCurrent() },
+                )
+                Spacer(Modifier.height(GlassSpacing.sm))
+                GlassSecondaryButton(
+                    label = "Leave game",
+                    onClick = {
+                        viewModel.leaveGame()
+                        viewModel.goHome()
+                    },
+                )
+            }
+        }
+
+        // --- game over sheet -----------------------------------------------------
+        if (state.status == GameStatus.LOST) {
+            GlassModal(onDismiss = { viewModel.goHome() }, dismissible = false) {
+                Text(
+                    text = if (config.mode == GameMode.JOURNEY) "Out of moves" else "Board full",
+                    style = GlassTheme.type.headlineSmall,
+                    color = palette.onSurface,
+                )
+                Spacer(Modifier.height(GlassSpacing.xs))
+                Text(
+                    text = "No piece in the dock fits anywhere. That is a fair ending — the " +
+                        "door was closing for a while.",
+                    style = GlassTheme.type.bodySmall,
+                    color = palette.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(GlassSpacing.lg))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    StatBlock("Score", formatScore(state.score))
+                    StatBlock("Moves", state.moves.toString())
+                    StatBlock("Lines", state.linesCleared.toString())
+                }
+                Spacer(Modifier.height(GlassSpacing.xl))
+                GlassPrimaryButton(
+                    label = "Play again",
+                    onClick = { viewModel.restartCurrent() },
+                )
+                Spacer(Modifier.height(GlassSpacing.sm))
+                GlassSecondaryButton(
+                    label = "Back to menu",
+                    onClick = { viewModel.goHome() },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun StatBlock(label: String, value: String) {
+    val palette = GlassTheme.palette
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(text = value, style = GlassTheme.type.scoreSmall, color = palette.onSurface)
+        Text(text = label, style = GlassTheme.type.labelSmall, color = palette.onSurfaceVariant)
+    }
+}
