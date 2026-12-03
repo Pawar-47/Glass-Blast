@@ -22,9 +22,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -37,6 +42,7 @@ import com.glassblast.app.ui.components.BadgeTone
 import com.glassblast.app.ui.components.GlassBadge
 import com.glassblast.app.ui.components.GlassCard
 import com.glassblast.app.ui.components.GlassIconButton
+import com.glassblast.app.ui.components.GlassModal
 import com.glassblast.app.ui.components.GlassPrimaryButton
 import com.glassblast.app.ui.components.GlassSecondaryButton
 import com.glassblast.app.ui.components.StatusDot
@@ -62,6 +68,9 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
     val levelsDone = stored.highestLevelCompleted
     val stars = stored.levelStars.values.sum()
 
+    var showStats by remember { mutableStateOf(false) }
+
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -90,11 +99,19 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
                     color = palette.onSurfaceVariant,
                 )
             }
-            GlassIconButton(
-                icon = Icons.Rounded.Settings,
-                contentDescription = "Open settings",
-                onClick = { viewModel.openSettings() },
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GlassIconButton(
+                    icon = Icons.Rounded.Star,
+                    contentDescription = "Achievements and statistics",
+                    onClick = { showStats = true },
+                )
+                Spacer(Modifier.width(GlassSpacing.sm))
+                GlassIconButton(
+                    icon = Icons.Rounded.Settings,
+                    contentDescription = "Open settings",
+                    onClick = { viewModel.openSettings() },
+                )
+            }
         }
 
         Column(
@@ -227,6 +244,45 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
                 )
             }
         }
+    }
+
+    if (showStats) {
+        GlassModal(onDismiss = { showStats = false }) {
+            Text(
+                text = "Achievements and statistics",
+                style = GlassTheme.type.title,
+                color = palette.onSurface,
+            )
+            Spacer(Modifier.height(GlassSpacing.md))
+            StatLine("Personal best", formatScore(stored.bestScore))
+            StatLine("Runs played", stored.gamesPlayed.toString())
+            StatLine("Lines cleared", stored.totalLines.toString())
+            StatLine("Glass shattered", stored.totalShattered.toString())
+            StatLine(
+                "Journey",
+                "${stored.highestLevelCompleted} of ${LevelLibrary.levels.size} levels",
+            )
+            StatLine("Stars", stored.levelStars.values.sum().toString())
+            StatLine("Falling Blocks", "${stored.cascadeHighestLevel} of 12 levels")
+            StatLine("Daily streak", "${stored.dailyStreak} days")
+            Spacer(Modifier.height(GlassSpacing.lg))
+            GlassPrimaryButton(label = "Close", onClick = { showStats = false })
+        }
+    }
+    }
+}
+
+/** One labelled statistic row, for the home screen's achievements sheet. */
+@Composable
+private fun StatLine(label: String, value: String) {
+    val palette = GlassTheme.palette
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = label, style = GlassTheme.type.labelSmall, color = palette.onSurfaceVariant)
+        Text(text = value, style = GlassTheme.type.scoreSmall, color = palette.onSurface)
     }
 }
 
