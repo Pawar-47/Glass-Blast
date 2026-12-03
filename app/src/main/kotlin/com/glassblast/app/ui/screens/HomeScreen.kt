@@ -130,7 +130,7 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
             )
             Spacer(Modifier.height(GlassSpacing.xs))
             Text(
-                text = "Luminous crystal puzzles. Shatter lines with precision.",
+                text = "Shape. Clear. Shatter.",
                 style = GlassTheme.type.bodySmall,
                 color = palette.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -207,42 +207,62 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
             )
         }
 
-        GlassCard(onClick = { viewModel.openDaily() }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                GlassMiniCluster()
-                Spacer(Modifier.width(GlassSpacing.md))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "Daily Challenge",
-                            style = GlassTheme.type.titleSmall,
-                            color = palette.onSurface,
-                        )
-                        Spacer(Modifier.width(GlassSpacing.sm))
-                        if (ui.dailyPlayedScore == null) {
-                            StatusDot(color = palette.accent, contentDescription = "Available today")
-                        }
-                    }
-                    Text(
-                        text = buildString {
-                            append(DailyChallenge.shortLabel(DailyChallenge.today()))
-                            append(" · ")
-                            append(
-                                ui.dailyPlayedScore?.let { "Played · $it points" }
-                                    ?: "Shared puzzle ready",
-                            )
-                        },
-                        style = GlassTheme.type.bodySmall,
-                        color = palette.onSurfaceVariant,
-                    )
-                }
-                Icon(
-                    imageVector = Icons.Rounded.PlayArrow,
-                    contentDescription = null,
-                    tint = palette.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+        // The edition puts the modes on the home screen itself, as a 2×2 grid of crystal
+        // tiles, and keeps navigation in a three-tab dock beneath them.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
+        ) {
+            ModeTile(
+                title = "Glass",
+                subtitle = "Journey",
+                onClick = { viewModel.openJourney() },
+                modifier = Modifier.weight(1f),
+            )
+            ModeTile(
+                title = "Daily",
+                subtitle = "Challenge",
+                onClick = { viewModel.openDaily() },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
+        ) {
+            ModeTile(
+                title = "Falling",
+                subtitle = "Blocks",
+                onClick = { viewModel.openCascade() },
+                modifier = Modifier.weight(1f),
+            )
+            ModeTile(
+                title = "Zen",
+                subtitle = "Glass",
+                onClick = { viewModel.startZen() },
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
+        ) {
+            GlassSecondaryButton(
+                label = "Home",
+                onClick = { },
+                modifier = Modifier.weight(1f),
+            )
+            GlassSecondaryButton(
+                label = "Achievements",
+                onClick = { showStats = true },
+                modifier = Modifier.weight(1f),
+            )
+            GlassSecondaryButton(
+                label = "Settings",
+                onClick = { viewModel.openSettings() },
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 
@@ -269,6 +289,29 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
             GlassPrimaryButton(label = "Close", onClick = { showStats = false })
         }
     }
+    }
+}
+
+/** One crystal mode tile of the home screen's grid. */
+@Composable
+private fun ModeTile(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = GlassTheme.palette
+    GlassCard(onClick = onClick, modifier = modifier) {
+        Text(
+            text = title,
+            style = GlassTheme.type.labelSmall,
+            color = palette.onSurfaceVariant,
+        )
+        Text(
+            text = subtitle,
+            style = GlassTheme.type.titleSmall,
+            color = palette.onSurface,
+        )
     }
 }
 
