@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,6 +38,7 @@ import com.glassblast.app.ui.components.GlassBadge
 import com.glassblast.app.ui.components.GlassIconButton
 import com.glassblast.app.ui.components.GlassPrimaryButton
 import com.glassblast.app.ui.game.DockSizing
+import com.glassblast.app.ui.glass.Flame3DIcon
 import com.glassblast.app.ui.glass.GlassSurface
 import com.glassblast.app.ui.glass.drawGlassCell
 import com.glassblast.app.ui.theme.GlassRadii
@@ -115,7 +115,7 @@ fun DailyScreen(ui: UiState, viewModel: GameViewModel) {
             GlassBadge(
                 text = "${ui.stored.dailyStreak}d",
                 tone = BadgeTone.NUMERIC,
-                icon = Icons.Rounded.LocalFireDepartment,
+                leading = { Flame3DIcon(modifier = Modifier.size(14.dp)) },
             )
         }
 

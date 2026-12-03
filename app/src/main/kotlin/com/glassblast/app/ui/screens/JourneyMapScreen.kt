@@ -22,10 +22,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,6 +44,8 @@ import com.glassblast.app.ui.components.BadgeTone
 import com.glassblast.app.ui.components.GlassBadge
 import com.glassblast.app.ui.components.GlassIconButton
 import com.glassblast.app.ui.components.GlassPrimaryButton
+import com.glassblast.app.ui.glass.Map3DIcon
+import com.glassblast.app.ui.glass.Star3DIcon
 import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
@@ -102,7 +102,7 @@ fun JourneyMapScreen(ui: UiState, viewModel: GameViewModel) {
     val active = LevelLibrary.level(activeId) ?: LevelLibrary.first
     val chapter = chapterOf(activeId)
     val window = LevelLibrary.levels
-        .filter { it.id in (activeId - 3)..(activeId + 2) }
+        .filter { it.id in (activeId - 1)..(activeId + 2) }
         .sortedByDescending { it.id }
     val starsEarned = stars.values.sum()
     val activeIndex = window.indexOfFirst { it.id == activeId }
@@ -143,7 +143,7 @@ fun JourneyMapScreen(ui: UiState, viewModel: GameViewModel) {
             GlassBadge(
                 text = "$starsEarned/${total * 3}",
                 tone = BadgeTone.NUMERIC,
-                icon = Icons.Rounded.Star,
+                leading = { Star3DIcon(modifier = Modifier.size(16.dp)) },
             )
         }
 
@@ -163,12 +163,7 @@ fun JourneyMapScreen(ui: UiState, viewModel: GameViewModel) {
                         .background(palette.primaryContainer, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Explore,
-                        contentDescription = null,
-                        tint = palette.secondary,
-                        modifier = Modifier.size(20.dp),
-                    )
+                    Map3DIcon(modifier = Modifier.size(24.dp))
                 }
                 Spacer(Modifier.width(GlassSpacing.sm))
                 Column(modifier = Modifier.weight(1f)) {
@@ -362,6 +357,26 @@ private fun MapLevelNode(
                         color = if (active) palette.onPrimaryContainer else palette.onSecondaryContainer,
                     )
                 }
+            }
+        }
+
+        // The export's label under every node: the stage's number, or that it is still
+        // locked, and the stars it was cleared with.
+        Column(
+            modifier = Modifier.offset(y = nodeSize / 2 + 2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = if (unlocked) "Lv. ${level.id}" else "Lv. ${level.id} · Locked",
+                style = GlassTheme.type.labelSmall,
+                color = palette.onSurface,
+            )
+            if (stars > 0 && !active) {
+                Text(
+                    text = "★".repeat(stars),
+                    style = GlassTheme.type.labelSmall,
+                    color = palette.onTertiaryContainer,
+                )
             }
         }
 

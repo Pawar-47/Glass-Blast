@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -258,6 +259,72 @@ fun JourneyPath3DIcon(modifier: Modifier = Modifier.size(32.dp)) {
             ),
         )
         drawPath(flag, color = Color(0xFFFFFBEB), style = Stroke(width = 0.8.dp.toPx()))
+    }
+}
+
+/** The gold treasure map with its dashed route and red pin, for the chapter card. */
+@Composable
+fun Map3DIcon(modifier: Modifier = Modifier.size(28.dp)) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val sheet = Path().apply {
+            moveTo(w * 0.13f, h * 0.27f)
+            lineTo(w * 0.38f, h * 0.16f)
+            lineTo(w * 0.63f, h * 0.27f)
+            lineTo(w * 0.88f, h * 0.16f)
+            lineTo(w * 0.88f, h * 0.79f)
+            lineTo(w * 0.63f, h * 0.90f)
+            lineTo(w * 0.38f, h * 0.79f)
+            lineTo(w * 0.13f, h * 0.90f)
+            close()
+        }
+        drawPath(sheet, color = Color(0xFFFDE68A))
+        drawPath(
+            path = sheet,
+            color = Color(0xFFFFFBEB),
+            style = Stroke(width = 1.2.dp.toPx(), join = StrokeJoin.Round),
+        )
+        // The two folds of the parchment.
+        drawLine(
+            color = Color(0xFFB45309).copy(alpha = 0.55f),
+            start = Offset(w * 0.38f, h * 0.16f),
+            end = Offset(w * 0.38f, h * 0.79f),
+            strokeWidth = 1.1.dp.toPx(),
+        )
+        drawLine(
+            color = Color(0xFFB45309).copy(alpha = 0.55f),
+            start = Offset(w * 0.63f, h * 0.27f),
+            end = Offset(w * 0.63f, h * 0.90f),
+            strokeWidth = 1.1.dp.toPx(),
+        )
+        // The dashed route across the map, and the pin that marks its end.
+        val route = Path().apply {
+            moveTo(w * 0.28f, h * 0.62f)
+            cubicTo(w * 0.38f, h * 0.49f, w * 0.50f, h * 0.56f, w * 0.70f, h * 0.38f)
+        }
+        drawPath(
+            path = route,
+            color = Color(0xFFDC2626),
+            style = Stroke(
+                width = 1.8.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(
+                    floatArrayOf(2.5.dp.toPx(), 2.dp.toPx()),
+                ),
+                cap = StrokeCap.Round,
+            ),
+        )
+        drawCircle(
+            color = Color(0xFFEF4444),
+            radius = 2.5.dp.toPx(),
+            center = Offset(w * 0.70f, h * 0.36f),
+        )
+        drawCircle(
+            color = Color.White,
+            radius = 2.5.dp.toPx(),
+            center = Offset(w * 0.70f, h * 0.36f),
+            style = Stroke(width = 0.9.dp.toPx()),
+        )
     }
 }
 

@@ -289,6 +289,8 @@ fun GlassBadge(
     modifier: Modifier = Modifier,
     tone: BadgeTone = BadgeTone.NEUTRAL,
     icon: ImageVector? = null,
+    /** Drawn jewel art before the label, where the export uses one. */
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val palette = GlassTheme.palette
     val background = when (tone) {
@@ -313,6 +315,10 @@ fun GlassBadge(
             modifier = Modifier.padding(horizontal = GlassSpacing.md, vertical = GlassSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (leading != null) {
+                leading()
+                Spacer(Modifier.width(GlassSpacing.xs))
+            }
             if (icon != null) {
                 Icon(
                     imageVector = icon,
