@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
@@ -296,7 +297,7 @@ private fun HomeModeTile(
             }
             // The export's chevron: a glass arrowhead, drawn as a stroke so it stays crisp.
             Icon(
-                imageVector = androidx.compose.material.icons.rounded.ChevronRight,
+                imageVector = Icons.Rounded.ChevronRight,
                 contentDescription = null,
                 tint = palette.onSurface,
                 modifier = Modifier.size(18.dp),
