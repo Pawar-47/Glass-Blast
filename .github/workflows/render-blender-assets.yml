@@ -56,6 +56,24 @@ jobs:
             -- --output-dir app/src/main/res/drawable-nodpi/generated \
                --resolution "$OUTPUT_RESOLUTION"
 
+      - name: Verify complete artwork set
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          output = Path("app/src/main/res/drawable-nodpi/generated")
+          expected = (
+              "glass_blast_hero_crystals.png",
+              "glass_blast_trophy.png",
+              "glass_blast_achievement_medal.png",
+          )
+          missing = [name for name in expected if not (output / name).is_file()]
+          empty = [name for name in expected if (output / name).is_file() and (output / name).stat().st_size < 1024]
+          if missing or empty:
+              raise SystemExit(f"Incomplete Blender render. Missing={missing}, empty={empty}")
+          for name in expected:
+              print(f"{name}: {(output / name).stat().st_size:,} bytes")
+          PY
+
       - name: Upload rendered assets
         uses: actions/upload-artifact@v4
         with:
