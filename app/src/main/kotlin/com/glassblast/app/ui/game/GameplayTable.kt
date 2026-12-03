@@ -48,6 +48,10 @@ import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
 import com.glassblast.app.ui.theme.glassFamilyOf
+import com.glassblast.app.ui.theme.glassPanelFill
+import com.glassblast.app.ui.theme.glassPanelRim
+import com.glassblast.app.ui.theme.glassWellFill
+import com.glassblast.app.ui.theme.glassWellRim
 import com.glassblast.engine.core.Coord
 import com.glassblast.engine.game.GameState
 import com.glassblast.engine.glass.GlassColor
@@ -139,8 +143,8 @@ fun GameplayTable(
                     boardCoords = coordinates
                     boardWidthPx = coordinates.size.width.toFloat()
                 }
-                .background(palette.surfaceHighest, RoundedCornerShape(GlassRadii.xl))
-                .border(1.dp, palette.outlineVariant, RoundedCornerShape(GlassRadii.xl))
+                .background(glassPanelFill(palette), RoundedCornerShape(GlassRadii.lg))
+                .border(1.dp, glassPanelRim(palette), RoundedCornerShape(GlassRadii.lg))
                 .semantics {
                     contentDescription =
                         "Glass board, ${state.board.occupiedCount()} of " +
@@ -149,7 +153,12 @@ fun GameplayTable(
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val geo = geometry ?: return@Canvas
-                drawBoardTray(geo, boardWidthPx * 0.02f, palette.surfaceLow, palette.surfaceContainer)
+                drawBoardTray(
+                    geo,
+                    boardWidthPx * 0.02f,
+                    glassWellFill(palette),
+                    glassWellRim(palette),
+                )
 
                 // Occupied cells.
                 for (y in 0 until state.board.height) {
