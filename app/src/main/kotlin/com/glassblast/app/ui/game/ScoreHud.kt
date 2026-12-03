@@ -167,7 +167,7 @@ private fun HudGroup(
                         listOf(Color(0xFF9D65F5).copy(alpha = 0.92f), Color(0xFF55269A).copy(alpha = 0.98f)),
                     ),
                     CircleShape,
-                )
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
