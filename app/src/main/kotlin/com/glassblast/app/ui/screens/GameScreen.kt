@@ -56,6 +56,8 @@ import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
 import com.glassblast.app.ui.theme.auroraBackground
+import com.glassblast.app.ui.theme.glassPanelFill
+import com.glassblast.app.ui.theme.glassPanelRim
 import com.glassblast.engine.game.GameMode
 import com.glassblast.engine.game.GameStatus
 import kotlinx.coroutines.delay
@@ -122,6 +124,12 @@ fun GameScreen(
             ) {
                 GlassBadge(text = config.title.ifEmpty { config.mode.displayName })
                 Spacer(Modifier.width(GlassSpacing.sm))
+                if (config.mode == GameMode.ZEN) {
+                    // The design's zen header: the mode says outright that nothing here is
+                    // timed, so the player can see the promise before the first piece.
+                    GlassBadge(text = "No timer", tone = BadgeTone.SUCCESS)
+                    Spacer(Modifier.width(GlassSpacing.sm))
+                }
                 if (state.combo > 1) {
                     GlassBadge(
                         text = "Combo ×${state.combo}",
@@ -140,25 +148,54 @@ fun GameScreen(
                 )
             }
 
-            // --- trophy HUD ------------------------------------------------------
-            ScoreHud(
-                score = state.score,
-                best = ui.stored.bestScore,
-                level = config.levelId ?: (1 + state.linesCleared / 10),
-                combo = state.combo,
-                streak = ui.streak,
-                lines = state.linesCleared,
-                milestone = ui.milestone,
-                trailingLabel = when (config.mode) {
-                    GameMode.JOURNEY -> "Moves left"
-                    GameMode.DAILY -> "Daily best"
-                    else -> "Best"
-                },
-                trailingValue = when (config.mode) {
-                    GameMode.JOURNEY -> (state.moveLimitRemaining ?: 0).toString()
-                    else -> formatScore(ui.stored.bestScore)
-                },
-            )
+            // --- trophy HUD, or the zen flow counter ---------------------------------
+            if (config.mode == GameMode.ZEN) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(glassPanelFill(palette), RoundedCornerShape(GlassRadii.lg))
+                        .border(1.dp, glassPanelRim(palette), RoundedCornerShape(GlassRadii.lg))
+                        .padding(horizontal = GlassSpacing.lg, vertical = GlassSpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Lines cleared",
+                            style = GlassTheme.type.labelSmall,
+                            color = palette.onSurfaceVariant,
+                        )
+                        Text(
+                            text = state.linesCleared.toString(),
+                            style = GlassTheme.type.score,
+                            color = palette.onSurface,
+                        )
+                    }
+                    Text(
+                        text = "Endless · relaxed pace",
+                        style = GlassTheme.type.bodySmall,
+                        color = palette.onSurfaceVariant,
+                    )
+                }
+            } else {
+                ScoreHud(
+                    score = state.score,
+                    best = ui.stored.bestScore,
+                    level = config.levelId ?: (1 + state.linesCleared / 10),
+                    combo = state.combo,
+                    streak = ui.streak,
+                    lines = state.linesCleared,
+                    milestone = ui.milestone,
+                    trailingLabel = when (config.mode) {
+                        GameMode.JOURNEY -> "Moves left"
+                        GameMode.DAILY -> "Daily best"
+                        else -> "Best"
+                    },
+                    trailingValue = when (config.mode) {
+                        GameMode.JOURNEY -> (state.moveLimitRemaining ?: 0).toString()
+                        else -> formatScore(ui.stored.bestScore)
+                    },
+                )
+            }
 
             // --- objective -------------------------------------------------------
             val objective = state.objectiveProgress
