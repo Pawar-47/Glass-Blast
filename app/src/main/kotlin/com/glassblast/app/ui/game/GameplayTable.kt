@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -145,8 +146,33 @@ fun GameplayTable(
                     boardCoords = coordinates
                     boardWidthPx = coordinates.size.width.toFloat()
                 }
-                .background(glassPanelFill(palette), RoundedCornerShape(GlassRadii.lg))
-                .border(1.dp, glassPanelRim(palette), RoundedCornerShape(GlassRadii.lg))
+                .shadow(
+                    elevation = 18.dp,
+                    shape = RoundedCornerShape(GlassRadii.lg),
+                    ambientColor = palette.primary.copy(alpha = 0.52f),
+                    spotColor = palette.primary.copy(alpha = 0.72f),
+                )
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color(0xFF542A91).copy(alpha = 0.98f),
+                            Color(0xFF2E155F).copy(alpha = 0.99f),
+                            Color(0xFF1A0B3B),
+                        ),
+                    ),
+                    RoundedCornerShape(GlassRadii.lg),
+                )
+                .border(
+                    1.2.dp,
+                    Brush.linearGradient(
+                        listOf(
+                            Color(0xFFF5D0FE).copy(alpha = 0.86f),
+                            Color(0xFFA78BFA).copy(alpha = 0.58f),
+                            Color(0xFF6D28D9).copy(alpha = 0.92f),
+                        ),
+                    ),
+                    RoundedCornerShape(GlassRadii.lg),
+                )
                 .semantics {
                     contentDescription =
                         "Glass board, ${state.board.occupiedCount()} of " +
