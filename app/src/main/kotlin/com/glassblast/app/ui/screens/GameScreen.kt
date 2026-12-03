@@ -360,28 +360,54 @@ fun GameScreen(
             )
         }
 
-        // --- pause sheet ---------------------------------------------------------
+        // --- pause sheet, following the design's floating pause modal -------------
         if (ui.paused) {
             GlassModal(onDismiss = { viewModel.resume() }) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(60.dp)
+                            .background(palette.primaryContainer, RoundedCornerShape(GlassRadii.full)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Pause,
+                            contentDescription = null,
+                            tint = palette.onPrimaryContainer,
+                            modifier = Modifier.size(26.dp),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(GlassSpacing.md))
                 Text(
-                    text = "Paused",
+                    text = "Game paused",
                     style = GlassTheme.type.headlineSmall,
                     color = palette.onSurface,
                 )
                 Spacer(Modifier.height(GlassSpacing.xs))
                 Text(
-                    text = "${formatScore(state.score)} points · ${state.moves} moves",
+                    text = "Take a break and come back soon.",
                     style = GlassTheme.type.bodySmall,
+                    color = palette.onSurface,
+                )
+                Spacer(Modifier.height(GlassSpacing.xs))
+                Text(
+                    text = "${formatScore(state.score)} points · ${state.moves} moves",
+                    style = GlassTheme.type.labelSmall,
                     color = palette.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(GlassSpacing.xl))
+                Spacer(Modifier.height(GlassSpacing.lg))
                 GlassPrimaryButton(
-                    label = "Resume game",
+                    label = "Resume",
+                    icon = Icons.Rounded.PlayArrow,
                     onClick = { viewModel.resume() },
                 )
                 Spacer(Modifier.height(GlassSpacing.md))
-                // The design's pause menu carries the three toggles itself, so a player can
-                // quiet the game without leaving it.
+                // The edition keeps the three quick toggles in the pause sheet itself, so a
+                // player can quiet the game without leaving it.
                 GlassToggleRow(
                     title = "Sound effects",
                     checked = ui.stored.soundEnabled,
@@ -405,7 +431,7 @@ fun GameScreen(
                 )
                 Spacer(Modifier.height(GlassSpacing.sm))
                 GlassSecondaryButton(
-                    label = "Leave game",
+                    label = "Home",
                     onClick = {
                         viewModel.leaveGame()
                         viewModel.goHome()
