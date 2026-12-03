@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -30,18 +30,48 @@ jobs:
           gradle-version: "8.9"
 
       - name: Engine unit tests
-        run: gradle :engine:test --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle :engine:test --no-daemon --continue --console=plain 2>&1 \
+            | tee engine-build.log
 
-      - name: Upload engine test report
+      # Compiler output is long and its most useful lines sit at the top of the log, which a
+      # tail-based reader never sees. Print a compact, de-duplicated summary at the end so a
+      # failure is diagnosable from the last screenful of the run.
+      - name: Compiler and test diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: engine-test-report
-          path: engine/build/reports/tests/test
-          if-no-files-found: ignore
+        run: |
+          echo "===== KOTLIN ERRORS (unique) ====="
+          if [ -f engine-build.log ]; then
+            grep -E "^e: " engine-build.log \
+              | sed -E 's#^e: file://[^ ]*/GlassBlast/##' \
+              | sort -u | head -120 || true
+            echo "===== ERROR COUNT ====="
+            grep -cE "^e: " engine-build.log || true
+            echo "===== TEST FAILURES ====="
+            grep -E "FAILED|Tests? .*failed|AssertionError|expected:|What went wrong" engine-build.log \
+              | head -60 || true
+          else
+            echo "no build log was produced"
+          fi
 
       - name: Assemble debug APK
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
+        if: success()
+        run: |
+          set -o pipefail
+          gradle :app:assembleDebug --no-daemon --console=plain 2>&1 | tee app-build.log
+
+      - name: App compiler diagnostics
+        if: always()
+        run: |
+          if [ -f app-build.log ]; then
+            echo "===== APP KOTLIN ERRORS (unique) ====="
+            grep -E "^e: " app-build.log \
+              | sed -E 's#^e: file://[^ ]*/GlassBlast/##' \
+              | sort -u | head -120 || true
+            echo "===== APP ERROR COUNT ====="
+            grep -cE "^e: " app-build.log || true
+          fi
 
       - name: Upload debug APK
         if: success()

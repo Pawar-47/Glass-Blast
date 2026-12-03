@@ -40,8 +40,8 @@ enum class GlassMaterial(val id: Int, val displayName: String, val ruleSummary: 
         get() = this != REINFORCED
 
     companion object {
-        val all: List<GlassMaterial> = entries
+        val all: List<GlassMaterial> = GlassMaterial.entries
 
-        fun byId(id: Int): GlassMaterial = entries.firstOrNull { it.id == id } ?: NORMAL
+        fun byId(id: Int): GlassMaterial = GlassMaterial.entries.firstOrNull { it.id == id } ?: NORMAL
     }
 }

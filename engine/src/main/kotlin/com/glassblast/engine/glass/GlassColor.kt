@@ -19,11 +19,11 @@ enum class GlassColor(val id: Int, val displayName: String) {
 
     companion object {
         /** Every family, in design-system order. */
-        val all: List<GlassColor> = entries
+        val all: List<GlassColor> = GlassColor.entries
 
         /** Colour families that may be handed to a generated piece. */
-        val spawnable: List<GlassColor> = entries
+        val spawnable: List<GlassColor> = GlassColor.entries
 
-        fun byId(id: Int): GlassColor? = entries.firstOrNull { it.id == id }
+        fun byId(id: Int): GlassColor? = GlassColor.entries.firstOrNull { it.id == id }
     }
 }
