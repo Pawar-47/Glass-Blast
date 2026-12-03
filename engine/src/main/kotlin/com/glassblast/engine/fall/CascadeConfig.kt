@@ -48,7 +48,8 @@ data class BlackHole(
  */
 data class CascadeConfig(
     val seed: Long,
-    val boardSize: Int = Board.DEFAULT_SIZE,
+    val columns: Int = DEFAULT_COLUMNS,
+    val rows: Int = DEFAULT_ROWS,
     val startLevel: Int = 1,
     val linesPerLevel: Int = 10,
     val objective: Objective? = null,
@@ -59,8 +60,11 @@ data class CascadeConfig(
     val subtitle: String = "",
 ) {
     init {
-        require(boardSize in Board.MIN_SIZE..Board.MAX_SIZE) {
-            "Board size $boardSize is outside the supported range"
+        require(columns in Board.MIN_SIZE..Board.MAX_SIZE) {
+            "Field width $columns is outside the supported range"
+        }
+        require(rows in Board.MIN_SIZE..Board.MAX_SIZE) {
+            "Field height $rows is outside the supported range"
         }
         require(startLevel >= 1) { "The starting level must be at least 1" }
         require(linesPerLevel >= 1) { "Lines per level must be at least 1" }
@@ -71,7 +75,18 @@ data class CascadeConfig(
         val blocks = ArrayList<BlockCell>(obstacles.size + 16)
         blocks.addAll(obstacles)
         blackHole?.let { blocks.addAll(it.cells()) }
-        return FallField.empty(boardSize).withBlocks(blocks)
+        return FallField.empty(columns, rows).withBlocks(blocks)
+    }
+
+    companion object {
+        /**
+         * The falling field is taller than it is wide — 8 columns of 12 rows — because the
+         * design's vertical gravity arena is: a piece needs room above the stack, and a
+         * square field runs out of it in three pieces.
+         */
+        const val DEFAULT_COLUMNS: Int = 8
+
+        const val DEFAULT_ROWS: Int = 12
     }
 }
 

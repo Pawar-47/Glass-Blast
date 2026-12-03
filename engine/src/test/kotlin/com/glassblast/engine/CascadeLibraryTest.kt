@@ -101,7 +101,7 @@ class CascadeLibraryTest {
             for (shape in CascadeShapes.all) {
                 val form = shape.state(0)
                 var somewhere = false
-                for (x in 0..level.boardSize - form.width) {
+                for (x in 0..level.columns - form.width) {
                     if (form.offsets.all { field.isVacant(x + it.dx, it.dy) }) {
                         somewhere = true
                         break

@@ -34,6 +34,7 @@ import com.glassblast.app.ui.glass.GlassSurface
 import com.glassblast.app.ui.glass.drawGlassCell
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
+import com.glassblast.app.ui.theme.auroraBackground
 import com.glassblast.app.ui.theme.glassFamilyOf
 import com.glassblast.engine.fall.CascadeLibrary
 import com.glassblast.engine.fall.CascadeLevel
@@ -56,7 +57,7 @@ fun CascadeScreen(ui: UiState, viewModel: GameViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background)
+            .auroraBackground(palette)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = GlassSpacing.pageMargin, vertical = GlassSpacing.lg),
@@ -117,7 +118,7 @@ fun CascadeScreen(ui: UiState, viewModel: GameViewModel) {
                 level = level,
                 unlocked = CascadeLibrary.isUnlocked(level.id, stored.cascadeHighestLevel),
                 stars = stored.cascadeStars[level.id] ?: 0,
-                onPlay = { viewModel.startCascadeLevel(level.id) },
+                onPlay = { viewModel.openCascadeIntro(level.id) },
             )
         }
     }

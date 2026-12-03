@@ -102,7 +102,25 @@ object GlassSurface {
             cornerRadius = corner,
         )
 
-        // 3. Internal caustic sheen — the diagonal light seen inside real glass.
+        // 3. The design's glossy dome: the upper 42% of the pane, brightest along its top
+        // edge, which is what makes a crystal block read as a solid piece of glass rather
+        // than a tinted square.
+        val domeHeight = size.height * 0.42f
+        drawRoundRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.78f * alpha),
+                    Color.White.copy(alpha = 0.12f * alpha),
+                ),
+                startY = topLeft.y,
+                endY = topLeft.y + domeHeight,
+            ),
+            topLeft = Offset(topLeft.x + size.width * 0.04f, topLeft.y + size.height * 0.03f),
+            size = Size(size.width * 0.92f, domeHeight),
+            cornerRadius = CornerRadius(radius * 0.5f, radius * 0.5f),
+        )
+
+        // 4. Internal caustic sheen — the diagonal light seen inside real glass.
         drawRoundRect(
             brush = Brush.linearGradient(
                 colors = listOf(
@@ -119,7 +137,7 @@ object GlassSurface {
             cornerRadius = corner,
         )
 
-        // 4. Specular rim: bright top-left, dark bottom bevel.
+        // 5. Specular rim: bright top-left, dark bottom bevel.
         val rim = (size.minDimension * 0.045f).coerceIn(1f, 4f)
         drawRoundRect(
             brush = Brush.linearGradient(

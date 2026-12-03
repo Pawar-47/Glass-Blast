@@ -41,6 +41,10 @@ import com.glassblast.app.ui.theme.GlassPalette
 import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassTheme
 import com.glassblast.app.ui.theme.glassFamilyOf
+import com.glassblast.app.ui.theme.glassPanelFill
+import com.glassblast.app.ui.theme.glassPanelRim
+import com.glassblast.app.ui.theme.glassWellFill
+import com.glassblast.app.ui.theme.glassWellRim
 import com.glassblast.engine.fall.ActivePiece
 import com.glassblast.engine.fall.BlockKind
 import com.glassblast.engine.fall.CascadeState
@@ -79,10 +83,11 @@ fun CascadeBoard(
     val showFacets = GlassTheme.facetSymbols
     val swirl = rememberAmbientSheen(animate = !reducedMotion)
 
-    val boardSize = state.field.width
+    val columns = state.field.width
+    val rows = state.field.height
     var widthPx by remember { mutableStateOf(0f) }
-    val geometry = remember(widthPx, boardSize) {
-        if (widthPx <= 0f) null else buildCascadeGeometry(widthPx, boardSize)
+    val geometry = remember(widthPx, columns, rows) {
+        if (widthPx <= 0f) null else buildCascadeGeometry(widthPx, columns, rows)
     }
     val stride = geometry?.let { it.cellPx + it.gapPx } ?: 0f
 
@@ -92,18 +97,20 @@ fun CascadeBoard(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center,
     ) {
-        val side = minOf(maxWidth, maxHeight)
-        if (side <= 0.dp) return@BoxWithConstraints
+        // Square cells on a taller field: the cell is whichever axis runs out first, and
+        // the frame is then exactly as wide and as tall as its own grid.
+        val cell = minOf(maxWidth / columns, maxHeight / rows)
+        if (cell <= 0.dp) return@BoxWithConstraints
 
         Box(
             modifier = Modifier
-                .size(side)
+                .size(width = cell * columns, height = cell * rows)
                 .onGloballyPositioned { widthPx = it.size.width.toFloat() }
-                .background(palette.surfaceHighest, RoundedCornerShape(GlassRadii.xl))
-                .border(1.dp, palette.outlineVariant, RoundedCornerShape(GlassRadii.xl))
+                .background(glassPanelFill(palette), RoundedCornerShape(GlassRadii.lg))
+                .border(1.dp, glassPanelRim(palette), RoundedCornerShape(GlassRadii.lg))
                 // Steering: one cell per stride of travel, so a swipe moves the piece by whole
                 // columns and never by a fraction of one.
-                .pointerInput(stride, boardSize) {
+                .pointerInput(stride, columns, rows) {
                     if (stride <= 0f) return@pointerInput
                     var horizontal = 0f
                     var vertical = 0f
@@ -143,28 +150,28 @@ fun CascadeBoard(
                 val cell = geo.cellPx
 
                 // 1. The empty wells.
-                for (y in 0 until boardSize) {
-                    for (x in 0 until boardSize) {
+                for (y in 0 until rows) {
+                    for (x in 0 until columns) {
                         val topLeft = cascadeCellTopLeft(geo, x, y, pad)
                         drawRoundRect(
-                            color = palette.surfaceLow,
+                            color = glassWellFill(palette),
                             topLeft = topLeft,
                             size = geo.sizePx(),
-                            cornerRadius = CornerRadius(cell * 0.16f, cell * 0.16f),
+                            cornerRadius = CornerRadius(cell * 0.10f, cell * 0.10f),
                         )
                         drawRoundRect(
-                            color = palette.outlineVariant.copy(alpha = 0.45f),
+                            color = glassWellRim(palette),
                             topLeft = topLeft,
                             size = geo.sizePx(),
-                            cornerRadius = CornerRadius(cell * 0.16f, cell * 0.16f),
+                            cornerRadius = CornerRadius(cell * 0.10f, cell * 0.10f),
                             style = Stroke(width = 1f),
                         )
                     }
                 }
 
                 // 2. Panes and the void.
-                for (y in 0 until boardSize) {
-                    for (x in 0 until boardSize) {
+                for (y in 0 until rows) {
+                    for (x in 0 until columns) {
                         val topLeft = cascadeCellTopLeft(geo, x, y, pad)
                         when (state.field.blockAt(x, y)) {
                             BlockKind.OBSTACLE -> drawSealedPane(topLeft, geo.sizePx(), cell, palette)
@@ -175,8 +182,8 @@ fun CascadeBoard(
                 }
 
                 // 3. Locked glass.
-                for (y in 0 until boardSize) {
-                    for (x in 0 until boardSize) {
+                for (y in 0 until rows) {
+                    for (x in 0 until columns) {
                         val glass = state.field.glassAt(x, y)
                         if (glass.isEmpty) continue
                         drawGlassCell(
@@ -194,20 +201,20 @@ fun CascadeBoard(
 
                 // 4. Rows that would clear: the reward is visible before the drop.
                 for (row in landingRows) {
-                    if (row !in 0 until boardSize) continue
-                    for (x in 0 until boardSize) {
+                    if (row !in 0 until rows) continue
+                    for (x in 0 until columns) {
                         val topLeft = cascadeCellTopLeft(geo, x, row, pad)
                         drawRoundRect(
                             color = palette.accent.copy(alpha = 0.22f),
                             topLeft = topLeft,
                             size = geo.sizePx(),
-                            cornerRadius = CornerRadius(cell * 0.16f, cell * 0.16f),
+                            cornerRadius = CornerRadius(cell * 0.10f, cell * 0.10f),
                         )
                         drawRoundRect(
                             color = palette.accent.copy(alpha = 0.85f),
                             topLeft = topLeft,
                             size = geo.sizePx(),
-                            cornerRadius = CornerRadius(cell * 0.16f, cell * 0.16f),
+                            cornerRadius = CornerRadius(cell * 0.10f, cell * 0.10f),
                             style = Stroke(width = cell * 0.04f),
                         )
                     }
@@ -226,7 +233,7 @@ fun CascadeBoard(
                                 pad,
                             ),
                             size = geo.sizePx(),
-                            cornerRadius = CornerRadius(cell * 0.16f, cell * 0.16f),
+                            cornerRadius = CornerRadius(cell * 0.10f, cell * 0.10f),
                             style = Stroke(
                                 width = (cell * 0.05f).coerceAtLeast(1f),
                                 pathEffect = PathEffect.dashPathEffect(
@@ -251,7 +258,7 @@ fun CascadeBoard(
                                 pad,
                             ) + Offset(0f, lift),
                             size = geo.sizePx(),
-                            radius = cell * 0.16f,
+                            radius = cell * 0.10f,
                             family = glassFamilyOf(active.piece.color, !palette.isLight),
                             alpha = 0.94f,
                             glow = !resting,
@@ -266,7 +273,7 @@ fun CascadeBoard(
             GlassShatterOverlay(
                 cells = shatterCells,
                 trigger = shatterTrigger,
-                boardSize = boardSize,
+                boardSize = columns,
                 cellPx = geometry?.cellPx ?: 0f,
                 gapPx = geometry?.gapPx ?: 0f,
                 quality = shatterQuality,
@@ -277,12 +284,22 @@ fun CascadeBoard(
     }
 }
 
-internal fun buildCascadeGeometry(widthPx: Float, boardSize: Int): BoardGeometry {
+/**
+ * The cell size of a [columns] × [rows] field in a frame [widthPx] wide.
+ *
+ * Both axes are respected, because the design's falling field is taller than it is wide: a
+ * width-only calculation would draw a 8×12 grid taller than its own frame.
+ */
+internal fun buildCascadeGeometry(widthPx: Float, columns: Int, rows: Int): BoardGeometry {
     val pad = widthPx * 0.02f
-    val usable = (widthPx - pad * 2f).coerceAtLeast(1f)
-    val gap = usable * 0.012f
-    val cell = (usable - gap * (boardSize - 1)) / boardSize
-    return BoardGeometry(cellPx = cell, gapPx = gap, boardSize = boardSize)
+    val usableWidth = (widthPx - pad * 2f).coerceAtLeast(1f)
+    val gap = usableWidth * 0.012f
+    val byWidth = (usableWidth - gap * (columns - 1)) / columns
+    val frameHeight = widthPx * rows.toFloat() / columns.toFloat()
+    val usableHeight = (frameHeight - pad * 2f).coerceAtLeast(1f)
+    val byHeight = (usableHeight - gap * (rows - 1)) / rows
+    val cell = minOf(byWidth, byHeight).coerceAtLeast(1f)
+    return BoardGeometry(cellPx = cell, gapPx = gap, boardSize = columns)
 }
 
 internal fun cascadeCellTopLeft(geo: BoardGeometry, x: Int, y: Int, padPx: Float): Offset =

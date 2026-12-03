@@ -50,6 +50,7 @@ import com.glassblast.app.ui.glass.ShatterQuality
 import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
+import com.glassblast.app.ui.theme.auroraBackground
 import com.glassblast.engine.game.GameMode
 import com.glassblast.engine.game.GameStatus
 import kotlinx.coroutines.delay
@@ -101,7 +102,7 @@ fun GameScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(palette.background)) {
+    Box(modifier = Modifier.fillMaxSize().auroraBackground(palette)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()

@@ -30,6 +30,7 @@ import com.glassblast.app.ui.components.GlassToggleRow
 import com.glassblast.app.ui.components.SectionLabel
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
+import com.glassblast.app.ui.theme.auroraBackground
 import com.glassblast.engine.game.GameMode
 
 /**
@@ -48,7 +49,7 @@ fun SettingsScreen(ui: UiState, viewModel: GameViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background)
+            .auroraBackground(palette)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = GlassSpacing.pageMargin, vertical = GlassSpacing.lg),

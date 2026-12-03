@@ -134,7 +134,13 @@ class CascadeSimulationTest {
 
     @Test
     fun `the fall speeds up inside a run as lines accumulate`() {
-        val config = CascadeConfig(seed = 21, boardSize = 8, startLevel = 1, linesPerLevel = 2)
+        val config = CascadeConfig(
+            seed = 21,
+            columns = 8,
+            rows = 8,
+            startLevel = 1,
+            linesPerLevel = 2,
+        )
         var state = engine.newGame(config)
         val opening = state.intervalMs
         var drops = 0
@@ -149,7 +155,9 @@ class CascadeSimulationTest {
     @Test
     fun `the same seed plays exactly the same run`() {
         fun run(seed: Long): CascadeState {
-            var state = engine.newGame(CascadeConfig(seed = seed, boardSize = 8, startLevel = 2))
+            var state = engine.newGame(
+                CascadeConfig(seed = seed, columns = 8, rows = 8, startLevel = 2),
+            )
             repeat(16) { if (state.isPlaying) state = playOne(state) }
             return state
         }

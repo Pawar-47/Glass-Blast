@@ -37,6 +37,7 @@ import com.glassblast.app.ui.components.GlassSecondaryButton
 import com.glassblast.app.ui.glass.drawGlassCell
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
+import com.glassblast.app.ui.theme.auroraBackground
 import com.glassblast.app.ui.theme.glassFamilyOf
 import com.glassblast.engine.glass.GlassColor
 import com.glassblast.engine.glass.GlassMaterial
@@ -57,7 +58,7 @@ fun TutorialScreen(ui: UiState, viewModel: GameViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background)
+            .auroraBackground(palette)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = GlassSpacing.pageMargin, vertical = GlassSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(GlassSpacing.lg),

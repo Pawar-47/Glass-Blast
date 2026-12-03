@@ -17,8 +17,8 @@ only by the compiler-free path described under [Status](#status).
   keep their colour and catch the light, and tumble away.
 - Simple to learn, strategically deep: three pieces at a time, full row/column clears, combos,
   and slow unlock of special glass.
-- Five modes: Classic Blast, Glass Cascade (blocks fall from above), Glass Journey,
-  Daily Challenge and Zen Glass.
+- Five modes: Classic Blast, Falling Blocks (blocks fall from above on an 8×12 field),
+  Glass Journey, Daily Challenge and Zen Glass.
 - Fully offline. No accounts, no forced advertising, no unfair generation — the app declares
   no network permission at all.
 
@@ -44,10 +44,12 @@ special mechanics in [docs/SPECIALS.md](docs/SPECIALS.md), the falling mode in
 
 ## Design
 
-Visual design is produced in Google Stitch. Exports are committed under `design/` and
-implemented faithfully in the Compose UI: the token palette, typography, spacing, radii,
-motion durations, the four-layer glass material and the per-colour facet glyphs all come from
-that specification.
+Visual design is produced in Google Stitch. Both exports are committed under `design/`, the
+current one in `design/stitch_glass_blast_design_system_updated/`, and the second export is
+implemented: the dark-aurora canvas with its four radial pools, the liquid-glass panels with
+their specular rims, the glossy dome on every crystal block, the 8×12 falling arena with its
+side pods, the level briefing, and the motion tokens. The token palette, typography, spacing,
+radii and the per-colour facet glyphs all come from that specification.
 
 ## Build
 

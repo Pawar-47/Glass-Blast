@@ -31,6 +31,7 @@ import com.glassblast.app.ui.components.GlassBadge
 import com.glassblast.app.ui.components.GlassCard
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
+import com.glassblast.app.ui.theme.auroraBackground
 import com.glassblast.engine.game.LevelLibrary
 import com.glassblast.engine.game.LevelDef
 
@@ -49,7 +50,7 @@ fun JourneyScreen(ui: UiState, viewModel: GameViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background)
+            .auroraBackground(palette)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = GlassSpacing.pageMargin, vertical = GlassSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(GlassSpacing.md),

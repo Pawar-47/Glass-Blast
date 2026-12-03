@@ -88,7 +88,9 @@ class CascadeSaveTest {
 
     @Test
     fun `the gravity accumulator survives so the speed is unchanged`() {
-        val state = engine.newGame(CascadeConfig(seed = 8, boardSize = 8, startLevel = 6))
+        val state = engine.newGame(
+            CascadeConfig(seed = 8, columns = 8, rows = 8, startLevel = 6),
+        )
         val partial = engine.advance(state, 150L).state
         assertEquals(150L, partial.dropAccumMs)
 
@@ -106,7 +108,8 @@ class CascadeSaveTest {
     fun `a played-in field with panes and a void survives`() {
         val config = CascadeConfig(
             seed = 77,
-            boardSize = 8,
+            columns = 8,
+            rows = 8,
             objective = Objective(ObjectiveKind.CLEAR_COLOR, 30, GlassColor.AMBER),
             obstacles = listOf(
                 BlockCell(2, 5),
@@ -131,7 +134,8 @@ class CascadeSaveTest {
     fun `a title with the save separators inside cannot break the format`() {
         val config = CascadeConfig(
             seed = 5,
-            boardSize = 8,
+            columns = 8,
+            rows = 8,
             title = "Odd | title ; with separators",
             subtitle = "and a\nnewline",
         )
@@ -139,13 +143,13 @@ class CascadeSaveTest {
         val restored = CascadeCodec.decode(CascadeCodec.encode(state))
 
         assertTrue(restored.config.title.startsWith("Odd"))
-        assertEquals(8, restored.config.boardSize)
+        assertEquals(8, restored.config.columns)
         assertEquals(state.active, restored.active)
     }
 
     @Test
     fun `a game with no piece in flight round trips`() {
-        val state = engine.newGame(CascadeConfig(seed = 12, boardSize = 8))
+        val state = engine.newGame(CascadeConfig(seed = 12, columns = 8, rows = 8))
             .copy(active = null, status = FallStatus.PAUSED)
 
         val restored = CascadeCodec.decode(CascadeCodec.encode(state))
@@ -172,7 +176,7 @@ class CascadeSaveTest {
 
     @Test
     fun `glass sealed inside a pane is rejected`() {
-        val state = engine.newGame(CascadeConfig(seed = 4, boardSize = 8))
+        val state = engine.newGame(CascadeConfig(seed = 4, columns = 8, rows = 8))
         val encoded = CascadeCodec.encode(state)
 
         var field = state.field.withBlocks(listOf(BlockCell(0, 7)))
@@ -194,14 +198,14 @@ class CascadeSaveTest {
 
     @Test
     fun `a falling piece off the board is rejected`() {
-        val state = engine.newGame(CascadeConfig(seed = 6, boardSize = 8))
+        val state = engine.newGame(CascadeConfig(seed = 6, columns = 8, rows = 8))
         val corrupt = rewrite(CascadeCodec.encode(state), field = 11, value = "0:0:12:0")
         assertTrue(runCatching { CascadeCodec.decode(corrupt) }.isFailure)
     }
 
     @Test
     fun `a truncated state is rejected`() {
-        val state = engine.newGame(CascadeConfig(seed = 9, boardSize = 8))
+        val state = engine.newGame(CascadeConfig(seed = 9, columns = 8, rows = 8))
         val lines = CascadeCodec.encode(state).split('\n').filter { it.isNotEmpty() }
         val parts = lines[2].split('|').take(6).joinToString("|")
         val corrupt = listOf(lines[0], lines[1], parts).joinToString("\n")

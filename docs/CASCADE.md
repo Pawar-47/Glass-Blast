@@ -169,3 +169,32 @@ size from the measured container and the piece's own span, then centred, with pa
 fractions. A cell that fits always produces a glyph that fits, at any screen size, and the
 property is tested on the JVM for every shape in the library from a 48 px slot to a 240 px one
 (`app/src/test/.../DockSizingTest.kt`).
+
+
+## The updated design's field and screens
+
+The design system's second export fixes the falling arena at **8 columns by 12 rows**, with a
+side pod column for next pieces, score and level, and a footer of four arcade tiles. That
+shape is implemented rather than approximated:
+
+- `CascadeConfig` carries `columns` and `rows` separately, so a field is not assumed square.
+  The save format is version 2 and records both; a version 1 save is rejected cleanly.
+- `CascadeBoard` derives one cell size from *both* axes, then sizes its frame as
+  `cell × columns` by `cell × rows`, so a taller field is drawn whole instead of clipped.
+- The falling screen is the design's layout: a "Falling Blocks" pill and a "Speed 1.4x" pill,
+  the arena at two thirds of the width, a pod column of next / score / level tiles, and the
+  four arcade tiles — left, rotate, right, and a filled primary hard drop.
+
+Obstacle panes are authored in the **bottom rows** of the taller field. A pane under a piece
+creates a well, and a well two rows deep can never be refilled; keeping every pane within
+two rows of the floor bounds that cost to one row, which is the recurring risk a falling game
+is allowed to have. The level data above obeys it, and `validationProblems()` does not have to
+enforce what the authoring rule already prevents.
+
+The **level briefing** (the design's screen 7b) is where a level explains itself: its chapter,
+its objective, its obstacle — named and sized — and its reward, before the player starts. It is
+a screen of its own rather than a dialog because the design gives it one, and because a level
+that introduces a void should be able to say so without a timer running behind it.
+
+Deleting a level's briefing from the flow is a one-line change: `CascadeScreen` opens the
+briefing, and the briefing starts the level.

@@ -1,6 +1,5 @@
 package com.glassblast.engine.fall
 
-import com.glassblast.engine.core.Board
 import com.glassblast.engine.game.Objective
 import com.glassblast.engine.game.ObjectiveKind
 import com.glassblast.engine.glass.GlassColor
@@ -12,7 +11,7 @@ import com.glassblast.engine.rng.mixSeed
  * The interval is a table, not a formula. A table is reviewable, exact, and trivially
  * testable for monotonicity; a `pow()` expression is none of those, and its rounding can
  * differ between platforms. Level 1 gives a whole second per row, and the curve tightens
- * smoothly until the last level, which gives the player a twentieth of a second.
+ * smoothly until the last level, which gives the player under a fifth of a second.
  */
 object CascadeSpeed {
 
@@ -26,6 +25,15 @@ object CascadeSpeed {
     fun intervalMs(level: Int): Long =
         intervalsMs[(level - 1).coerceIn(0, intervalsMs.lastIndex)]
 
+    /** The speed the HUD shows, as the design's "Speed 1.4x" pill. */
+    fun multiplier(level: Int): String {
+        val base = intervalsMs.first().toFloat()
+        val current = intervalMs(level).toFloat()
+        val ratio = base / current
+        val rounded = kotlin.math.round(ratio * 10f) / 10f
+        return "${rounded}x"
+    }
+
     fun label(level: Int): String = when {
         level <= 4 -> "Steady"
         level <= 8 -> "Quick"
@@ -36,13 +44,18 @@ object CascadeSpeed {
 }
 
 /**
- * One Cascade level.
+ * One Falling Blocks level.
  *
  * A level is data: a starting speed, an obstacle layout, an optional void and an objective.
  * Adding level 13 never touches the engine — it is one more entry in
  * [CascadeLibrary.levels]. Difficulty is introduced in a fixed order — speed first, then
  * obstacles, then the void, then combinations — so the player always learns one mechanic
  * before meeting two at once.
+ *
+ * Obstacle panes are authored near the floor of the taller field on purpose. A pane creates
+ * a well under any glass that rests on top of it, and a well two rows deep can never be
+ * refilled; keeping every pane in the bottom rows bounds that cost to one row, which is the
+ * recurring risk a falling game is allowed to have.
  */
 data class CascadeLevel(
     val id: Int,
@@ -52,13 +65,15 @@ data class CascadeLevel(
     val startLevel: Int = 1,
     val obstacles: List<BlockCell> = emptyList(),
     val blackHole: BlackHole? = null,
-    val boardSize: Int = Board.DEFAULT_SIZE,
+    val columns: Int = CascadeConfig.DEFAULT_COLUMNS,
+    val rows: Int = CascadeConfig.DEFAULT_ROWS,
     /** Score thresholds for one, two and three stars. */
     val starThresholds: List<Int> = emptyList(),
 ) {
     fun toConfig(seed: Long = seedFor(id)): CascadeConfig = CascadeConfig(
         seed = seed,
-        boardSize = boardSize,
+        columns = columns,
+        rows = rows,
         startLevel = startLevel,
         linesPerLevel = LINES_PER_LEVEL,
         objective = objective,
@@ -71,6 +86,14 @@ data class CascadeLevel(
 
     fun starsFor(score: Int): Int = starThresholds.count { score >= it }
 
+    /** The chapter this level belongs to, as the level introduction names it. */
+    fun chapter(): String = when {
+        id <= 2 -> "Chapter 1 · First Descent"
+        id <= 5 -> "Chapter 2 · Obstacle Glass"
+        id <= 9 -> "Chapter 3 · Void Singularity"
+        else -> "Chapter 4 · Final Descent"
+    }
+
     companion object {
         const val LINES_PER_LEVEL: Int = 10
 
@@ -82,12 +105,12 @@ data class CascadeLevel(
 }
 
 /**
- * The launch set of Cascade levels.
+ * The launch set of Falling Blocks levels.
  *
  * The order is the teaching order, and it is the reason the mode is not simply "the same
- * board, faster": 1–2 are speed alone, 3 introduces obstacle panes, 4 introduces the
- * black hole, 5–8 make each of those harder on its own terms, and 9–12 combine them. No
- * level introduces two unfamiliar mechanics at once.
+ * field, faster": 1–2 are speed alone, 3 introduces obstacle panes, 4 introduces the black
+ * hole, 5–8 make each of those harder on its own terms, and 9–12 combine them. No level
+ * introduces two unfamiliar mechanics at once.
  */
 object CascadeLibrary {
 
@@ -101,7 +124,7 @@ object CascadeLibrary {
         CascadeLevel(
             id = 1,
             name = "First Descent",
-            blurb = "Blocks fall from above. Steer, rotate, and clear rows.",
+            blurb = "Blocks fall from above. Steer, turn, and clear lines.",
             objective = Objective(ObjectiveKind.CLEAR_LINES, 4),
             startLevel = 1,
             starThresholds = listOf(500, 1100, 1800),
@@ -117,10 +140,10 @@ object CascadeLibrary {
         CascadeLevel(
             id = 3,
             name = "Pillars",
-            blurb = "Two sealed pillars. Rows of panes break like glass.",
+            blurb = "Two sealed pillars on the floor. Their rows break like glass.",
             objective = Objective(ObjectiveKind.CLEAR_LINES, 5),
             startLevel = 3,
-            obstacles = panes(2, 5..7) + panes(5, 5..7),
+            obstacles = panes(2, 9..11) + panes(5, 9..11),
             starThresholds = listOf(800, 1500, 2400),
         ),
         CascadeLevel(
@@ -129,16 +152,16 @@ object CascadeLibrary {
             blurb = "A black hole sits at the centre. Build around it.",
             objective = Objective(ObjectiveKind.CLEAR_LINES, 4),
             startLevel = 4,
-            blackHole = BlackHole(3, 3, 2, 2),
+            blackHole = BlackHole(3, 5, 2, 2),
             starThresholds = listOf(900, 1600, 2500),
         ),
         CascadeLevel(
             id = 5,
             name = "Squeeze",
-            blurb = "A sealed wall splits the lower half of the field.",
+            blurb = "A sealed wall splits the floor in two.",
             objective = Objective(ObjectiveKind.CLEAR_LINES, 6),
             startLevel = 5,
-            obstacles = panes(3, 4..7) + panes(4, 4..7),
+            obstacles = panes(3, 9..11) + panes(4, 9..11),
             starThresholds = listOf(1200, 2000, 3000),
         ),
         CascadeLevel(
@@ -148,10 +171,10 @@ object CascadeLibrary {
             objective = Objective(ObjectiveKind.CLEAR_COLOR, 24, GlassColor.AMBER),
             startLevel = 5,
             obstacles = listOf(
-                BlockCell(1, 6),
-                BlockCell(6, 6),
-                BlockCell(1, 7),
-                BlockCell(6, 7),
+                BlockCell(1, 10),
+                BlockCell(6, 10),
+                BlockCell(1, 11),
+                BlockCell(6, 11),
             ),
             starThresholds = listOf(1500, 2400, 3400),
         ),
@@ -161,17 +184,17 @@ object CascadeLibrary {
             blurb = "The void, and panes closing in from both sides.",
             objective = Objective(ObjectiveKind.CLEAR_LINES, 6),
             startLevel = 6,
-            obstacles = panes(0, 6..7) + panes(7, 6..7),
-            blackHole = BlackHole(3, 3, 2, 2),
+            obstacles = panes(0, 10..11) + panes(7, 10..11),
+            blackHole = BlackHole(3, 5, 2, 2),
             starThresholds = listOf(1600, 2500, 3600),
         ),
         CascadeLevel(
             id = 8,
             name = "Choke Point",
-            blurb = "Narrow passages at the bottom. Thread the pieces through.",
+            blurb = "Two stepped pane rows on the floor. Thread the pieces through.",
             objective = Objective(ObjectiveKind.CLEAR_LINES, 7),
             startLevel = 7,
-            obstacles = paneRow(6, 2..7) + paneRow(7, 0..5),
+            obstacles = paneRow(10, 2..7) + paneRow(11, 0..5),
             starThresholds = listOf(1900, 2900, 4000),
         ),
         CascadeLevel(
@@ -185,16 +208,16 @@ object CascadeLibrary {
         CascadeLevel(
             id = 10,
             name = "Hollow Core",
-            blurb = "A three-by-three void. Five clearable rows remain.",
+            blurb = "A three-by-three void. Nine clearable rows remain.",
             objective = Objective(ObjectiveKind.CLEAR_LINES, 8),
             startLevel = 9,
             obstacles = listOf(
-                BlockCell(0, 6),
-                BlockCell(7, 6),
-                BlockCell(0, 7),
-                BlockCell(7, 7),
+                BlockCell(0, 10),
+                BlockCell(7, 10),
+                BlockCell(0, 11),
+                BlockCell(7, 11),
             ),
-            blackHole = BlackHole(3, 3, 3, 3),
+            blackHole = BlackHole(3, 5, 3, 3),
             starThresholds = listOf(2400, 3600, 5000),
         ),
         CascadeLevel(
@@ -203,7 +226,7 @@ object CascadeLibrary {
             blurb = "Fast from the first piece. Reach nine thousand points.",
             objective = Objective(ObjectiveKind.REACH_SCORE, 9000),
             startLevel = 12,
-            obstacles = panes(1, 4..7) + panes(6, 4..7),
+            obstacles = panes(1, 8..11) + panes(6, 8..11),
             starThresholds = listOf(9000, 12000, 16000),
         ),
         CascadeLevel(
@@ -212,9 +235,9 @@ object CascadeLibrary {
             blurb = "A nine-wide field, a void, panes, and the fastest fall.",
             objective = Objective(ObjectiveKind.CLEAR_LINES, 12),
             startLevel = 14,
-            boardSize = Board.ALT_SIZE,
-            obstacles = panes(1, 3..5) + panes(7, 3..5),
-            blackHole = BlackHole(3, 3, 3, 3),
+            columns = 9,
+            obstacles = panes(1, 8..10) + panes(7, 8..10),
+            blackHole = BlackHole(3, 5, 3, 3),
             starThresholds = listOf(4000, 6000, 8000),
         ),
     )
@@ -242,8 +265,8 @@ object CascadeLibrary {
      * - A cell may not be painted twice, and the void may not overlap a pane.
      * - A row that crosses the void can never be completed, so at least three rows must be
      *   clearable, and every clearable row needs somewhere to put glass.
-     * - The starting speed must be one the curve actually has, so the level's own label
-     *   cannot claim a speed the engine will not give it.
+     * - Every falling shape must have somewhere to appear.
+     * - The starting speed must be one the curve actually has.
      */
     fun validationProblems(): List<String> {
         val problems = ArrayList<String>()
@@ -257,8 +280,8 @@ object CascadeLibrary {
             if (!seenIds.add(level.id)) problems.add("$label: duplicate id")
             if (level.name.isBlank()) problems.add("$label: name is empty")
             if (level.blurb.isBlank()) problems.add("$label: blurb is empty")
-            if (level.boardSize !in Board.MIN_SIZE..Board.MAX_SIZE) {
-                problems.add("$label: board size ${level.boardSize} is unsupported")
+            if (level.columns < 4 || level.rows < 8) {
+                problems.add("$label: a ${level.columns}×${level.rows} field is too small")
             }
             if (level.startLevel !in 1..CascadeSpeed.maxLevel) {
                 problems.add("$label: starting level ${level.startLevel} is off the curve")
@@ -280,8 +303,8 @@ object CascadeLibrary {
 
             val painted = HashMap<Pair<Int, Int>, BlockKind>()
             for (cell in level.obstacles) {
-                if (cell.x !in 0 until level.boardSize || cell.y !in 0 until level.boardSize) {
-                    problems.add("$label: pane (${cell.x},${cell.y}) is off-board")
+                if (cell.x !in 0 until level.columns || cell.y !in 0 until level.rows) {
+                    problems.add("$label: pane (${cell.x},${cell.y}) is off-field")
                 }
                 if (cell.kind != BlockKind.OBSTACLE) {
                     problems.add("$label: a pane must have ${BlockKind.OBSTACLE} kind")
@@ -294,8 +317,8 @@ object CascadeLibrary {
 
             val hole = level.blackHole
             if (hole != null) {
-                if (hole.x + hole.width > level.boardSize || hole.y + hole.height > level.boardSize) {
-                    problems.add("$label: the void runs off the board")
+                if (hole.x + hole.width > level.columns || hole.y + hole.height > level.rows) {
+                    problems.add("$label: the void runs off the field")
                 }
                 for (cell in hole.cells()) {
                     val key = cell.x to cell.y
@@ -305,14 +328,14 @@ object CascadeLibrary {
                 }
             }
 
-            val clearableRows = level.boardSize - (hole?.height ?: 0)
+            val clearableRows = level.rows - (hole?.height ?: 0)
             if (clearableRows < MIN_CLEARABLE_ROWS) {
                 problems.add("$label: only $clearableRows rows can ever clear")
             }
 
             val field = level.toConfig().field()
             for (y in 0 until SPAWN_ROWS) {
-                for (x in 0 until level.boardSize) {
+                for (x in 0 until level.columns) {
                     if (!field.isVacant(x, y)) {
                         problems.add("$label: the spawn band is blocked at ($x,$y)")
                     }
@@ -320,10 +343,10 @@ object CascadeLibrary {
             }
 
             val holeRows = hole?.rows()?.toSet() ?: emptySet()
-            for (y in 0 until level.boardSize) {
+            for (y in 0 until level.rows) {
                 if (y in holeRows) continue
                 var open = 0
-                for (x in 0 until level.boardSize) {
+                for (x in 0 until level.columns) {
                     if (field.blockAt(x, y) == BlockKind.FREE) open++
                 }
                 if (open < MIN_OPEN_CELLS_PER_ROW) {
@@ -332,12 +355,12 @@ object CascadeLibrary {
             }
 
             // Every falling shape must have somewhere to appear, or a run could end the
-            // first time that shape is dealt — with the board still half empty.
+            // first time that shape is dealt — with the field still half empty.
             for (shape in CascadeShapes.all) {
                 val form = shape.state(0)
                 var somewhere = false
                 var x = 0
-                val highest = level.boardSize - form.width
+                val highest = level.columns - form.width
                 while (x <= highest && !somewhere) {
                     somewhere = form.offsets.all { field.isVacant(x + it.dx, it.dy) }
                     x++

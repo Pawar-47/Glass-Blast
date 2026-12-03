@@ -61,3 +61,28 @@ The renderer is written to the design system's four-layer specification and the 
 draws everything through it. It has **not** been inspected on a device or emulator from here;
 visual acceptance is the one item in this project that genuinely requires eyes. See
 [TESTING.md](TESTING.md).
+
+
+## The updated design: dark-aurora canvas and liquid glass
+
+The second design export changes the canvas, not the material model. Three additions:
+
+- **The atmospheric canvas.** Every screen draws `Modifier.auroraBackground(palette)`: the
+  surface colour, then four radial pools (cyan, sapphire, amethyst, emerald) as data in
+  `GlassAurora.pools`. It is drawn behind a screen's own content rather than in the
+  application root, so each screen owns its canvas and can still be previewed alone. On the
+  light polarity the same pools are drawn at 28% strength, which keeps a translucent panel
+  refracting colour instead of sitting on flat paper.
+- **Liquid-glass panels.** Cards, modals, HUDs and buttons take `glassPanelFill` /
+  `glassPanelRim`: translucent white (11% on the dark polarity, 68% on the light one) with a
+  1dp specular rim. Compose has no backdrop blur before API 31, so the panels are translucent
+  over the aurora rather than blurred; that is the honest approximation, and it is why the
+  aurora pools are drawn slightly soft rather than as hard circles.
+- **The glossy dome.** `paintCell` now draws the design's fifth optical layer: a dome across
+  the upper 42% of every crystal block, brightest along its top edge. It sits between the
+  body gradient and the caustic sheen, which is the order the design describes, and it is the
+  layer that stops a block reading as a tinted square.
+
+The six glass families are now one set of jewel tones on both polarities, exactly as the
+design system gives them. The `dark` argument stays on `glassFamilyOf` because every caller
+already knows its polarity and a future variant needs the hook, not a new signature.

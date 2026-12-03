@@ -24,7 +24,7 @@ enum class GameMode(val displayName: String, val tagline: String) {
         tagline = "No game over. Place, clear, breathe.",
     ),
     CASCADE(
-        displayName = "Glass Cascade",
+        displayName = "Falling Blocks",
         tagline = "Blocks fall from above. Steer, rotate, drop, clear.",
     ),
     ;

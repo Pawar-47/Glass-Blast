@@ -72,6 +72,8 @@ data class UiState(
     val cascadeStars: Int = 0,
     val cascadeCleared: Boolean = false,
     val cascadeResumeAvailable: Boolean = false,
+    /** The level whose briefing is open, or null when none is. */
+    val cascadeIntroLevel: Int? = null,
 ) {
     val board get() = session?.state?.board
 
@@ -402,7 +404,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val cascadeEngine = CascadeEngine()
 
     fun openCascade() {
-        _ui.update { it.copy(screen = Screen.Cascade, cascadePaused = false) }
+        _ui.update { it.copy(screen = Screen.Cascade, cascadePaused = false, cascadeIntroLevel = null) }
+    }
+
+    /** The level briefing, which is where a level with a void or a new pane layout explains itself. */
+    fun openCascadeIntro(levelId: Int) {
+        _ui.update {
+            it.copy(
+                screen = Screen.CascadeIntro,
+                cascadeIntroLevel = levelId,
+                cascadePaused = false,
+            )
+        }
     }
 
     fun startCascadeLevel(levelId: Int) {
@@ -421,6 +434,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 cascadePaused = false,
                 cascadeStars = 0,
                 cascadeCleared = false,
+                cascadeIntroLevel = null,
                 screen = Screen.CascadeGame,
                 toast = null,
             )

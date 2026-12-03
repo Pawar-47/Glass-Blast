@@ -44,6 +44,7 @@ import com.glassblast.app.ui.glass.drawGlassCell
 import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
+import com.glassblast.app.ui.theme.auroraBackground
 import com.glassblast.app.ui.theme.glassFamilyOf
 import com.glassblast.engine.game.DailyChallenge
 import com.glassblast.engine.game.LevelLibrary
@@ -64,7 +65,7 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background)
+            .auroraBackground(palette)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = GlassSpacing.pageMargin, vertical = GlassSpacing.xl),
         verticalArrangement = Arrangement.SpaceBetween,
@@ -112,7 +113,7 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
             )
             Spacer(Modifier.height(GlassSpacing.xs))
             Text(
-                text = "Place luminous glass. Clear lines with precision.",
+                text = "Luminous crystal puzzles. Shatter lines with precision.",
                 style = GlassTheme.type.bodySmall,
                 color = palette.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -184,7 +185,7 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
                 onClick = { viewModel.startClassic() },
             )
             GlassSecondaryButton(
-                label = "Game modes",
+                label = "All Game Modes (5)",
                 onClick = { viewModel.openModes() },
             )
         }

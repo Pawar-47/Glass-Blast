@@ -21,7 +21,12 @@ import com.glassblast.engine.save.SaveFormatException
 object CascadeCodec {
 
     private const val HEADER = "GBCASC"
-    private const val VERSION = 1
+
+    /**
+     * Version 2 adds the field's height, because the falling field became taller than it is
+     * wide. A version 1 save is rejected cleanly rather than read as the wrong shape.
+     */
+    private const val VERSION = 2
     private const val SEPARATOR = '|'
     private const val LIST = ';'
     private const val NONE = "-"
@@ -59,7 +64,8 @@ object CascadeCodec {
     // --- config ------------------------------------------------------------------
 
     private fun encodeConfig(config: CascadeConfig): String = listOf(
-        config.boardSize.toString(),
+        config.columns.toString(),
+        config.rows.toString(),
         config.seed.toString(),
         config.startLevel.toString(),
         config.linesPerLevel.toString(),
@@ -77,18 +83,20 @@ object CascadeCodec {
 
     private fun decodeConfig(line: String): CascadeConfig {
         val parts = line.split(SEPARATOR)
-        if (parts.size < 10) throw SaveFormatException("Cascade config is incomplete")
+        if (parts.size < 11) throw SaveFormatException("Cascade config is incomplete")
 
-        val boardSize = parts[0].toIntOrNull()
-            ?: throw SaveFormatException("Board size is not a number")
-        val seed = parts[1].toLongOrNull()
+        val columns = parts[0].toIntOrNull()
+            ?: throw SaveFormatException("Field width is not a number")
+        val rows = parts[1].toIntOrNull()
+            ?: throw SaveFormatException("Field height is not a number")
+        val seed = parts[2].toLongOrNull()
             ?: throw SaveFormatException("Seed is not a number")
-        val startLevel = parts[2].toIntOrNull()
+        val startLevel = parts[3].toIntOrNull()
             ?: throw SaveFormatException("Starting level is not a number")
-        val linesPerLevel = parts[3].toIntOrNull()
+        val linesPerLevel = parts[4].toIntOrNull()
             ?: throw SaveFormatException("Lines per level is not a number")
 
-        val objective = parts[4].ifEmpty { null }?.let { raw ->
+        val objective = parts[5].ifEmpty { null }?.let { raw ->
             val bits = raw.split(':')
             if (bits.size != 3) throw SaveFormatException("Objective is malformed")
             Objective(
@@ -100,10 +108,10 @@ object CascadeCodec {
             )
         }
 
-        val obstacles = if (parts[8].isEmpty()) {
+        val obstacles = if (parts[9].isEmpty()) {
             emptyList()
         } else {
-            parts[8].split(LIST).mapNotNull { entry ->
+            parts[9].split(LIST).mapNotNull { entry ->
                 val bits = entry.split(':')
                 if (bits.size != 3) return@mapNotNull null
                 BlockCell(
@@ -114,7 +122,7 @@ object CascadeCodec {
             }
         }
 
-        val blackHole = parts[9].takeIf { it != NONE && it.isNotEmpty() }?.let { raw ->
+        val blackHole = parts[10].takeIf { it != NONE && it.isNotEmpty() }?.let { raw ->
             val bits = raw.split(':')
             if (bits.size != 4) throw SaveFormatException("Black hole is malformed")
             BlackHole(
@@ -125,19 +133,20 @@ object CascadeCodec {
             )
         }
 
-        val levelId = parts[5].toIntOrNull() ?: -1
+        val levelId = parts[6].toIntOrNull() ?: -1
         return GameConfigGuard.safe {
             CascadeConfig(
                 seed = seed,
-                boardSize = boardSize,
+                columns = columns,
+                rows = rows,
                 startLevel = startLevel,
                 linesPerLevel = linesPerLevel,
                 objective = objective,
                 obstacles = obstacles,
                 blackHole = blackHole,
                 levelId = if (levelId >= 0) levelId else null,
-                title = parts[6],
-                subtitle = parts[7],
+                title = parts[7],
+                subtitle = parts[8],
             )
         }
     }
@@ -167,15 +176,15 @@ object CascadeCodec {
         val parts = line.split(SEPARATOR)
         if (parts.size < 16) throw SaveFormatException("Cascade state is incomplete")
 
-        val size = config.boardSize
-        val glass = decodeIntArray(parts[13], size * size)
-        val blocks = decodeIntArray(parts[14], size * size)
-        val field = FallField.of(size, size, glass, blocks)
+        val size = config.columns * config.rows
+        val glass = decodeIntArray(parts[13], size)
+        val blocks = decodeIntArray(parts[14], size)
+        val field = FallField.of(config.columns, config.rows, glass, blocks)
 
         // A field whose glass sits on a pane or in the void is not a position this game can
         // reach; it can only be a corrupt save, and it is rejected rather than drawn.
-        for (y in 0 until size) {
-            for (x in 0 until size) {
+        for (y in 0 until config.rows) {
+            for (x in 0 until config.columns) {
                 if (field.blockAt(x, y) != BlockKind.FREE && field.glassAt(x, y).isOccupied) {
                     throw SaveFormatException("Glass is sealed inside a blocked cell at ($x,$y)")
                 }

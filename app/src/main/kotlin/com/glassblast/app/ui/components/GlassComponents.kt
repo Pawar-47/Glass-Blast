@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -44,6 +45,8 @@ import com.glassblast.app.ui.theme.GlassMotion
 import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
+import com.glassblast.app.ui.theme.glassPanelFill
+import com.glassblast.app.ui.theme.glassPanelRim
 
 /**
  * The shared component inventory from the engineering handoff.
@@ -73,13 +76,19 @@ fun GlassPrimaryButton(
         modifier = modifier
             .fillMaxWidth()
             .scale(scale)
+            // The design's liquid-cta: a coloured glow under the primary action.
+            .shadow(
+                elevation = if (enabled) 14.dp else 0.dp,
+                shape = CircleShape,
+                ambientColor = palette.primary,
+                spotColor = palette.primary,
+            )
             .semantics {
                 role = Role.Button
                 contentDescription = label
             },
         shape = CircleShape,
         color = if (enabled) palette.primary else palette.surfaceHighest,
-        shadowElevation = if (enabled) 3.dp else 0.dp,
     ) {
         Row(
             modifier = Modifier
@@ -140,8 +149,8 @@ fun GlassSecondaryButton(
                 contentDescription = label
             },
         shape = CircleShape,
-        color = if (enabled) palette.secondaryContainer else palette.surfaceLow,
-        border = BorderStroke(1.dp, palette.outlineVariant),
+        color = if (enabled) glassPanelFill(palette) else palette.surfaceLow,
+        border = BorderStroke(1.dp, glassPanelRim(palette)),
     ) {
         Row(
             modifier = Modifier
@@ -162,7 +171,7 @@ fun GlassSecondaryButton(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = palette.onSecondaryContainer,
+                    tint = palette.primary,
                     modifier = Modifier.size(20.dp),
                 )
                 Spacer(Modifier.width(GlassSpacing.sm))
@@ -170,7 +179,7 @@ fun GlassSecondaryButton(
             Text(
                 text = label,
                 style = GlassTheme.type.label,
-                color = if (enabled) palette.onSecondaryContainer else palette.onSurfaceVariant,
+                color = if (enabled) palette.onSurface else palette.onSurfaceVariant,
             )
         }
     }
@@ -206,10 +215,10 @@ fun GlassIconButton(
                 role = Role.Button
                 this.contentDescription = label
             },
-        shape = RoundedCornerShape(GlassRadii.md),
-        color = if (active) palette.primaryContainer else palette.surfaceLowest,
-        border = BorderStroke(1.dp, palette.outlineVariant),
-        shadowElevation = 1.dp,
+        shape = CircleShape,
+        color = if (active) palette.primaryContainer else glassPanelFill(palette),
+        border = BorderStroke(1.dp, if (active) palette.primary else glassPanelRim(palette)),
+        shadowElevation = 4.dp,
     ) {
         Box(
             modifier = Modifier
@@ -255,9 +264,9 @@ fun GlassCard(
                 },
             ),
         shape = RoundedCornerShape(GlassRadii.lg),
-        color = palette.surfaceLowest,
-        border = BorderStroke(1.dp, palette.outlineVariant),
-        shadowElevation = 2.dp,
+        color = glassPanelFill(palette),
+        border = BorderStroke(1.dp, glassPanelRim(palette)),
+        shadowElevation = 10.dp,
     ) {
         Column(modifier = Modifier.padding(GlassSpacing.lg)) {
             content()
@@ -396,9 +405,9 @@ fun GlassModal(
         Box(modifier = modifier.padding(GlassSpacing.xl)) {
             Surface(
                 shape = RoundedCornerShape(GlassRadii.xl),
-                color = palette.surfaceLowest,
-                border = BorderStroke(1.dp, palette.outlineVariant),
-                shadowElevation = 12.dp,
+                color = glassPanelFill(palette),
+                border = BorderStroke(1.dp, glassPanelRim(palette)),
+                shadowElevation = 24.dp,
             ) {
                 Column(modifier = Modifier.padding(GlassSpacing.xl)) {
                     content()

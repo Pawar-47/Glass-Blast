@@ -50,7 +50,8 @@ class CascadeEngineTest {
         objective: Objective? = null,
     ): CascadeConfig = CascadeConfig(
         seed = seed,
-        boardSize = 8,
+        columns = 8,
+        rows = 8,
         startLevel = startLevel,
         linesPerLevel = linesPerLevel,
         objective = objective,

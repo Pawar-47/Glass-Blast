@@ -63,13 +63,13 @@ Everything else — placement, clearing, chains, scoring, the dock, the generato
 which is why a rule fixed once is fixed in all four modes.
 
 
-## Glass Cascade
+## Falling Blocks
 
-The fifth mode is the falling one: pieces enter from the top and the player steers, turns and
-drops them. It is a separate engine (`com.glassblast.engine.fall`) and a separate screen pair,
-not a flag on the placement game, so that nothing in Classic Blast had to change to make room
-for it. Levels, gravity, obstacles, the black hole and the save format are documented in
-[CASCADE.md](CASCADE.md).
+The fifth mode is the falling one: pieces enter from the top of an 8×12 field and the player
+steers, turns and drops them. It is a separate engine (`com.glassblast.engine.fall`), a
+separate map, a level briefing and a separate playfield, not a flag on the placement game, so
+that nothing in Classic Blast had to change to make room for it. Levels, gravity, obstacles,
+the black hole and the save format are documented in [CASCADE.md](CASCADE.md).
 
 The other four modes are unchanged: the same board rules, the same generator, the same
 specials, the same saves.

@@ -28,6 +28,7 @@ import com.glassblast.app.ui.components.GlassSecondaryButton
 import com.glassblast.app.ui.components.SectionLabel
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
+import com.glassblast.app.ui.theme.auroraBackground
 import com.glassblast.engine.game.GameConfig
 import com.glassblast.engine.game.GameMode
 import com.glassblast.engine.game.LevelLibrary
@@ -49,7 +50,7 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background)
+            .auroraBackground(palette)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = GlassSpacing.pageMargin, vertical = GlassSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(GlassSpacing.lg),

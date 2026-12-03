@@ -28,8 +28,8 @@ data class StoredState(
     val reducedMotion: Boolean = false,
     val facetSymbols: Boolean = true,
     val leftHanded: Boolean = false,
-    /** -1 follows the system, 0 is light, 1 is dark. */
-    val themeChoice: Int = -1,
+    /** -1 follows the system, 0 is light, 1 is dark. The design's canvas is dark by default. */
+    val themeChoice: Int = 1,
     val savedSession: String? = null,
     /** The falling mode's own progress, kept apart from the placement records. */
     val cascadeBest: Int = 0,
@@ -73,7 +73,7 @@ class GameRepository(private val context: Context) {
             reducedMotion = prefs[KEY_REDUCED_MOTION] ?: false,
             facetSymbols = prefs[KEY_FACETS] ?: true,
             leftHanded = prefs[KEY_LEFT_HANDED] ?: false,
-            themeChoice = prefs[KEY_THEME] ?: -1,
+            themeChoice = prefs[KEY_THEME] ?: 1,
             savedSession = prefs[KEY_SESSION],
             cascadeBest = prefs[KEY_CASCADE_BEST] ?: 0,
             cascadeHighestLevel = prefs[KEY_CASCADE_HIGHEST] ?: 0,
