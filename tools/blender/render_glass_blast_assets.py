@@ -49,20 +49,23 @@ def glass_material(name, color):
     material.use_nodes = True
     shader = material.node_tree.nodes.get("Principled BSDF")
     set_socket(shader, ("Base Color",), (*color, 1.0))
-    set_socket(shader, ("Metallic",), 0.02)
-    set_socket(shader, ("Roughness",), 0.035)
+    set_socket(shader, ("Metallic",), 0.08)
+    set_socket(shader, ("Roughness",), 0.085)
     set_socket(shader, ("IOR",), 1.48)
-    set_socket(shader, ("Transmission Weight", "Transmission"), 0.68)
-    set_socket(shader, ("Coat Weight", "Clearcoat"), 0.92)
-    set_socket(shader, ("Coat Roughness", "Clearcoat Roughness"), 0.035)
+    # Eevee's transparent film does not reproduce full path-traced refraction reliably.
+    # Keep a restrained transmission component and let the polished, saturated facets
+    # carry the readable optical-glass appearance at mobile icon scale.
+    set_socket(shader, ("Transmission Weight", "Transmission"), 0.12)
+    set_socket(shader, ("Coat Weight", "Clearcoat"), 0.88)
+    set_socket(shader, ("Coat Roughness", "Clearcoat Roughness"), 0.045)
     return material
 
 
 def facet_materials(name, color):
     """Subtle face-to-face colour shifts make each cut facet catch light independently."""
     variants = []
-    for index, factor in enumerate((0.62, 0.82, 1.0, 1.12, 0.76)):
-        tint = tuple(min(1.0, channel * factor + (0.045 if index == 0 else 0.0)) for channel in color)
+    for index, factor in enumerate((0.52, 0.72, 1.0, 1.10, 0.82)):
+        tint = tuple(min(1.0, channel * factor + (0.025 if index == 0 else 0.0)) for channel in color)
         variants.append(glass_material(f"{name} facet {index + 1}", tint))
     return variants
 
@@ -83,12 +86,12 @@ def faceted_gem(name, location, scale, material):
     # A proper brilliant-cut silhouette: broad table, crown, narrow girdle and a deep pavilion.
     sides = 12
     rings = (
-        (0.30, 0.38),   # table
-        (0.48, 0.23),   # crown upper edge
-        (0.58, 0.04),   # girdle
-        (0.42, -0.12),  # upper pavilion
-        (0.24, -0.31),  # lower pavilion
-        (0.035, -0.48), # culet
+        (0.20, 0.46),   # small table
+        (0.42, 0.26),   # crown upper edge
+        (0.58, 0.02),   # broad girdle
+        (0.39, -0.18),  # upper pavilion
+        (0.20, -0.39),  # lower pavilion
+        (0.025, -0.56), # culet
     )
     vertices = []
     for ring_index, (radius, z) in enumerate(rings):
@@ -200,7 +203,7 @@ def setup_camera(target=(0, 0, 0), distance=8.0, height=1.3, ortho=4.0):
 def setup_render(path, resolution):
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT"
-    scene.eevee.taa_render_samples = 128
+    scene.eevee.taa_render_samples = 96
     scene.render.resolution_x = resolution
     scene.render.resolution_y = resolution
     scene.render.resolution_percentage = 100
@@ -223,10 +226,10 @@ def render_cluster(output, resolution):
     # Small cut-glass accents create a more deliberate jewel cluster silhouette.
     faceted_gem("Floating rose quartz", (-0.56, 0.10, 0.86), (0.27, 0.28, 0.27), (0.95, 0.24, 0.62))
     faceted_gem("Floating ice crystal", (0.58, 0.12, 0.78), (0.22, 0.25, 0.22), (0.30, 0.78, 1.0))
-    area_light("Large lavender softbox", (-3.5, -4.0, 4.8), 1250, (0.72, 0.58, 1.0), 3.0)
-    area_light("Cool cyan rim strip", (3.0, 1.8, 2.8), 1500, (0.34, 0.78, 1.0), 2.0)
-    area_light("Warm top strip", (0.2, -1.0, 5.0), 950, (1.0, 0.72, 0.42), 1.6)
-    area_light("Front white card", (0.0, -4.5, 0.4), 500, (1.0, 0.94, 1.0), 2.5)
+    area_light("Large lavender softbox", (-3.5, -4.0, 4.8), 520, (0.72, 0.58, 1.0), 3.0)
+    area_light("Cool cyan rim strip", (3.0, 1.8, 2.8), 680, (0.34, 0.78, 1.0), 2.0)
+    area_light("Warm top strip", (0.2, -1.0, 5.0), 430, (1.0, 0.72, 0.42), 1.6)
+    area_light("Front softbox", (0.0, -4.5, 0.4), 180, (1.0, 0.94, 1.0), 2.5)
     setup_camera(target=(0, 0, 0.08), distance=7.8, height=1.25, ortho=3.75)
     setup_render(output, resolution)
     bpy.ops.render.render(write_still=True)
@@ -236,7 +239,7 @@ def render_trophy(output, resolution):
     clear_scene()
     gold = metal_material("Champagne gold", (0.95, 0.58, 0.12))
     gold_light = metal_material("Pale polished gold", (1.0, 0.78, 0.34), 0.9, 0.14)
-    amethyst = glass_material("Trophy amethyst", (0.32, 0.06, 0.88))
+    amethyst = (0.32, 0.06, 0.88)
     lathe("Sculpted trophy bowl", ((0.30, 0.36), (0.43, 0.43), (0.58, 0.82), (0.64, 1.16), (0.56, 1.22), (0.48, 0.82), (0.30, 0.55)), gold_light)
     for x in (-0.58, 0.58):
         bpy.ops.mesh.primitive_torus_add(major_radius=0.28, minor_radius=0.065, major_segments=64, minor_segments=16, location=(x, 0, 0.98), rotation=(math.pi / 2, 0, 0))
@@ -259,8 +262,8 @@ def render_trophy(output, resolution):
 def render_medallion(output, resolution):
     clear_scene()
     gold = metal_material("Medal warm gold", (0.98, 0.64, 0.16))
-    purple = glass_material("Medal violet crystal", (0.38, 0.08, 0.94))
-    blue = glass_material("Medal sapphire crystal", (0.04, 0.32, 0.98))
+    purple = (0.38, 0.08, 0.94)
+    blue = (0.04, 0.32, 0.98)
     outer = cylinder("Medal outer rim", 1.0, 0.20, (0, 0, 0), gold, 0.06)
     outer.rotation_euler[0] = math.pi / 2.0
     inner = cylinder("Medal inner face", 0.84, 0.22, (0, -0.12, 0), metal_material("Medal inset", (0.36, 0.14, 0.66), 0.72, 0.24), 0.035)
