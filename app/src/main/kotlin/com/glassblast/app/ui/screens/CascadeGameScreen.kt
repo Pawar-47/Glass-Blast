@@ -70,6 +70,7 @@ import com.glassblast.app.ui.components.GlassModal
 import com.glassblast.app.ui.components.GlassPrimaryButton
 import com.glassblast.app.ui.components.GlassSecondaryButton
 import com.glassblast.app.ui.game.DockSizing
+import com.glassblast.app.ui.game.ScoreHud
 import com.glassblast.app.ui.glass.CelebrationOverlay
 import com.glassblast.app.ui.glass.GlassSurface
 import com.glassblast.app.ui.glass.ShatterQuality
