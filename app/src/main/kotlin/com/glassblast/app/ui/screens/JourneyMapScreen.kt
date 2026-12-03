@@ -331,7 +331,10 @@ private fun MapLevelNode(
                 },
             ),
             shadowElevation = if (active) 12.dp else 3.dp,
-            onClick = if (unlocked) onPlay else null,
+            // A locked node stays a real, announced control: it is the clickable Surface
+            // that carries the enabled state, rather than the callback being nullable.
+            onClick = onPlay,
+            enabled = unlocked,
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
