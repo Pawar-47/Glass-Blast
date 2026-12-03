@@ -3,6 +3,7 @@ package com.glassblast.app.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -34,7 +35,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -48,6 +54,8 @@ import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
 import com.glassblast.app.ui.theme.glassPanelFill
 import com.glassblast.app.ui.theme.glassPanelRim
+import com.glassblast.app.ui.theme.glassCtaBrush
+import com.glassblast.app.ui.theme.glassPillBrush
 
 /**
  * The shared component inventory from the engineering handoff.
@@ -79,11 +87,11 @@ fun GlassPrimaryButton(
         modifier = modifier
             .fillMaxWidth()
             .scale(scale)
-            // The design's liquid-cta: a coloured glow under the primary action.
+            // The export's purple-cta: a lilac glow under the primary action.
             .shadow(
-                elevation = if (enabled) 14.dp else 0.dp,
+                elevation = if (enabled) 16.dp else 0.dp,
                 shape = CircleShape,
-                ambientColor = palette.primary,
+                ambientColor = palette.secondary,
                 spotColor = palette.primary,
             )
             .semantics {
@@ -91,42 +99,74 @@ fun GlassPrimaryButton(
                 contentDescription = label
             },
         shape = CircleShape,
-        color = if (enabled) palette.primary else palette.surfaceHighest,
+        color = Color.Transparent,
+        border = BorderStroke(
+            if (enabled) 2.dp else 1.dp,
+            if (enabled) Color.White.copy(alpha = 0.94f) else glassPanelRim(palette),
+        ),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .clickable(
-                    interactionSource = interaction,
-                    indication = null,
-                    enabled = enabled,
-                    role = Role.Button,
-                    onClick = onClick,
-                )
-                .padding(horizontal = GlassSpacing.xl, vertical = GlassSpacing.md),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            modifier = Modifier.background(
+                brush = if (enabled) glassCtaBrush(palette) else SolidColor(palette.surfaceHighest),
+                shape = CircleShape,
+            ),
         ) {
-            if (leading != null) {
-                leading()
-                Spacer(Modifier.width(GlassSpacing.sm))
-            }
-            if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = if (enabled) palette.onPrimary else palette.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
+            // The export's top gloss: the upper 44% of the capsule catching the light.
+            Canvas(modifier = Modifier.matchParentSize()) {
+                val inset = 10.dp.toPx()
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.68f),
+                            Color.White.copy(alpha = 0.14f),
+                            Color.Transparent,
+                        ),
+                        startY = 2.dp.toPx(),
+                        endY = size.height * 0.44f,
+                    ),
+                    topLeft = Offset(inset, 2.dp.toPx()),
+                    size = Size(
+                        (size.width - inset * 2f).coerceAtLeast(1f),
+                        size.height * 0.44f,
+                    ),
+                    cornerRadius = CornerRadius(size.height * 0.22f, size.height * 0.22f),
                 )
-                Spacer(Modifier.width(GlassSpacing.sm))
             }
-            Text(
-                text = label,
-                style = GlassTheme.type.titleSmall,
-                color = if (enabled) palette.onPrimary else palette.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        enabled = enabled,
+                        role = Role.Button,
+                        onClick = onClick,
+                    )
+                    .padding(horizontal = GlassSpacing.xl, vertical = GlassSpacing.md),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (leading != null) {
+                    leading()
+                    Spacer(Modifier.width(GlassSpacing.sm))
+                }
+                if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (enabled) palette.onPrimary else palette.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Spacer(Modifier.width(GlassSpacing.sm))
+                }
+                Text(
+                    text = label,
+                    style = GlassTheme.type.titleSmall,
+                    color = if (enabled) Color.White else palette.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
@@ -156,38 +196,65 @@ fun GlassSecondaryButton(
                 contentDescription = label
             },
         shape = CircleShape,
-        color = if (enabled) glassPanelFill(palette) else palette.surfaceLow,
-        border = BorderStroke(1.dp, glassPanelRim(palette)),
+        color = Color.Transparent,
+        border = BorderStroke(
+            1.5.dp,
+            if (palette.isLight) palette.outlineVariant else Color.White.copy(alpha = 0.86f),
+        ),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clickable(
-                    interactionSource = interaction,
-                    indication = null,
-                    enabled = enabled,
-                    role = Role.Button,
-                    onClick = onClick,
-                )
-                .padding(horizontal = GlassSpacing.xl, vertical = GlassSpacing.sm),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            modifier = Modifier.background(brush = glassPillBrush(palette), shape = CircleShape),
         ) {
-            if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = palette.primary,
-                    modifier = Modifier.size(20.dp),
+            // The export's pill gloss: the upper 38% catching the light.
+            Canvas(modifier = Modifier.matchParentSize()) {
+                val inset = 10.dp.toPx()
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.45f),
+                            Color.White.copy(alpha = 0.04f),
+                        ),
+                        startY = 2.dp.toPx(),
+                        endY = size.height * 0.38f,
+                    ),
+                    topLeft = Offset(inset, 2.dp.toPx()),
+                    size = Size(
+                        (size.width - inset * 2f).coerceAtLeast(1f),
+                        size.height * 0.38f,
+                    ),
+                    cornerRadius = CornerRadius(size.height * 0.2f, size.height * 0.2f),
                 )
-                Spacer(Modifier.width(GlassSpacing.sm))
             }
-            Text(
-                text = label,
-                style = GlassTheme.type.label,
-                color = if (enabled) palette.onSurface else palette.onSurfaceVariant,
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        enabled = enabled,
+                        role = Role.Button,
+                        onClick = onClick,
+                    )
+                    .padding(horizontal = GlassSpacing.xl, vertical = GlassSpacing.sm),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = palette.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(GlassSpacing.sm))
+                }
+                Text(
+                    text = label,
+                    style = GlassTheme.type.label,
+                    color = if (enabled) palette.onSurface else palette.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -272,11 +339,29 @@ fun GlassCard(
             ),
         shape = RoundedCornerShape(GlassRadii.lg),
         color = glassPanelFill(palette),
-        border = BorderStroke(1.dp, glassPanelRim(palette)),
+        border = BorderStroke(1.5.dp, glassPanelRim(palette)),
         shadowElevation = 10.dp,
     ) {
-        Column(modifier = Modifier.padding(GlassSpacing.lg)) {
-            content()
+        Box {
+            // The export's panel gloss: a soft sheen across the upper 45% of the card.
+            Canvas(modifier = Modifier.matchParentSize()) {
+                val corner = GlassRadii.lg.toPx()
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.22f),
+                            Color.White.copy(alpha = 0.04f),
+                            Color.Transparent,
+                        ),
+                        startY = 0f,
+                        endY = size.height * 0.45f,
+                    ),
+                    cornerRadius = CornerRadius(corner, corner),
+                )
+            }
+            Column(modifier = Modifier.padding(GlassSpacing.lg)) {
+                content()
+            }
         }
     }
 }
@@ -419,7 +504,7 @@ fun GlassModal(
             Surface(
                 shape = RoundedCornerShape(GlassRadii.xl),
                 color = glassPanelFill(palette),
-                border = BorderStroke(1.dp, glassPanelRim(palette)),
+                border = BorderStroke(2.dp, glassPanelRim(palette)),
                 shadowElevation = 24.dp,
             ) {
                 Column(modifier = Modifier.padding(GlassSpacing.xl)) {

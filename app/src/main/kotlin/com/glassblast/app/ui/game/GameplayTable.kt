@@ -28,7 +28,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -48,8 +50,10 @@ import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
 import com.glassblast.app.ui.theme.glassFamilyOf
+import com.glassblast.app.ui.theme.glassPanelBrush
 import com.glassblast.app.ui.theme.glassPanelFill
 import com.glassblast.app.ui.theme.glassPanelRim
+import com.glassblast.app.ui.theme.glassTrayRim
 import com.glassblast.app.ui.theme.glassWellFill
 import com.glassblast.app.ui.theme.glassWellRim
 import com.glassblast.engine.core.Coord
@@ -143,8 +147,8 @@ fun GameplayTable(
                     boardCoords = coordinates
                     boardWidthPx = coordinates.size.width.toFloat()
                 }
-                .background(glassPanelFill(palette), RoundedCornerShape(GlassRadii.lg))
-                .border(1.dp, glassPanelRim(palette), RoundedCornerShape(GlassRadii.lg))
+                .background(brush = glassPanelBrush(palette), shape = RoundedCornerShape(GlassRadii.lg))
+                .border(2.dp, glassTrayRim(palette), RoundedCornerShape(GlassRadii.lg))
                 .semantics {
                     contentDescription =
                         "Glass board, ${state.board.occupiedCount()} of " +
@@ -196,18 +200,56 @@ fun GameplayTable(
                             facet = GlassSurface.facetFor(active.color),
                             showFacet = showFacets,
                         )
+                        // The export's placement cue: a radial wash and a dashed rim in
+                        // success green, or in the error red when the drop would be illegal.
+                        val tint = if (active.isValid) palette.success else palette.error
+                        val deep = if (active.isValid) Color(0xFF064E3B) else Color(0xFF4C0519)
                         drawRoundRect(
-                            color = tint.copy(alpha = if (active.isValid) 0.95f else 0.8f),
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    tint.copy(alpha = if (active.isValid) 0.38f else 0.34f),
+                                    deep.copy(alpha = 0.48f),
+                                ),
+                                center = Offset(
+                                    topLeft.x + geo.cellPx / 2f,
+                                    topLeft.y + geo.cellPx / 2f,
+                                ),
+                                radius = geo.cellPx * 0.58f,
+                            ),
                             topLeft = topLeft,
                             size = geo.sizePx(),
                             cornerRadius = CornerRadius(geo.cellPx * 0.16f, geo.cellPx * 0.16f),
-                            style = Stroke(width = geo.cellPx * 0.06f),
+                        )
+                        drawRoundRect(
+                            color = tint.copy(alpha = if (active.isValid) 0.98f else 0.90f),
+                            topLeft = topLeft,
+                            size = geo.sizePx(),
+                            cornerRadius = CornerRadius(geo.cellPx * 0.16f, geo.cellPx * 0.16f),
+                            style = Stroke(
+                                width = geo.cellPx * 0.10f,
+                                pathEffect = PathEffect.dashPathEffect(
+                                    floatArrayOf(
+                                        geo.cellPx * 0.22f,
+                                        geo.cellPx * 0.16f,
+                                    ),
+                                ),
+                            ),
                         )
                     }
                     // Lines that would clear: the design's cyan "line ready" ring.
                     if (active.isValid) {
                         for (coord in active.lineCells) {
                             val topLeft = cellTopLeft(geo, coord.x, coord.y, boardWidthPx * 0.02f)
+                            // The export's line-ready cue: a wide lavender-white halo
+                            // outside the cell, then the violet ring itself.
+                            drawRoundRect(
+                                color = Color.White.copy(alpha = 0.35f),
+                                topLeft = topLeft -
+                                    Offset(geo.cellPx * 0.06f, geo.cellPx * 0.06f),
+                                size = Size(geo.cellPx * 1.12f, geo.cellPx * 1.12f),
+                                cornerRadius = CornerRadius(geo.cellPx * 0.2f, geo.cellPx * 0.2f),
+                                style = Stroke(width = geo.cellPx * 0.14f),
+                            )
                             drawRoundRect(
                                 color = palette.accent.copy(alpha = 0.9f),
                                 topLeft = topLeft,

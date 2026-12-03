@@ -86,84 +86,119 @@ object GlassSurface {
             cornerRadius = corner,
         )
 
-        // 2. Translucent tinted body with internal grading.
+        // 2. The jewel's own glow, so the pane sits in its colour rather than on it.
+        drawRoundRect(
+            color = family.edge.copy(alpha = 0.26f * alpha),
+            topLeft = topLeft - Offset(inset * 2f, inset * 2f),
+            size = Size(size.width + inset * 4f, size.height + inset * 4f),
+            cornerRadius = CornerRadius(radius + inset, radius + inset),
+        )
+
+        // 3. The translucent body: the export's 155° gradient from the family's lit top,
+        // through its saturated middle, to its deep refracted tone.
         drawRoundRect(
             brush = Brush.linearGradient(
                 colors = listOf(
                     family.base.copy(alpha = BodyAlpha * alpha),
-                    family.base.copy(alpha = BodyAlpha * 0.72f * alpha),
-                    family.deep.copy(alpha = BodyAlpha * 0.92f * alpha),
+                    family.edge.copy(alpha = BodyAlpha * 0.92f * alpha),
+                    family.deep.copy(alpha = BodyAlpha * alpha),
                 ),
                 start = topLeft,
-                end = Offset(topLeft.x + size.width, topLeft.y + size.height),
+                end = Offset(topLeft.x + size.width * 0.42f, topLeft.y + size.height),
             ),
             topLeft = topLeft,
             size = size,
             cornerRadius = corner,
         )
 
-        // 3. The design's glossy dome: the upper 42% of the pane, brightest along its top
-        // edge, which is what makes a crystal block read as a solid piece of glass rather
-        // than a tinted square.
-        val domeHeight = size.height * 0.42f
+        // 4. The 4-quadrant pyramid bevel: a lit top-left face, a shadowed bottom-right,
+        // which is the cue that reads as a cut stone rather than a painted tile.
         drawRoundRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.78f * alpha),
-                    Color.White.copy(alpha = 0.12f * alpha),
-                ),
-                startY = topLeft.y,
-                endY = topLeft.y + domeHeight,
-            ),
-            topLeft = Offset(topLeft.x + size.width * 0.04f, topLeft.y + size.height * 0.03f),
-            size = Size(size.width * 0.92f, domeHeight),
-            cornerRadius = CornerRadius(radius * 0.5f, radius * 0.5f),
-        )
-
-        // 4. Internal caustic sheen — the diagonal light seen inside real glass.
-        drawRoundRect(
-            brush = Brush.linearGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = SheenAlpha * alpha),
-                    Color.White.copy(alpha = 0.08f * alpha),
-                    Color.Transparent,
-                    Color.White.copy(alpha = 0.16f * alpha),
-                ),
-                start = topLeft,
-                end = Offset(topLeft.x + size.width, topLeft.y + size.height),
+            brush = Brush.sweepGradient(
+                0.00f to Color.White.copy(alpha = 0.58f * alpha),
+                0.24f to Color.White.copy(alpha = 0.58f * alpha),
+                0.25f to Color.Black.copy(alpha = 0.22f * alpha),
+                0.49f to Color.Black.copy(alpha = 0.22f * alpha),
+                0.50f to Color.Black.copy(alpha = 0.44f * alpha),
+                0.74f to Color.Black.copy(alpha = 0.44f * alpha),
+                0.75f to Color.White.copy(alpha = 0.26f * alpha),
+                0.99f to Color.White.copy(alpha = 0.26f * alpha),
+                center = Offset(topLeft.x + size.width / 2f, topLeft.y + size.height / 2f),
             ),
             topLeft = topLeft,
             size = size,
             cornerRadius = corner,
         )
 
-        // 5. Specular rim: a 2dp white catchlight on the top and left, a 3dp dark bevel
-        // along the bottom, which is what makes a block read as a bevelled jewel.
-        val rim = (size.minDimension * 0.055f).coerceIn(1.5f, 4.5f)
+        // 5. The raised inner gem table: inset 19%, its own hairline, and the specular
+        // gleam at its top-left corner.
+        val innerInset = size.width * 0.19f
+        val innerSize = Size(size.width - innerInset * 2f, size.height - innerInset * 2f)
+        if (innerSize.width > 1f && innerSize.height > 1f) {
+            val innerTopLeft = Offset(topLeft.x + innerInset, topLeft.y + innerInset)
+            val innerRadius = CornerRadius(radius * 0.5f, radius * 0.5f)
+            drawRoundRect(
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.34f * alpha),
+                        Color.White.copy(alpha = 0.05f * alpha),
+                        Color.Black.copy(alpha = 0.16f * alpha),
+                    ),
+                    start = innerTopLeft,
+                    end = Offset(
+                        innerTopLeft.x + innerSize.width,
+                        innerTopLeft.y + innerSize.height,
+                    ),
+                ),
+                topLeft = innerTopLeft,
+                size = innerSize,
+                cornerRadius = innerRadius,
+            )
+            val gleam = Offset(
+                innerTopLeft.x + innerSize.width * 0.18f,
+                innerTopLeft.y + innerSize.height * 0.18f,
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.78f * alpha),
+                        Color.White.copy(alpha = 0f),
+                    ),
+                    center = gleam,
+                    radius = innerSize.minDimension * 0.44f,
+                ),
+                radius = innerSize.minDimension * 0.44f,
+                center = gleam,
+            )
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.72f * alpha),
+                topLeft = innerTopLeft,
+                size = innerSize,
+                cornerRadius = innerRadius,
+                style = Stroke(width = 1f),
+            )
+        }
+
+        // 6. The specular rim: near-white on the top and left, dimmer below and to the
+        // right, which is what makes the pane read as a bevelled gem.
+        val rim = (size.minDimension * 0.05f).coerceIn(1.5f, 4f)
         drawRoundRect(
             brush = Brush.linearGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = 0.92f * RimLight * alpha),
-                    Color.White.copy(alpha = 0.35f * alpha),
-                    Color.Transparent,
+                    Color.White.copy(alpha = 0.88f * RimLight * alpha),
+                    Color.White.copy(alpha = 0.55f * alpha),
+                    Color.White.copy(alpha = 0.30f * alpha),
                 ),
                 start = topLeft,
-                end = Offset(topLeft.x + size.width * 0.9f, topLeft.y + size.height * 0.9f),
+                end = Offset(topLeft.x + size.width, topLeft.y + size.height),
             ),
             topLeft = topLeft + Offset(rim / 2f, rim / 2f),
             size = Size(size.width - rim, size.height - rim),
             cornerRadius = corner,
             style = Stroke(width = rim),
         )
-        drawLine(
-            color = Color.Black.copy(alpha = 0.18f * alpha),
-            start = Offset(topLeft.x + radius * 0.8f, topLeft.y + size.height - rim),
-            end = Offset(topLeft.x + size.width - radius * 0.8f, topLeft.y + size.height - rim),
-            strokeWidth = rim * 1.6f,
-            cap = StrokeCap.Round,
-        )
 
-        // 5b. Thickness: an inner shadow along the bottom and right edges, so the pane reads
+        // 7. Thickness: an inner shadow along the bottom and right edges, so the pane reads
         // as a solid slab of glass rather than a film of colour stretched over a cell.
         drawRoundRect(
             brush = Brush.linearGradient(

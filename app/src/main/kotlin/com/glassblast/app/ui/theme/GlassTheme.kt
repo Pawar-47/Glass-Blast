@@ -16,10 +16,15 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.glassblast.app.R
@@ -167,12 +172,12 @@ data class GlassFamily(
  * already knows its polarity and a future variant needs the hook, not a new signature.
  */
 fun glassFamilyOf(color: GlassColor, dark: Boolean): GlassFamily = when (color) {
-    GlassColor.RUBY -> GlassFamily(Color(0xFFF43F5E), Color(0xFFFDA4AF), Color(0xFF9F1239))
-    GlassColor.SAPPHIRE -> GlassFamily(Color(0xFF3B82F6), Color(0xFF93C5FD), Color(0xFF1D4ED8))
-    GlassColor.EMERALD -> GlassFamily(Color(0xFF10B981), Color(0xFF6EE7B7), Color(0xFF047857))
-    GlassColor.AMBER -> GlassFamily(Color(0xFFF59E0B), Color(0xFFFDE68A), Color(0xFFB45309))
-    GlassColor.AMETHYST -> GlassFamily(Color(0xFF8B5CF6), Color(0xFFDDD6FE), Color(0xFF5B21B6))
-    GlassColor.CYAN -> GlassFamily(Color(0xFF06B6D4), Color(0xFFA5F3FC), Color(0xFF0E7490))
+    GlassColor.RUBY -> GlassFamily(Color(0xFFFF5C8A), Color(0xFFF00C42), Color(0xFF9E0025))
+    GlassColor.SAPPHIRE -> GlassFamily(Color(0xFF4CC3FF), Color(0xFF0E7BFF), Color(0xFF003CC2))
+    GlassColor.EMERALD -> GlassFamily(Color(0xFF4AF788), Color(0xFF05C758), Color(0xFF007A33))
+    GlassColor.AMBER -> GlassFamily(Color(0xFFFFEA59), Color(0xFFFFA200), Color(0xFFCC5C00))
+    GlassColor.AMETHYST -> GlassFamily(Color(0xFFE879F9), Color(0xFF9D1EFF), Color(0xFF5806A8))
+    GlassColor.CYAN -> GlassFamily(Color(0xFF6FF4FF), Color(0xFF00C8EA), Color(0xFF007494))
 }
 
 /** Typography roles used across every screen. */
@@ -207,7 +212,7 @@ private val ScoreFamily = FontFamily(
     Font(R.font.spline_sans_mono, FontWeight.Bold),
 )
 
-val GlassType = GlassTypography(
+private val GlassTypeBase = GlassTypography(
     display = TextStyle(
         fontFamily = DisplayFamily,
         fontWeight = FontWeight.Bold,
@@ -283,6 +288,29 @@ val GlassType = GlassTypography(
         letterSpacing = (-0.25).sp,
         fontFeatureSettings = "tnum",
     ),
+)
+
+/**
+ * The embossed type of the upgraded export.
+ *
+ * Every headline, title and label carries a dark drop shadow — two emblazoned lines for the
+ * big type, one softer line for the small — so white letters read as raised out of the glass
+ * rather than printed on it. The export states it as a `text-shadow` on `h1`, `h2`, the score
+ * face, the title face and the label face, which is exactly this set.
+ */
+private val EmbossDeep = Shadow(Color(0xE00A031C), Offset(0f, 2f), 4f)
+private val EmbossSoft = Shadow(Color(0xB80A031C), Offset(0f, 1f), 2f)
+
+val GlassType: GlassTypography = GlassTypeBase.copy(
+    display = GlassTypeBase.display.copy(shadow = EmbossDeep),
+    headline = GlassTypeBase.headline.copy(shadow = EmbossDeep),
+    headlineSmall = GlassTypeBase.headlineSmall.copy(shadow = EmbossDeep),
+    title = GlassTypeBase.title.copy(shadow = EmbossDeep),
+    titleSmall = GlassTypeBase.titleSmall.copy(shadow = EmbossSoft),
+    label = GlassTypeBase.label.copy(shadow = EmbossSoft),
+    labelSmall = GlassTypeBase.labelSmall.copy(shadow = EmbossSoft),
+    score = GlassTypeBase.score.copy(shadow = EmbossDeep),
+    scoreSmall = GlassTypeBase.scoreSmall.copy(shadow = EmbossSoft),
 )
 
 /** Spacing scale from the specification, in dp. */
@@ -507,35 +535,234 @@ object GlassAurora {
  * owns its canvas and can still be previewed on its own. Each pool is a radial gradient
  * painted over the whole rect, which leaves no seams between overlapping pools.
  */
-fun Modifier.auroraBackground(palette: GlassPalette): Modifier = drawBehind {
-    drawRect(color = palette.background)
-    val strength = if (palette.isLight) 0.28f else 1f
-    for (pool in GlassAurora.pools) {
+/**
+ * The atmospheric canvas of the upgraded export.
+ *
+ * Five layers, in the export's order: the fantasy photograph beneath everything, the plum
+ * wash over it with a violet ellipse across the middle, the nebula pools in the corners, the
+ * soft inner bloom at the centre, and the twinkling stars. The photograph is the export's own
+ * backdrop asset, cover-fitted, which is what gives the canvas its horizon and its depth; the
+ * pools and the stars are data, so a screen softens or re-orders them without a second
+ * renderer, and a change of palette never changes the layout.
+ *
+ * The whole canvas is drawn behind a screen's own content rather than in the application
+ * root, so each screen owns its canvas and can still be previewed alone.
+ */
+@Composable
+fun Modifier.auroraBackground(palette: GlassPalette): Modifier {
+    val backdrop = ImageBitmap.imageResource(id = R.drawable.img_fantasy_backdrop)
+    return this.drawBehind {
+        // 1. The fantasy photograph behind everything, cover-fitted.
+        if (backdrop.width > 0 && backdrop.height > 0) {
+            val scale = maxOf(
+                size.width / backdrop.width.toFloat(),
+                size.height / backdrop.height.toFloat(),
+            )
+            val drawnW = (backdrop.width * scale).toInt().coerceAtLeast(1)
+            val drawnH = (backdrop.height * scale).toInt().coerceAtLeast(1)
+            drawImage(
+                image = backdrop,
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(backdrop.width, backdrop.height),
+                dstOffset = IntOffset(
+                    ((size.width - drawnW) / 2f).toInt(),
+                    ((size.height - drawnH) / 2f).toInt(),
+                ),
+                dstSize = IntSize(drawnW, drawnH),
+            )
+        }
+
+        // 2. The plum wash and the violet ellipse across the middle.
+        drawRect(color = Color(0x8C160836))
+        val strength = if (palette.isLight) 0.28f else 1f
         drawRect(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    pool.color.copy(alpha = pool.alpha * strength),
-                    Color.Transparent,
+                    Color(0xFFA855F7).copy(alpha = 0.14f * strength),
+                    Color(0xFF2E1065).copy(alpha = 0.24f * strength),
+                    Color(0xFF0F0526).copy(alpha = 0.44f * strength),
                 ),
-                center = Offset(size.width * pool.x, size.height * pool.y),
-                radius = size.maxDimension * pool.reach,
+                center = Offset(size.width * 0.5f, size.height * 0.44f),
+                radius = size.maxDimension * 0.62f,
             ),
         )
+
+        // 3. The nebula pools in the corners.
+        for (pool in GlassAurora.pools) {
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        pool.color.copy(alpha = pool.alpha * strength),
+                        Color.Transparent,
+                    ),
+                    center = Offset(size.width * pool.x, size.height * pool.y),
+                    radius = size.maxDimension * pool.reach,
+                ),
+            )
+        }
+
+        // 4. The soft inner bloom, pink at the left and lilac at the right.
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color(0xFFD8B4FE).copy(alpha = 0.18f * strength),
+                    Color(0xFF9333EA).copy(alpha = 0.10f * strength),
+                    Color.Transparent,
+                ),
+                center = Offset(size.width * 0.5f, size.height * 0.46f),
+                radius = size.maxDimension * 0.34f,
+            ),
+        )
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color(0xFFF472B6).copy(alpha = 0.16f * strength),
+                    Color.Transparent,
+                ),
+                center = Offset(size.width * 0.18f, size.height * 0.18f),
+                radius = size.maxDimension * 0.40f,
+            ),
+        )
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color(0xFFC084FC).copy(alpha = 0.18f * strength),
+                    Color.Transparent,
+                ),
+                center = Offset(size.width * 0.84f, size.height * 0.22f),
+                radius = size.maxDimension * 0.42f,
+            ),
+        )
+
+        // 5. The twinkling stars, at the export's own positions and tints.
+        for (star in GlassStars.all) {
+            val radius = size.minDimension * star.size
+            val centre = Offset(size.width * star.x, size.height * star.y)
+            val ink = star.color.copy(alpha = star.alpha * strength)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(ink, star.color.copy(alpha = 0f)),
+                    center = centre,
+                    radius = radius * 2.6f,
+                ),
+                radius = radius * 2.6f,
+                center = centre,
+            )
+            drawCircle(color = ink, radius = radius, center = centre)
+        }
     }
 }
 
-/** The liquid-glass fill of a panel, a HUD or a modal: translucent royal violet. */
-fun glassPanelFill(palette: GlassPalette): Color =
-    if (palette.isLight) Color(0xFFFFFFFF).copy(alpha = 0.70f) else Color(0xFF4C1D95).copy(alpha = 0.42f)
+/** The stars of the upgraded canvas: position, tint, strength and size, as data. */
+object GlassStars {
+    data class Spark(
+        val x: Float,
+        val y: Float,
+        val color: Color,
+        val alpha: Float,
+        val size: Float,
+    )
 
-/** The illuminated 1.5dp rim of a liquid-glass panel in the latest edition. */
+    val all: List<Spark> = listOf(
+        Spark(0.10f, 0.15f, Color.White, 0.55f, 0.0020f),
+        Spark(0.88f, 0.14f, Color(0xFFF3E8FF), 0.65f, 0.0024f),
+        Spark(0.84f, 0.48f, Color(0xFFF0ABFC), 0.55f, 0.0020f),
+        Spark(0.14f, 0.62f, Color(0xFFA5F3FC), 0.50f, 0.0020f),
+        Spark(0.72f, 0.84f, Color(0xFFFDE68A), 0.48f, 0.0024f),
+        Spark(0.26f, 0.86f, Color(0xFFF472B6), 0.48f, 0.0024f),
+        Spark(0.50f, 0.06f, Color.White, 0.42f, 0.0016f),
+        Spark(0.34f, 0.38f, Color(0xFFE9D5FF), 0.36f, 0.0014f),
+        Spark(0.62f, 0.58f, Color(0xFFF3E8FF), 0.32f, 0.0014f),
+    )
+}
+
+/** The liquid-glass gradient of the upgraded export: lilac through violet to indigo. */
+fun glassPanelBrush(palette: GlassPalette): Brush =
+    if (palette.isLight) {
+        Brush.linearGradient(
+            listOf(
+                Color(0xFFE9D5FF).copy(alpha = 0.62f),
+                Color(0xFFFFFFFF).copy(alpha = 0.82f),
+                Color(0xFFC4B5FD).copy(alpha = 0.58f),
+            ),
+        )
+    } else {
+        Brush.linearGradient(
+            listOf(
+                Color(0xFFC084FC).copy(alpha = 0.34f),
+                Color(0xFF7E22CE).copy(alpha = 0.24f),
+                Color(0xFF3B0764).copy(alpha = 0.40f),
+            ),
+        )
+    }
+
+/** The fill of a panel, a HUD or a modal: the mid tone of that gradient. */
+fun glassPanelFill(palette: GlassPalette): Color =
+    if (palette.isLight) Color(0xFFFFFFFF).copy(alpha = 0.74f) else Color(0xFF7E22CE).copy(alpha = 0.26f)
+
+/** The illuminated 1.5dp rim of a liquid-glass panel: near-white in this edition. */
 fun glassPanelRim(palette: GlassPalette): Color =
-    if (palette.isLight) palette.outlineVariant else Color(0xFFE9D5FF).copy(alpha = 0.42f)
+    if (palette.isLight) palette.outlineVariant else Color.White.copy(alpha = 0.84f)
 
 /** The recessed well of a board cell. */
 fun glassWellFill(palette: GlassPalette): Color =
-    if (palette.isLight) palette.surfaceLow else Color(0xFF1A0B3B).copy(alpha = 0.55f)
+    if (palette.isLight) palette.surfaceLow else Color(0xFF301860).copy(alpha = 0.56f)
 
-/** The hairline edge of a board well. */
+/** The hairline edge of a board well: a violet line, not a white one. */
 fun glassWellRim(palette: GlassPalette): Color =
-    if (palette.isLight) palette.outlineVariant else Color(0xFFE9D5FF).copy(alpha = 0.08f)
+    if (palette.isLight) palette.outlineVariant else Color(0xFFC084FC).copy(alpha = 0.26f)
+
+/** The recessed tray a board sits in, and the neon grid inside it. */
+fun glassTrayFill(palette: GlassPalette): Color =
+    if (palette.isLight) Color(0xFFFFFFFF).copy(alpha = 0.55f) else Color(0xFF2E1065).copy(alpha = 0.56f)
+
+fun glassTrayRim(palette: GlassPalette): Color =
+    if (palette.isLight) palette.outlineVariant else Color(0xFFF3E8FF).copy(alpha = 0.86f)
+
+fun glassGridFill(palette: GlassPalette): Color =
+    if (palette.isLight) palette.surfaceLow else Color(0xFF12082E).copy(alpha = 0.64f)
+
+fun glassGridRim(palette: GlassPalette): Color =
+    if (palette.isLight) palette.outlineVariant else Color(0xFFD8B4FE).copy(alpha = 0.36f)
+
+/** The primary action's gradient: a lit lilac crown fading into royal purple. */
+fun glassCtaBrush(palette: GlassPalette): Brush =
+    if (palette.isLight) {
+        Brush.verticalGradient(
+            listOf(
+                Color(0xFFF3E8FF),
+                Color(0xFFA855F7),
+                Color(0xFF7E22CE),
+                Color(0xFF4C1D95),
+            ),
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(
+                Color(0xFFE9D5FF),
+                Color(0xFFC084FC),
+                Color(0xFF9333EA),
+                Color(0xFF6B21A8),
+                Color(0xFF4C1D95),
+            ),
+        )
+    }
+
+/** The secondary pill's gradient: translucent violet, lighter at its top. */
+fun glassPillBrush(palette: GlassPalette): Brush =
+    if (palette.isLight) {
+        Brush.verticalGradient(
+            listOf(
+                Color(0xFFFFFFFF).copy(alpha = 0.80f),
+                Color(0xFFDDD6FE).copy(alpha = 0.70f),
+            ),
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(
+                Color(0xFFA855F7).copy(alpha = 0.34f),
+                Color(0xFF5B21B6).copy(alpha = 0.38f),
+                Color(0xFF2E1065).copy(alpha = 0.52f),
+            ),
+        )
+    }

@@ -41,8 +41,10 @@ import com.glassblast.app.ui.theme.GlassPalette
 import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassTheme
 import com.glassblast.app.ui.theme.glassFamilyOf
+import com.glassblast.app.ui.theme.glassPanelBrush
 import com.glassblast.app.ui.theme.glassPanelFill
 import com.glassblast.app.ui.theme.glassPanelRim
+import com.glassblast.app.ui.theme.glassTrayRim
 import com.glassblast.app.ui.theme.glassWellFill
 import com.glassblast.app.ui.theme.glassWellRim
 import com.glassblast.engine.fall.ActivePiece
@@ -110,8 +112,8 @@ fun CascadeBoard(
             modifier = Modifier
                 .size(width = cell * columns, height = cell * rows)
                 .onGloballyPositioned { widthPx = it.size.width.toFloat() }
-                .background(glassPanelFill(palette), RoundedCornerShape(GlassRadii.lg))
-                .border(1.dp, glassPanelRim(palette), RoundedCornerShape(GlassRadii.lg))
+                .background(brush = glassPanelBrush(palette), shape = RoundedCornerShape(GlassRadii.lg))
+                .border(2.dp, glassTrayRim(palette), RoundedCornerShape(GlassRadii.lg))
                 // Steering: one cell per stride of travel, so a swipe moves the piece by whole
                 // columns and never by a fraction of one.
                 .pointerInput(stride, columns, rows) {
@@ -228,20 +230,39 @@ fun CascadeBoard(
                 val active = state.active
                 if (ghost != null && active != null && ghost.y > active.y) {
                     for (offset in ghost.form.offsets) {
+                        val topLeft = cascadeCellTopLeft(
+                            geo,
+                            ghost.x + offset.dx,
+                            ghost.y + offset.dy,
+                            pad,
+                        )
+                        // The export's ghost: a violet radial wash with a dashed rim, so the
+                        // landing is read without ever looking like a real piece.
                         drawRoundRect(
-                            color = palette.onSurface.copy(alpha = 0.16f),
-                            topLeft = cascadeCellTopLeft(
-                                geo,
-                                ghost.x + offset.dx,
-                                ghost.y + offset.dy,
-                                pad,
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    palette.secondary.copy(alpha = 0.34f),
+                                    Color(0xFF2E1065).copy(alpha = 0.42f),
+                                ),
+                                center = Offset(
+                                    topLeft.x + cell / 2f,
+                                    topLeft.y + cell / 2f,
+                                ),
+                                radius = cell * 0.6f,
                             ),
+                            topLeft = topLeft,
+                            size = geo.sizePx(),
+                            cornerRadius = CornerRadius(cell * 0.10f, cell * 0.10f),
+                        )
+                        drawRoundRect(
+                            color = palette.secondary.copy(alpha = 0.92f),
+                            topLeft = topLeft,
                             size = geo.sizePx(),
                             cornerRadius = CornerRadius(cell * 0.10f, cell * 0.10f),
                             style = Stroke(
                                 width = (cell * 0.05f).coerceAtLeast(1f),
                                 pathEffect = PathEffect.dashPathEffect(
-                                    floatArrayOf(cell * 0.16f, cell * 0.12f),
+                                    floatArrayOf(cell * 0.2f, cell * 0.15f),
                                 ),
                             ),
                         )
