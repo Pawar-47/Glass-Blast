@@ -235,17 +235,26 @@ class GameEngineTest {
 
     @Test
     fun `the game is lost only when no remaining piece fits anywhere`() {
-        var board = TestBoards.solid(8, GlassColor.SAPPHIRE)
-        // The two holes share row 1 and column 1, so filling one still leaves the other: the
-        // dot must not complete a line here, or the row would empty and the two-cell piece
-        // would suddenly have somewhere to go.
-        board = TestBoards.withHole(board, 1, 1)
-        board = TestBoards.withHole(board, 1, 3)
-        board = TestBoards.withHole(board, 5, 5)
+        // An interlocked board: glass on every cell of even parity, so each empty cell has
+        // filled orthogonal neighbours. No two-cell piece fits anywhere, and no row or column
+        // can ever be complete.
+        //
+        // This fixture matters. "A solid board with a few holes" is not a game-over position
+        // at all: it is itself full of completed lines (5 rows and 6 columns in an 8x8 with
+        // three holes), so the position resolves before the move is even judged and the board
+        // reopens. An earlier version of this test used exactly that and could never pass.
+        var board = Board.empty(8)
+        for (y in 0 until 8) {
+            for (x in 0 until 8) {
+                if ((x + y) % 2 == 0) {
+                    board = TestBoards.paint(board, x, y, GlassColor.SAPPHIRE)
+                }
+            }
+        }
         val config = GameConfig.classic(seed = 4)
 
         val session = craft(board, listOf(dot(), twoBar(), twoBar()), config)
-        val result = engine.place(session, Placement(0, 1, 1))
+        val result = engine.place(session, Placement(0, 1, 0))
 
         assertEquals("no line may complete from this placement", 0, result.totalLines)
         assertEquals(GameStatus.LOST, result.status)
