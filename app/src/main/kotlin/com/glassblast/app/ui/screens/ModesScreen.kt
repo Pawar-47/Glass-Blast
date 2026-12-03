@@ -123,6 +123,8 @@ private fun ModeCard(
     onClick: () -> Unit,
 ) {
     val palette = GlassTheme.palette
+    // Read during composition; a @Composable getter cannot be read inside the draw lambda.
+    val showFacets = GlassTheme.facetSymbols
     GlassCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Canvas(modifier = Modifier.size(56.dp)) {
@@ -135,7 +137,7 @@ private fun ModeCard(
                         radius = cell * 0.2f,
                         family = glassFamilyOf(color, !palette.isLight),
                         facet = com.glassblast.app.ui.glass.GlassSurface.facetFor(color),
-                        showFacet = GlassTheme.facetSymbols,
+                        showFacet = showFacets,
                     )
                 }
             }

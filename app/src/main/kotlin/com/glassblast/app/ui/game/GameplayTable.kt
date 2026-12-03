@@ -217,7 +217,9 @@ fun GameplayTable(
 
             // Tap-to-place: only active when a piece has been selected.
             if (selectedSlot != null) {
-                Canvas(
+                // A tap target, not a drawing surface — the preview is already drawn on the
+                // board above. Canvas requires an onDraw lambda, so a Box is the right node.
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .pointerInput(selectedSlot, state.board) {

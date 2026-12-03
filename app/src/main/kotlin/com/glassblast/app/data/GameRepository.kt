@@ -59,7 +59,7 @@ class GameRepository(private val context: Context) {
             gamesPlayed = prefs[KEY_GAMES] ?: 0,
             totalLines = prefs[KEY_LINES] ?: 0,
             totalShattered = prefs[KEY_SHATTERED] ?: 0,
-            dailyScores = decodePairs(prefs[KEY_DAILY]),
+            dailyScores = decodePairs(prefs[KEY_DAILY]).mapValues { it.value.toIntOrNull() ?: 0 },
             dailyStreak = prefs[KEY_DAILY_STREAK] ?: 0,
             tutorialSeen = prefs[KEY_TUTORIAL] ?: false,
             soundEnabled = prefs[KEY_SOUND] ?: true,

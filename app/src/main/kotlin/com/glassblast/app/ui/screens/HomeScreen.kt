@@ -233,6 +233,9 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
 @Composable
 fun GlassEmblem(modifier: Modifier = Modifier) {
     val palette = GlassTheme.palette
+    // Read during composition: GlassTheme.facetSymbols is a @Composable getter and cannot be
+    // called from inside a Canvas draw lambda.
+    val showFacets = GlassTheme.facetSymbols
     val colors = listOf(GlassColor.CYAN, GlassColor.SAPPHIRE, GlassColor.EMERALD, GlassColor.AMBER)
     Box(
         modifier = modifier
@@ -252,7 +255,7 @@ fun GlassEmblem(modifier: Modifier = Modifier) {
                     radius = cell * 0.18f,
                     family = glassFamilyOf(color, !palette.isLight),
                     facet = com.glassblast.app.ui.glass.GlassSurface.facetFor(color),
-                    showFacet = GlassTheme.facetSymbols,
+                    showFacet = showFacets,
                 )
             }
         }

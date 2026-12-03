@@ -166,6 +166,8 @@ private fun tutorialPages(): List<TutorialPage> = listOf(
 @Composable
 private fun TutorialDiagram(page: TutorialPage) {
     val palette = GlassTheme.palette
+    // Read during composition; a @Composable getter cannot be read inside the draw lambda.
+    val showFacets = GlassTheme.facetSymbols
     Canvas(modifier = Modifier.size(160.dp)) {
         val gap = 5.dp.toPx()
         val cells = 4
@@ -195,7 +197,7 @@ private fun TutorialDiagram(page: TutorialPage) {
                         family = glassFamilyOf(page.color, !palette.isLight),
                         material = page.material,
                         facet = com.glassblast.app.ui.glass.GlassSurface.facetFor(page.color),
-                        showFacet = GlassTheme.facetSymbols,
+                        showFacet = showFacets,
                     )
                 }
             }

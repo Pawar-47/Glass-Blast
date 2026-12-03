@@ -88,7 +88,13 @@ fun GlassBlastApp(
         }
 
         val reduced = ui.stored.reducedMotion
-        val transitionSpec = if (reduced) {
+        // AnimatedContent declares its transitions against its own scope, so the receiver type
+        // is stated explicitly. A plain () -> ContentTransform does not convert to it, and
+        // guessing wrong also hides the content lambda from the compiler, which is why a type
+        // error here surfaced as a wall of "composable invocations" errors below.
+        val transitionSpec:
+            androidx.compose.animation.AnimatedContentTransitionScope<Screen>.() -> androidx.compose.animation.ContentTransform =
+            if (reduced) {
             {
                 fadeIn(tween(GlassMotion.ReducedFadeMs)) togetherWith
                     fadeOut(tween(GlassMotion.ReducedFadeMs))
