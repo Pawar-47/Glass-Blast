@@ -14,13 +14,13 @@
 | `img_glass_blast_logo.jpg` | The upgraded design export's render | Project-owned design asset |
 | `img_hero_jewel_cluster.jpg` | The upgraded design export's render | Project-owned design asset |
 | `img_fantasy_backdrop.jpg` | The upgraded design export's canvas | Project-owned design asset |
-| `img_ambient_backdrop.jpg` | The upgraded design export's alternate canvas | Project-owned design asset, unused |
+| `img_ambient_backdrop.jpg` | The upgraded design export's alternate canvas | Project-owned design asset |
 
 Four renders came with the upgraded design export, and they are the only bitmaps in the APK.
 Each is used the way that export uses it: the wordmark with `BlendMode.Screen` so its black
-backdrop disappears, the jewel cluster behind an offscreen radial `DstIn` mask, and the fantasy
-backdrop cover-fitted under the canvas wash. The alternate ambient backdrop is committed but
-not drawn: the export's canvas names the fantasy one.
+backdrop disappears, the jewel cluster behind an offscreen radial `DstIn` mask, the fantasy
+backdrop cover-fitted under the night canvas, and the ambient backdrop under the light one —
+so a light-polarity screen keeps its own horizon rather than a night photograph washed pale.
 
 They are photographs of props the app cannot draw itself — a rendered crown, a rendered jewel
 cluster, a fantasy horizon — and they replace the export's inline base64 with files the APK can

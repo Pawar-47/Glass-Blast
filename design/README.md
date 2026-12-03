@@ -7,13 +7,13 @@ Google Stitch exports and the approved visual specification live here.
 - `stitch_glass_blast_design_system/` — the first export.
 - `stitch_glass_blast_design_system_updated/` — the second.
 - `stitch_glass_blast_design_system_latest/` — the third, Royal Purple Liquid Glass.
-- The fourth, the 15 upgraded screens, arrived inside the AI Studio export
-  `glass-blast-dec-4-2026-1-25-48-am/`: its screens are the fifteen HTML files under
-  `public/upgraded_screens/`, and its specification is
-  `public/assets/aistudio/glass_blast_design_system_588b427f.md`. Its renders — the crowned
-  wordmark, the jewel cluster and the fantasy backdrop — are in `app/src/main/res/drawable`
-  and are listed in [docs/ASSETS.md](../docs/ASSETS.md). That export's own prototype app is
-  not used: the game, its engine, its tests, its audio and its haptics stay this repository's.
+- `glass_blast_upgraded_screens/` — the fourth: fifteen upgraded screens, their design
+  system (`glass_blast_design_system.md`), the engineering handoff, and nothing else. It
+  arrived inside a Google AI Studio export; the screens and the two documents were taken from
+  it, its renders were copied into `app/src/main/res/drawable` (listed in
+  [docs/ASSETS.md](../docs/ASSETS.md)), and the rest of that export — its prototype app, its
+  Firebase and Gemini dependencies, its duplicate copies of these files — was deleted. The
+  engine, the tests, the audio and the haptics remain this repository's.
 
 ## How to add a design
 

@@ -62,14 +62,15 @@ music controls inside gameplay. Those deliberate deviations — the home screen 
 the full mode list, and the mode cards carry the player's own progress — are stated in the
 screen's own documentation comment.
 
-The fourth export, the fifteen upgraded screens, is implemented on top of that: its own jewel
-art drawn as vectors (trophy, star, flame, treasure map, calendar, lotus, medal, play
-triangle), its two renders (the crowned wordmark and the jewel cluster) and its fantasy
-canvas, plus its lighting — the pyramid-bevelled glass cell, the lilac-to-indigo panels with
-near-white rims, the glossed capsules, the recessed violet wells and trays, the dashed
-placement and ghost cues, and the embossed type. It has no engine, no rules and no offline
-guarantee of its own: the engine, the tests, the audio and the haptics are this
-repository's, and nothing from its prototype app was taken.
+The fourth export, the fifteen upgraded screens, is implemented on top of that: its jewel art
+drawn as vectors (trophy, star, flame, treasure map, calendar, lotus, medal, play triangle),
+its renders (the crowned wordmark, the jewel cluster and the fantasy canvas) and its lighting —
+the pyramid-bevelled glass cell, the lilac-to-indigo panels with near-white rims, the glossed
+capsules, the recessed violet wells and trays, the dashed placement and ghost cues, and the
+embossed type. The screens and specification were taken from the AI Studio export into
+`design/glass_blast_upgraded_screens/`, and the rest of that export was deleted. It has no
+engine, no rules and no offline guarantee of its own: the engine, the tests, the audio and the
+haptics are this repository's, and nothing from its prototype app was taken.
 
 ## Build
 

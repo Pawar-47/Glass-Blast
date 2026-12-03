@@ -550,7 +550,13 @@ object GlassAurora {
  */
 @Composable
 fun Modifier.auroraBackground(palette: GlassPalette): Modifier {
-    val backdrop = ImageBitmap.imageResource(id = R.drawable.img_fantasy_backdrop)
+    // The export ships two backdrops: the fantasy horizon for the night canvas and its
+    // alternate ambient one for the light polarity. Only the one in use is loaded.
+    val backdrop = if (palette.isLight) {
+        ImageBitmap.imageResource(id = R.drawable.img_ambient_backdrop)
+    } else {
+        ImageBitmap.imageResource(id = R.drawable.img_fantasy_backdrop)
+    }
     return this.drawBehind {
         // 1. The fantasy photograph behind everything, cover-fitted.
         if (backdrop.width > 0 && backdrop.height > 0) {

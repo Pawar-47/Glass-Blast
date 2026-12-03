@@ -41,6 +41,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.glassblast.app.audio.GlassHaptics
@@ -66,6 +68,7 @@ import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
 import com.glassblast.app.ui.theme.auroraBackground
+import com.glassblast.app.ui.theme.glassPanelBrush
 import com.glassblast.app.ui.theme.glassPanelFill
 import com.glassblast.app.ui.theme.glassPanelRim
 import com.glassblast.engine.game.GameMode
@@ -221,21 +224,50 @@ fun GameScreen(
             // --- objective -------------------------------------------------------
             val objective = state.objectiveProgress
             if (objective != null) {
-                Column(modifier = Modifier.fillMaxWidth()) {
+                // The export's objective strip: one glass panel, the goal on the left and
+                // the moves left in the level's amber on the right, over the progress.
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            brush = glassPanelBrush(palette),
+                            shape = RoundedCornerShape(GlassRadii.lg),
+                        )
+                        .border(1.5.dp, glassPanelRim(palette), RoundedCornerShape(GlassRadii.lg))
+                        .padding(horizontal = GlassSpacing.md, vertical = GlassSpacing.sm),
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = objective.title,
-                            style = GlassTheme.type.labelSmall,
-                            color = palette.onSurfaceVariant,
-                        )
-                        Text(
-                            text = objective.detail,
-                            style = GlassTheme.type.labelSmall,
-                            color = palette.primary,
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = objective.title,
+                                style = GlassTheme.type.labelSmall,
+                                color = palette.onSurface,
+                            )
+                            Text(
+                                text = objective.detail,
+                                style = GlassTheme.type.scoreSmall,
+                                color = palette.onSurface,
+                            )
+                        }
+                        val movesLeft = state.moveLimitRemaining
+                        if (movesLeft != null) {
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    text = "Moves left",
+                                    style = GlassTheme.type.labelSmall,
+                                    color = palette.onSurface,
+                                )
+                                Text(
+                                    text = movesLeft.toString(),
+                                    style = GlassTheme.type.scoreSmall,
+                                    color = palette.onTertiaryContainer,
+                                )
+                            }
+                        }
                     }
                     Spacer(Modifier.height(GlassSpacing.xs))
                     Box(
@@ -415,17 +447,38 @@ fun GameScreen(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center,
                 ) {
+                    // The export's pause-badge-glow: a lit lilac disc with its own halo.
                     Box(
                         modifier = Modifier
-                            .size(60.dp)
-                            .background(palette.primaryContainer, RoundedCornerShape(GlassRadii.full)),
+                            .size(64.dp)
+                            .shadow(
+                                elevation = 20.dp,
+                                shape = RoundedCornerShape(GlassRadii.full),
+                                ambientColor = palette.secondary,
+                                spotColor = palette.primary,
+                            )
+                            .background(
+                                brush = Brush.verticalGradient(
+                                    listOf(
+                                        palette.secondary,
+                                        palette.primary,
+                                        palette.primaryContainer,
+                                    ),
+                                ),
+                                shape = RoundedCornerShape(GlassRadii.full),
+                            )
+                            .border(
+                                2.dp,
+                                Color.White.copy(alpha = 0.94f),
+                                RoundedCornerShape(GlassRadii.full),
+                            ),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Pause,
                             contentDescription = null,
-                            tint = palette.onPrimaryContainer,
-                            modifier = Modifier.size(26.dp),
+                            tint = palette.onSurface,
+                            modifier = Modifier.size(28.dp),
                         )
                     }
                 }
