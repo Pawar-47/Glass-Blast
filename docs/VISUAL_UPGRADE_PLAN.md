@@ -38,8 +38,14 @@ This branch begins the first visual pass:
 - Replaced the simple crown/orbit home emblem with a layered faceted three-jewel cluster rendered in Compose.
 - Rebuilt the piece dock as a recessed purple crystal vault with a heading, piece count and individual illuminated compartments. Existing piece data and drag/tap callbacks are retained.
 - Upgraded the score HUD into a more dimensional purple glass trophy capsule with more prominent icon medallions and real score/best/streak values.
+- Elevated the shared card component with a layered violet glass gradient, brighter multi-tone rim and deeper elevation; this carries the material treatment into mode, settings, journey, daily and other card-based screens without changing their actions or state.
+- Refined the results reward presentation with jewel-lit gold star medallions and a distinct achievement-unlock panel. Stars and achievements still derive only from actual run results.
 
-These are structural UI improvements, not the final 3D asset pipeline. They must be visually reviewed on an actual device before being considered accepted.
+CI checkpoint:
+- Run #43 passed, including the engine tests, app tests and debug APK assembly, after fixing two Kotlin compilation errors from the first pass.
+- A new CI run is required for this second presentation batch.
+
+These are Compose-rendered material improvements, not the final Blender 3D asset pipeline. They must be visually reviewed on an actual device before being considered accepted.
 
 ## Acceptance gates
 
