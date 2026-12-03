@@ -21,7 +21,7 @@ from mathutils import Vector
 def arguments():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output-dir", default="app/src/main/res/drawable-nodpi/generated")
+    parser.add_argument("--output-dir", default="app/src/main/res/drawable-nodpi")
     parser.add_argument("--resolution", type=int, default=1024)
     return parser.parse_args(argv)
 
@@ -49,15 +49,17 @@ def glass_material(name, color):
     material.use_nodes = True
     shader = material.node_tree.nodes.get("Principled BSDF")
     set_socket(shader, ("Base Color",), (*color, 1.0))
-    # Mobile artwork is rendered on transparent film. A fully transmissive Cycles shader
-    # loses its environment when composited, so use a polished, saturated optical-glass
-    # surface with restrained transmission and crisp studio reflections instead.
-    set_socket(shader, ("Metallic",), 0.14)
-    set_socket(shader, ("Roughness",), 0.075)
-    set_socket(shader, ("IOR",), 1.48)
-    set_socket(shader, ("Transmission Weight", "Transmission"), 0.035)
-    set_socket(shader, ("Coat Weight", "Clearcoat"), 0.96)
-    set_socket(shader, ("Coat Roughness", "Clearcoat Roughness"), 0.035)
+    # Layered optical glass: low metallic response, visible transmission, a high-IOR
+    # body and a very clean coat preserve saturated colour while allowing light through.
+    set_socket(shader, ("Metallic",), 0.025)
+    set_socket(shader, ("Roughness",), 0.042)
+    set_socket(shader, ("IOR",), 1.46)
+    set_socket(shader, ("Transmission Weight", "Transmission"), 0.20)
+    set_socket(shader, ("Coat Weight", "Clearcoat"), 1.0)
+    set_socket(shader, ("Coat Roughness", "Clearcoat Roughness"), 0.018)
+    set_socket(shader, ("Alpha",), 0.94)
+    if hasattr(material, "surface_render_method"):
+        material.surface_render_method = "DITHERED"
     return material
 
 
