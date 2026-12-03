@@ -2,76 +2,79 @@
 
 ## Scope and protected behaviour
 
-This work upgrades the presentation and usability of the existing Android game. The puzzle engine, piece generation, four-block behaviour, scoring rules, progression, persistence, game modes, drag/drop rules and existing interactions are out of scope and must remain unchanged.
+This work upgrades presentation, visual assets and usability only. The puzzle engine, piece generation (including the existing four-block behaviour), scoring rules, progression, persistence, game modes, drag/drop rules, undo, audio and saved data are protected. Do not refactor or alter them as part of this phase.
 
-The current source of truth is the latest Google Stitch export under `design/stitch_glass_blast_design_system_latest/`. Older exports are historical references only. The target is the Royal Purple Liquid Glass identity, but colour changes alone do not satisfy the quality bar.
+The current visual reference is the latest Google Stitch export under `design/stitch_glass_blast_design_system_latest/`. The target is a premium Royal Purple / Liquid Glass crystal-world identity. Colour swaps, generic icons and flat primitive illustrations do not meet the quality bar.
 
 ## Visual quality target
 
-Glass Blast should feel like a premium crystal-world puzzle game: richly lit, jewel-coloured, glossy, dimensional, carefully composed and easy to use. UI materials need visible construction (layering, bevels, specular highlights, controlled translucency, shadows and depth), not flat tinted cards.
+The game should feel richly lit, colourful, glossy, dimensional and carefully composed while remaining easy to read and operate. Materials need visible construction: thickness, bevels, layered highlights, controlled translucency, reflection, refraction-like depth and deliberate shadows. Keep typography legible on every translucent surface.
 
 ## Experience areas
 
-1. **Home / brand** — replace the current crown-and-orbit placeholder with a memorable faceted crystal centrepiece and a more deliberate brand composition.
-2. **Gameplay HUD** — make score, best score, streak, combo and progress immediately legible, visually distinctive and trophy-inspired. Values must remain real game state.
-3. **Board environment** — frame the board as the primary play surface; retain readable empty wells and high-contrast jewel blocks.
-4. **Piece tray** — present the three existing pieces inside a constructed recessed crystal vault with individual compartments, illuminated rims and clear selected/used/dragging states. Preserve current hit targets and drag/tap behaviour.
-5. **Achievements and results** — replace generic icon treatment with a consistent collectible medal/trophy language. Achievement unlocks must remain tied to actual earned events.
-6. **All remaining screens** — mode selection, Journey, daily, Zen, pause, game over, settings and tutorial must share the same material, lighting, icon and spacing system.
-7. **Accessibility and usability** — maintain readable contrast, minimum touch targets, safe areas, reduced-motion support and responsive layouts.
+1. **Home / brand:** memorable crystal centrepiece and deliberate brand composition.
+2. **Gameplay HUD:** clear score, best, streak, combo and progress hierarchy; values must remain real game state.
+3. **Board environment:** board remains the primary play surface, with readable empty wells and high-contrast jewel blocks.
+4. **Piece tray:** recessed crystal vault with individual compartments and clear available/selected/used/dragging states. Preserve hit targets and existing drag/tap behaviour.
+5. **Results and achievements:** collectible trophy/medal language, with unlocks tied only to actual earned events.
+6. **All remaining screens:** mode selection, Journey, daily, Zen, pause, game over, settings and tutorial should share the same material, lighting, icon and spacing system.
+7. **Accessibility:** readable contrast, minimum touch targets, safe areas, responsive layouts and reduced-motion support.
 
 ## Asset production strategy
 
-Prefer a hybrid offline-friendly pipeline:
+Use an offline-friendly hybrid pipeline:
 
-- Create original hero artwork, trophies, medals, decorative crystals and selected backgrounds as high-quality 3D assets in Blender.
-- Use physically based materials, bevelled geometry, controlled studio lighting, HDRI illumination and multiple render passes where useful.
-- Render transparent assets at appropriate resolutions and package them as local Android resources (WebP/PNG or vector where suitable); do not depend on remote image URLs at runtime.
-- Evaluate Poly Haven and ambientCG for CC0 lighting environments and materials. Evaluate Kenney or other prebuilt packs only for supporting elements; do not let generic pack styling define the game.
-- Prototype Filament only if pre-rendered artwork cannot meet the visual or interaction requirement. Do not migrate the app or replace Compose/game-engine architecture merely to obtain 3D assets.
-- Record source, exact licence, attribution requirements, modifications and destination for every external asset. No asset is approved for commercial use until its individual licence is verified.
+- Original Blender artwork for hero assets, trophies, medals, decorative crystals and selected backgrounds.
+- Procedural PBR geometry/materials, bevelled edges, controlled studio lighting and transparent render output.
+- Package approved artwork as local Android resources. Never require remote image URLs at runtime.
+- Poly Haven and ambientCG may supply CC0 HDRIs/materials after checking the relevant licence. Supporting asset packs must not define the game's visual identity; verify and record each individual asset's licence and attribution requirements.
+- Do not migrate the app or replace Compose/game architecture to obtain artwork. Evaluate Filament only if a real interactive 3D requirement cannot be met by pre-rendered assets.
 
-### Procedural Blender starter pipeline
+## Blender pipeline
 
-A reproducible Blender script now lives at `tools/blender/render_glass_blast_assets.py`. It builds original faceted crystal geometry and renders three transparent PNG targets: the hero jewel cluster, a sculpted trophy and an achievement medallion. The geometry/materials are authored procedurally; the script does not embed third-party meshes or textures.
+Source: `tools/blender/render_glass_blast_assets.py`
 
-Run it from the repository root with Blender 4.2+:
+Pipeline documentation: `tools/blender/README.md`
+
+GitHub Actions workflow: `.github/workflows/render-blender-assets.yml`
+
+The workflow renders three transparent PNG targets using Blender 4.2: the hero crystal cluster, trophy and achievement medal. **Important Android resource correction:** generated PNGs must be written directly into `app/src/main/res/drawable-nodpi/`; a nested `generated/` directory is not a valid Android drawable resource directory. The workflow has been corrected accordingly and now validates, uploads and commits the generated PNGs to this feature branch.
+
+An earlier render set was generated and inspected. It proved the procedural pipeline, but the hero crystals lacked convincing optical depth and the trophy/medal still looked generic. Those renders are prototypes, not accepted final art. The corrected resource-path render must be inspected again at actual UI scale before integration. A successful render or build is not visual approval.
+
+Run locally from the repository root:
 
 ```bash
-blender -b --python tools/blender/render_glass_blast_assets.py -- --output-dir app/src/main/res/drawable-nodpi/generated
+blender -b --python tools/blender/render_glass_blast_assets.py -- --output-dir app/src/main/res/drawable-nodpi --resolution 1024
 ```
 
-The current coding environment does not have Blender installed, so the script is committed as a reproducible production starter but its renders have **not** yet been generated or visually approved. Generated PNGs must be inspected before they are added to Android resources; do not ship unreviewed procedural output.
+## Implementation checkpoint
 
-Licence research checkpoint:
-- Poly Haven confirms its downloadable HDRIs, textures and models are CC0 and can be used commercially without attribution. <https://polyhaven.com/license>
-- ambientCG assets are published under CC0 1.0. Verify the asset's own page/metadata when downloading and retain a local provenance record.
-- Download and package assets locally. Do not make the game fetch art from a live asset API at runtime.
+The current feature branch includes:
 
-## Current implementation checkpoint
+- A Compose-rendered faceted multi-jewel home emblem.
+- A recessed purple Crystal Vault tray with live piece count and individual compartments; existing piece data and callbacks are retained.
+- A dimensional royal-purple score HUD using real score, best and streak values.
+- A shared layered violet glass treatment for cards and controls across multiple screens.
+- Refined results rewards and a custom Compose trophy; displayed stars and achievements derive from actual run results.
+- A procedural Blender source pipeline and automated rendering workflow.
 
-This branch begins the first visual pass:
+The Compose artwork remains a presentation prototype. Replace it selectively only after the Blender renders meet the quality bar. Do not integrate unreviewed renders just because the files exist.
 
-- Replaced the simple crown/orbit home emblem with a layered faceted three-jewel cluster rendered in Compose.
-- Rebuilt the piece dock as a recessed purple crystal vault with a heading, piece count and individual illuminated compartments. Existing piece data and drag/tap callbacks are retained.
-- Upgraded the score HUD into a more dimensional purple glass trophy capsule with more prominent icon medallions and real score/best/streak values.
-- Elevated the shared card component with a layered violet glass gradient, brighter multi-tone rim and deeper elevation; this carries the material treatment into mode, settings, journey, daily and other card-based screens without changing their actions or state.
-- Refined the results reward presentation with jewel-lit gold star medallions and a distinct achievement-unlock panel. Stars and achievements still derive only from actual run results.
-- Replaced the flat star row on the results screen with a custom-drawn dimensional gold-and-amethyst trophy. The result stats now also report the actual final clear streak; no best-streak value is invented or persisted.
+## Validation checkpoint
 
-CI checkpoint:
-- Run #43 passed, including the engine tests, app tests and debug APK assembly, after fixing two Kotlin compilation errors from the first pass.
-- Run #45 passed with the new Compose-drawn crystal trophy and results-screen integration; engine tests, app tests and debug APK assembly all succeeded.
-- Commit 7135112 adds the final run-streak statistic and synchronizes this asset documentation. A fresh CI run is being triggered for that final checkpoint.
-
-These are Compose-rendered material improvements, not the final Blender 3D asset pipeline. They must be visually reviewed on an actual device before being considered accepted.
+- Android CI run **#64** passed on commit `748d297`: engine unit tests, app unit tests, compiler diagnostics, debug APK assembly and artifact upload.
+- The subsequent changes correct the Blender output location and document the pipeline; they do not intentionally touch gameplay or app source.
+- The corrected Blender workflow needs a fresh run and its resulting images need visual inspection.
+- Physical-device visual, responsive-layout and touch acceptance remain outstanding.
 
 ## Acceptance gates
 
-- No gameplay or engine behaviour changes.
-- All displayed scores, streaks, achievements and piece counts use real state.
+- No puzzle-engine or gameplay behaviour changes.
+- Scores, streaks, achievements and piece counts remain sourced from real state.
 - Piece selection, dragging, dropping and tap-to-place remain functional.
-- No clipping or overlap on supported screen sizes.
-- Text remains readable on every translucent surface.
-- No network access is required to load visual assets.
-- CI passes; visual quality and touch usability still require physical-device review.
+- No clipping, overlap or large unintended blank spaces on supported screen sizes.
+- Text remains readable on translucent surfaces.
+- Artwork loads locally/offline.
+- CI passes after generated assets are added.
+- Visual quality and touch usability are accepted by inspecting the actual app on a physical device.
