@@ -57,6 +57,7 @@ This branch begins the first visual pass:
 - Upgraded the score HUD into a more dimensional purple glass trophy capsule with more prominent icon medallions and real score/best/streak values.
 - Elevated the shared card component with a layered violet glass gradient, brighter multi-tone rim and deeper elevation; this carries the material treatment into mode, settings, journey, daily and other card-based screens without changing their actions or state.
 - Refined the results reward presentation with jewel-lit gold star medallions and a distinct achievement-unlock panel. Stars and achievements still derive only from actual run results.
+- Replaced the flat star row on the results screen with a custom-drawn dimensional gold-and-amethyst trophy. The result stats now also report the actual final clear streak; no best-streak value is invented or persisted.
 
 CI checkpoint:
 - Run #43 passed, including the engine tests, app tests and debug APK assembly, after fixing two Kotlin compilation errors from the first pass.

@@ -152,6 +152,7 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
                 StatBlock("Lines", session?.state?.linesCleared?.toString() ?: "0")
                 StatBlock("Shards", session?.state?.cellsCleared?.toString() ?: "0")
                 StatBlock("Combo", "×${session?.state?.bestCombo ?: 0}")
+                StatBlock("Streak", ui.streak.toString())
             }
         }
 
