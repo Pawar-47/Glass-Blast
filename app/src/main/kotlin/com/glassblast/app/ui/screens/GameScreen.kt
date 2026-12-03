@@ -31,7 +31,6 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
@@ -59,7 +58,10 @@ import com.glassblast.app.ui.components.GlassToggleRow
 import com.glassblast.app.ui.game.ScoreHud
 import com.glassblast.app.ui.game.GameplayTable
 import com.glassblast.app.ui.glass.CelebrationOverlay
+import com.glassblast.app.ui.glass.LotusZen3DIcon
 import com.glassblast.app.ui.glass.ShatterQuality
+import com.glassblast.app.ui.glass.Star3DIcon
+import com.glassblast.app.ui.glass.Trophy3DIcon
 import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
@@ -138,7 +140,12 @@ fun GameScreen(
                             "Level ${config.levelId} · ${config.title}"
                         else -> config.title.ifEmpty { config.mode.displayName }
                     },
-                    icon = if (config.mode == GameMode.ZEN) Icons.Rounded.Spa else null,
+                    icon = null,
+                    leading = if (config.mode == GameMode.ZEN) {
+                        { LotusZen3DIcon(modifier = Modifier.size(16.dp)) }
+                    } else {
+                        null
+                    },
                 )
                 Spacer(Modifier.width(GlassSpacing.sm))
                 if (config.mode == GameMode.ZEN) {
@@ -485,27 +492,32 @@ fun GameScreen(
         // --- game over sheet, following the design's game-over screen -------------
         if (state.status == GameStatus.LOST) {
             GlassModal(onDismiss = { viewModel.goHome() }, dismissible = false) {
-                Box(
+                // The export's celebration: a jewel star, a glowing trophy trophy and a star.
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center,
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    Star3DIcon(modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(GlassSpacing.sm))
                     Box(
                         modifier = Modifier
-                            .size(72.dp)
-                            .background(palette.tertiaryContainer, RoundedCornerShape(GlassRadii.full))
+                            .size(76.dp)
+                            .background(
+                                palette.tertiaryContainer,
+                                RoundedCornerShape(GlassRadii.full),
+                            )
                             .border(
-                                1.dp,
-                                palette.tertiary.copy(alpha = 0.55f),
+                                2.dp,
+                                glassPanelRim(palette),
                                 RoundedCornerShape(GlassRadii.full),
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            text = "★",
-                            style = GlassTheme.type.headline,
-                            color = palette.tertiary,
-                        )
+                        Trophy3DIcon(modifier = Modifier.size(46.dp))
                     }
+                    Spacer(Modifier.width(GlassSpacing.sm))
+                    Star3DIcon(modifier = Modifier.size(22.dp))
                 }
                 Spacer(Modifier.height(GlassSpacing.sm))
                 if (ui.lastGameBest) {
@@ -548,7 +560,7 @@ fun GameScreen(
                 ) {
                     StatBlock("Lines", state.linesCleared.toString())
                     StatBlock("Max combo", "×${state.bestCombo}")
-                    StatBlock("Shattered", state.cellsCleared.toString())
+                    StatBlock("Crystals", state.cellsCleared.toString())
                 }
                 Spacer(Modifier.height(GlassSpacing.xl))
                 GlassPrimaryButton(

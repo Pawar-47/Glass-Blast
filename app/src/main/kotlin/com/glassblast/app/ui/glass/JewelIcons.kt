@@ -328,6 +328,54 @@ fun Map3DIcon(modifier: Modifier = Modifier.size(28.dp)) {
     }
 }
 
+/** The achievement medal of the results card: a gold disc on a violet ribbon. */
+@Composable
+fun Medal3DIcon(modifier: Modifier = Modifier.size(28.dp)) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val ribbon = Path().apply {
+            moveTo(w * 0.34f, h * 0.63f)
+            lineTo(w * 0.28f, h * 0.91f)
+            lineTo(w * 0.45f, h * 0.82f)
+            lineTo(w * 0.50f, h * 0.91f)
+            lineTo(w * 0.55f, h * 0.82f)
+            lineTo(w * 0.72f, h * 0.91f)
+            lineTo(w * 0.66f, h * 0.63f)
+            close()
+        }
+        drawPath(ribbon, color = Color(0xFF7C3AED))
+        drawPath(ribbon, color = Color(0xFFE9D5FF), style = Stroke(width = 1.dp.toPx()))
+        drawCircle(
+            brush = Brush.verticalGradient(
+                colors = listOf(Color(0xFFFFFBEB), Color(0xFFFACC15), Color(0xFFD97706)),
+            ),
+            radius = w * 0.28f,
+            center = Offset(w * 0.5f, h * 0.40f),
+        )
+        drawCircle(
+            color = Color(0xFFFFFBEB),
+            radius = w * 0.28f,
+            center = Offset(w * 0.5f, h * 0.40f),
+            style = Stroke(width = 1.3.dp.toPx()),
+        )
+        val cx = w * 0.5f
+        val cy = h * 0.40f
+        val r = w * 0.15f
+        val star = Path().apply {
+            for (i in 0 until 10) {
+                val radius = if (i % 2 == 0) r else r * 0.45f
+                val angle = (-90.0 + i * 36.0) * PI / 180.0
+                val px = cx + radius * cos(angle).toFloat()
+                val py = cy + radius * sin(angle).toFloat()
+                if (i == 0) moveTo(px, py) else lineTo(px, py)
+            }
+            close()
+        }
+        drawPath(star, color = Color.White.copy(alpha = 0.92f))
+    }
+}
+
 /** The gold calendar of the Daily Challenge tile. */
 @Composable
 fun DailyCalendar3DIcon(modifier: Modifier = Modifier.size(30.dp)) {

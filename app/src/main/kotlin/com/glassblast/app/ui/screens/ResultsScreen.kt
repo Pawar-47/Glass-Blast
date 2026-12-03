@@ -20,9 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +36,9 @@ import com.glassblast.app.ui.components.GlassCard
 import com.glassblast.app.ui.components.GlassPrimaryButton
 import com.glassblast.app.ui.components.GlassSecondaryButton
 import com.glassblast.app.ui.components.SectionLabel
+import com.glassblast.app.ui.glass.Map3DIcon
+import com.glassblast.app.ui.glass.Medal3DIcon
+import com.glassblast.app.ui.glass.Star3DIcon
 import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
@@ -91,15 +92,21 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = "★",
-                        style = if (index == 1) {
-                            GlassTheme.type.headline
-                        } else {
-                            GlassTheme.type.headlineSmall
-                        },
-                        color = if (index < lit) palette.tertiary else palette.outlineVariant,
-                    )
+                    if (index < lit) {
+                        Star3DIcon(
+                            modifier = Modifier.size(if (index == 1) 34.dp else 24.dp),
+                        )
+                    } else {
+                        Text(
+                            text = "★",
+                            style = if (index == 1) {
+                                GlassTheme.type.headline
+                            } else {
+                                GlassTheme.type.headlineSmall
+                            },
+                            color = palette.outlineVariant,
+                        )
+                    }
                 }
             }
         }
@@ -220,12 +227,7 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
                         .background(palette.tertiaryContainer, RoundedCornerShape(GlassRadii.full)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.WorkspacePremium,
-                        contentDescription = null,
-                        tint = palette.tertiary,
-                        modifier = Modifier.size(24.dp),
-                    )
+                    Medal3DIcon(modifier = Modifier.size(30.dp))
                 }
                 Spacer(Modifier.width(GlassSpacing.md))
                 Column(modifier = Modifier.weight(1f)) {
@@ -279,7 +281,12 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
         // home everywhere else.
         GlassSecondaryButton(
             label = if (mode == GameMode.JOURNEY) "Adventure Map" else "Back to menu",
-            icon = if (mode == GameMode.JOURNEY) Icons.Rounded.Map else Icons.Rounded.Home,
+            icon = if (mode == GameMode.JOURNEY) null else Icons.Rounded.Home,
+            leading = if (mode == GameMode.JOURNEY) {
+                { Map3DIcon(modifier = Modifier.size(20.dp)) }
+            } else {
+                null
+            },
             onClick = {
                 if (mode == GameMode.JOURNEY) viewModel.openJourney() else viewModel.goHome()
             },

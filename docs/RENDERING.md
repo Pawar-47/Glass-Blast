@@ -143,3 +143,40 @@ of a prop, and the screen draws its own glass instead.
 
 Verified against the export: the token values and the component shapes. Not verified: how any
 of it looks on a real screen — that still needs a device.
+
+
+
+## The upgraded edition: colour and light
+
+The fourth export keeps the layout and re-lights it. Everything below is in `GlassTheme.kt`
+unless it is the cell itself, which is in `GlassSurface.kt`.
+
+- **The canvas.** `Modifier.auroraBackground` is now `@Composable`: it loads the export's
+  fantasy backdrop, cover-fits it, and lays four washes over it — a plum rectangle, a violet
+  ellipse across the middle, the four nebula pools and a soft inner bloom — then draws the
+  stars, whose positions, tints and sizes are data in `GlassStars`. The photograph is the one
+  place a bitmap replaces a drawn gradient, because it is a horizon rather than a colour.
+- **The panels.** `glassPanelBrush` is the export's `purple-glass`: lilac 34%, violet 24% and
+  deep indigo 40% along one diagonal. The fill is its mid tone and the rim is near-white at
+  84%, so a pane has a lit edge rather than a lavender one. Cards and pills catch the light
+  along their top edge with a gloss drawn across their upper 45% and 38%.
+- **The action.** `glassCtaBrush` is `purple-cta`: a lit lilac crown fading through violet
+  to deep indigo, with a 2dp white rim, a 16dp glow and a 44% gloss, and a white label.
+- **The cell.** `paintCell` draws the export's 4-facet pyramid: the family's three tones
+  along the body's 155° diagonal, a four-quadrant conic bevel (bright top-left, shadowed
+  bottom-right), the raised inner gem table at 19% inset with its own hairline and specular
+  gleam, a near-white rim, the inner bottom-right shadow, and the jewel's own coloured glow.
+  The jewel tones are the export's: sapphire #4CC3FF→#0E7BFF→#003CC2, ruby
+  #FF5C8A→#F00C42→#9E0025, amber #FFEA59→#FFA200→#CC5C00, emerald
+  #4AF788→#05C758→#007A33, amethyst #E879F9→#9D1EFF→#5806A8, cyan
+  #6FF4FF→#00C8EA→#007494.
+- **The board and its cues.** Wells are the export's recessed violet with a violet hairline;
+  the board's panel is the tray gradient with a 2dp near-white rim; a valid drop is a green
+  radial wash with a dashed rim and an invalid one the same in red; the falling ghost is a
+  violet radial wash with a dashed lavender rim; a line about to clear gets a wide
+  lavender-white halo behind its ring.
+- **The type.** Every style carries the export's embossed drop shadow — two lines for the big
+  type, one for the small — applied once in `GlassType`.
+
+Not verified: how any of it looks on a device, and whether the photograph's own darkness sits
+well under the plum wash. The light-polarity canvas keeps the same photograph at 28% strength.
