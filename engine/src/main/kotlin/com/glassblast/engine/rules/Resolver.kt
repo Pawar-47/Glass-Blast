@@ -294,7 +294,7 @@ object Resolver {
                 val cracked = ArrayList<Coord>()
                 for (origin in cleared) {
                     for (offset in neighbourOffsets) {
-                        val coord = Coord(origin.x + offset.dx, origin.y + offset.dy)
+                        val coord = Coord(origin.x + offset.x, origin.y + offset.y)
                         if (!board.inBounds(coord.x, coord.y)) continue
                         val cell = board.cellAt(coord)
                         if (cell.isEmpty) continue

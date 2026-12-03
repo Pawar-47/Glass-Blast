@@ -37,7 +37,7 @@ object DailyChallenge {
         boardSize = boardSize,
         undosAllowed = 2,
         title = GameMode.DAILY.displayName,
-        subtitle = "Shared puzzle · $keyFor(date)",
+        subtitle = "Shared puzzle · ${keyFor(date)}",
     )
 
     /**

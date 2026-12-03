@@ -235,7 +235,7 @@ class GameEngine(
         val result = LinkedHashMap<Coord, Cell>()
         for (coord in placed) {
             for (offset in NEIGHBOURS) {
-                val target = Coord(coord.x + offset.dx, coord.y + offset.dy)
+                val target = Coord(coord.x + offset.x, coord.y + offset.y)
                 if (!after.inBounds(target.x, target.y)) continue
                 val cell = after.cellAt(target)
                 if (cell.isEmpty) continue
