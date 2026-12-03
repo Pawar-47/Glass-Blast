@@ -63,6 +63,8 @@ fun GlassPrimaryButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
+    /** Drawn art before the label, for the jewel glyphs the latest export uses. */
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val palette = GlassTheme.palette
     val interaction = remember { MutableInteractionSource() }
@@ -106,6 +108,10 @@ fun GlassPrimaryButton(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (leading != null) {
+                leading()
+                Spacer(Modifier.width(GlassSpacing.sm))
+            }
             if (icon != null) {
                 Icon(
                     imageVector = icon,

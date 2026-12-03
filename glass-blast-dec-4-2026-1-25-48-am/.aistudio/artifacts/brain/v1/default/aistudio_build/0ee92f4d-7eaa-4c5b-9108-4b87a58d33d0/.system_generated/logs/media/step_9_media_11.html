@@ -1,0 +1,431 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Glass Blast — Falling Blocks Mode</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#C084FC',
+        'success': '#34D399',
+        'warning': '#FBBF24',
+        'glass-ruby': '#F43F5E',
+        'glass-ruby-edge': '#FDA4AF',
+        'glass-ruby-deep': '#9F1239',
+        'glass-sapphire': '#3B82F6',
+        'glass-sapphire-edge': '#93C5FD',
+        'glass-sapphire-deep': '#1D4ED8',
+        'glass-emerald': '#10B981',
+        'glass-emerald-edge': '#6EE7B7',
+        'glass-emerald-deep': '#047857',
+        'glass-amber': '#F59E0B',
+        'glass-amber-edge': '#FDE68A',
+        'glass-amber-deep': '#B45309',
+        'glass-amethyst': '#8B5CF6',
+        'glass-amethyst-edge': '#DDD6FE',
+        'glass-amethyst-deep': '#5B21B6',
+        'glass-cyan': '#06B6D4',
+        'glass-cyan-edge': '#A5F3FC',
+        'glass-cyan-deep': '#0E7490',
+        'light-primary': '#5B21B6',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#7C3AED',
+        'light-on-primary-container': '#F3E8FF',
+        'light-secondary': '#6B21A8',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E9D5FF',
+        'light-on-secondary-container': '#2E1065',
+        'light-tertiary': '#5F3503',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDCBF',
+        'light-on-tertiary-container': '#4B2800',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF5FF',
+        'light-on-background': '#1E1035',
+        'light-surface': '#FAF5FF',
+        'light-surface-dim': '#E9D5FF',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3E8FF',
+        'light-surface-container': '#E9D5FF',
+        'light-surface-container-high': '#DDD6FE',
+        'light-surface-container-highest': '#C4B5FD',
+        'light-on-surface': '#1E1035',
+        'light-surface-variant': '#E9D5FF',
+        'light-on-surface-variant': '#4C1D95',
+        'light-outline': '#7E22CE',
+        'light-outline-variant': '#C084FC',
+        'light-inverse-surface': '#2E1065',
+        'light-inverse-on-surface': '#FAF5FF',
+        'light-inverse-primary': '#C084FC',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#7C3AED',
+        'dark-on-primary': '#FFFFFF',
+        'dark-primary-container': '#4C1D95',
+        'dark-on-primary-container': '#F3E8FF',
+        'dark-secondary': '#D8B4FE',
+        'dark-on-secondary': '#2E1065',
+        'dark-secondary-container': '#3B0764',
+        'dark-on-secondary-container': '#F3E8FF',
+        'dark-tertiary': '#FBBF24',
+        'dark-on-tertiary': '#451A03',
+        'dark-tertiary-container': '#581C87',
+        'dark-on-tertiary-container': '#FEF3C7',
+        'dark-error': '#FDA4AF',
+        'dark-on-error': '#4C0519',
+        'dark-error-container': '#881337',
+        'dark-on-error-container': '#FFE4E6',
+        'dark-background': '#13072B',
+        'dark-on-background': '#FFFFFF',
+        'dark-surface': '#13072B',
+        'dark-surface-dim': '#0B041A',
+        'dark-surface-bright': '#4C1D95',
+        'dark-surface-container-lowest': '#1A0B3B',
+        'dark-surface-container-low': '#24104F',
+        'dark-surface-container': '#2E1563',
+        'dark-surface-container-high': '#3B1C7A',
+        'dark-surface-container-highest': '#4C1D95',
+        'dark-on-surface': '#FFFFFF',
+        'dark-surface-variant': '#3B1C7A',
+        'dark-on-surface-variant': '#E9D5FF',
+        'dark-outline': '#C084FC',
+        'dark-outline-variant': '#A855F7',
+        'dark-inverse-surface': '#F3E8FF',
+        'dark-inverse-on-surface': '#13072B',
+        'dark-inverse-primary': '#7C3AED',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'score': ['"Spline Sans Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'score-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'score-md': ['18px', { lineHeight: '22px', letterSpacing: '-0.25px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '110ms',
+        'surface-enter': '280ms',
+        'surface-exit': '180ms',
+        'piece-pickup': '80ms',
+        'piece-snap': '160ms',
+        'line-clear': '300ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'piece-pickup': '0ms',
+        'piece-snap': '0ms',
+        'line-clear': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+        'piece-pickup': 'cubic-bezier(0.2, 0.9, 0.3, 1)',
+        'piece-snap': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+        'line-clear': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Spline+Sans+Mono:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .purple-dream-bg {
+      background-color: #13072B;
+      background-image:
+        linear-gradient(180deg, rgba(16, 5, 38, 0.56) 0%, rgba(24, 8, 56, 0.52) 48%, rgba(16, 5, 38, 0.66) 100%),
+        url('https://lh3.googleusercontent.com/aida/ALJJyrAgyu8geVSFQD5opXQlUEMgkFCTJCUP3CRYt45tG5BZcA7N33esarUY5V80BVdVf_H_nFoOXvTT4PAqGJoDsPPTiTQG6SKWsmCO8Qtz7TsF_VOm3EsawTohrXp0mEpEJ-a2jSWsuXHTYtT1mARaJg_DpY3DJCj6fSEBRJJ62HW-iu9CcaHJN4rcYY8Yz2CNQpQWnj61b8xLhLqIj6crb_ckWBqiEZeKlNnx5_Npwy9u5jiD3CuT8_mjOgtf_ED8Mg');
+      background-size: cover;
+      background-position: center;
+    }
+    .purple-glass {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.20) 0%, rgba(109, 40, 217, 0.15) 50%, rgba(46, 16, 101, 0.28) 100%);
+      backdrop-filter: blur(8px) saturate(185%);
+      -webkit-backdrop-filter: blur(8px) saturate(185%);
+      border: 1.5px solid rgba(255, 255, 255, 0.78);
+      box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.85), inset 0 -2px 6px rgba(19, 7, 43, 0.25), 0 8px 24px -4px rgba(11, 4, 26, 0.45), 0 0 20px rgba(192, 132, 252, 0.35);
+    }
+    .purple-cta {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(192, 132, 252, 0.75) 0%, rgba(147, 51, 234, 0.84) 48%, rgba(91, 33, 182, 0.90) 100%);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 2px solid rgba(255, 255, 255, 0.90);
+      box-shadow: inset 0 3px 4px rgba(255, 255, 255, 0.92), inset 0 -3px 8px rgba(46, 16, 101, 0.55), 0 0 28px rgba(192, 132, 252, 0.85);
+    }
+    .purple-cta::before {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 8px;
+      right: 8px;
+      height: 36%;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.03) 100%);
+      pointer-events: none;
+    }
+    .board-well {
+      background: rgba(19, 7, 43, 0.55);
+      border: 1px solid rgba(192, 132, 252, 0.16);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.48);
+    }
+    .ghost-drop {
+      border: 1.5px dashed rgba(216, 180, 254, 0.78);
+      background: rgba(168, 85, 247, 0.18);
+    }
+  
+    .glass-cell {
+      position: relative;
+      overflow: hidden;
+      border-top: 2px solid rgba(255, 255, 255, 0.96);
+      border-left: 2px solid rgba(255, 255, 255, 0.85);
+      border-right: 2px solid rgba(0, 0, 0, 0.28);
+      border-bottom: 3px solid rgba(0, 0, 0, 0.45);
+    }
+    .glass-cell::before {
+      content: "";
+      position: absolute;
+      top: 1px;
+      left: 3px;
+      right: 3px;
+      height: 24%;
+      border-radius: 3px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.0) 100%);
+      pointer-events: none;
+    }
+    .glass-cell::after {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      border: 1.5px solid rgba(255, 255, 255, 0.56);
+      border-radius: 3px;
+      box-shadow: inset 0 1.5px 3px rgba(255, 255, 255, 0.55), inset 0 -2px 4px rgba(0, 0, 0, 0.42);
+      pointer-events: none;
+    }
+    .glass-cell.bg-glass-sapphire {
+      background: linear-gradient(160deg, #00A6FF 0%, #0066FF 48%, #0038B8 100%) !important;
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.95), 0 0 16px rgba(0, 140, 255, 0.80);
+    }
+    .glass-cell.bg-glass-ruby {
+      background: linear-gradient(160deg, #FF3366 0%, #EE0033 48%, #9E0022 100%) !important;
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.95), 0 0 16px rgba(255, 26, 75, 0.80);
+    }
+    .glass-cell.bg-glass-amber {
+      background: linear-gradient(160deg, #FFE033 0%, #FF9900 48%, #CC5500 100%) !important;
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.96), 0 0 16px rgba(255, 170, 0, 0.80);
+    }
+    .glass-cell.bg-glass-emerald {
+      background: linear-gradient(160deg, #1EFF7A 0%, #00C846 48%, #00802B 100%) !important;
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.95), 0 0 16px rgba(0, 220, 90, 0.80);
+    }
+    .glass-cell.bg-glass-amethyst {
+      background: linear-gradient(160deg, #D94DFF 0%, #9900FF 48%, #5A00A3 100%) !important;
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.95), 0 0 16px rgba(180, 50, 255, 0.82);
+    }
+    .glass-cell.bg-glass-cyan {
+      background: linear-gradient(160deg, #33F6FF 0%, #00C4E6 48%, #007A99 100%) !important;
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.95), 0 0 16px rgba(0, 225, 255, 0.80);
+    }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased purple-dream-bg">
+  <div class="min-h-[884px] max-w-md mx-auto px-page-margin pt-gutter-md pb-gutter-lg flex flex-col justify-between gap-gutter-sm" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Falling Blocks Top HUD -->
+    <header class="flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="inline-flex items-center px-gutter-md py-gutter-xs rounded-full purple-glass font-label text-label-sm text-dark-on-surface" data-design-text-token="label-sm">
+          Falling Blocks
+        </span>
+        <span class="inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-dark-tertiary-container border border-dark-outline/40 text-dark-on-tertiary-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">
+          Speed 1.4x
+        </span>
+      </div>
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Pause falling blocks" class="inline-flex items-center justify-center w-12 h-12 rounded-full purple-glass text-dark-on-surface active:scale-95 transition-transform duration-state-change ease-state-change">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">pause</span>
+      </button>
+    </header>
+
+    <!-- Vertical Gravity Board + Side Preview/Stats Rail -->
+    <main class="grid grid-cols-12 gap-gutter-sm items-center">
+      <!-- 8x10 Gravity Well -->
+      <section aria-label="Falling Blocks Board" class="col-span-8 p-gutter-sm rounded-xl purple-glass">
+        <div class="grid grid-cols-8 gap-1">
+          <!-- Row 1 (Falling T-Piece) -->
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs glass-cell bg-glass-sapphire"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <!-- Row 2 -->
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs glass-cell bg-glass-sapphire"></div>
+          <div class="aspect-square rounded-xs glass-cell bg-glass-sapphire"></div>
+          <div class="aspect-square rounded-xs glass-cell bg-glass-sapphire"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <!-- Row 3 -->
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <!-- Row 4 -->
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <!-- Row 5 (Ghost landing indicator) -->
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs ghost-drop"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <!-- Row 6 -->
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs ghost-drop"></div>
+          <div class="aspect-square rounded-xs ghost-drop"></div>
+          <div class="aspect-square rounded-xs ghost-drop"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <!-- Row 7 -->
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs glass-cell bg-glass-ruby"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs glass-cell bg-glass-amber"></div>
+          <div class="aspect-square rounded-xs glass-cell bg-glass-amber"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <!-- Row 8 -->
+          <div class="aspect-square rounded-xs glass-cell bg-glass-emerald"></div>
+          <div class="aspect-square rounded-xs glass-cell bg-glass-ruby"></div>
+          <div class="aspect-square rounded-xs glass-cell bg-glass-ruby"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+          <div class="aspect-square rounded-xs glass-cell bg-glass-sapphire"></div>
+          <div class="aspect-square rounded-xs glass-cell bg-glass-amber"></div>
+          <div class="aspect-square rounded-xs glass-cell bg-glass-amethyst"></div>
+          <div class="aspect-square rounded-xs glass-cell bg-glass-amethyst"></div>
+          <!-- Row 9 -->
+          <div class="aspect-square rounded-xs glass-cell bg-glass-emerald"></div>
+          <div class="aspect-square rounded-xs glass-cell bg-glass-emerald"></div>
+          <div class="aspect-square rounded-xs glass-cell bg-glass-ruby"></div>
+          <div class="aspect-square rounded-xs glass-cell bg-glass-sapphire"></div>
+          <div class="aspect-square rounded-xs glass-cell bg-glass-sapphire"></div>
+          <div class="aspect-square rounded-xs glass-cell bg-glass-sapphire"></div>
+          <div class="aspect-square rounded-xs glass-cell bg-glass-amethyst"></div>
+          <div class="aspect-square rounded-xs board-well"></div>
+        </div>
+      </section>
+
+      <!-- Side Rail: Next Piece + Score + Level -->
+      <aside class="col-span-4 flex flex-col gap-gutter-sm">
+        <div class="rounded-lg purple-glass p-gutter-md flex flex-col items-center gap-gutter-sm">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Next</span>
+          <div class="grid grid-cols-2 gap-1">
+            <div class="w-4 h-4 rounded-xs glass-cell bg-glass-amber"></div>
+            <div class="w-4 h-4 rounded-xs glass-cell bg-glass-amber"></div>
+            <div class="w-4 h-4 rounded-xs glass-cell bg-glass-amber"></div>
+            <div class="w-4 h-4 rounded-xs glass-cell bg-glass-amber"></div>
+          </div>
+        </div>
+
+        <div class="rounded-lg purple-glass p-gutter-md flex flex-col items-center text-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-dark-tertiary text-title-lg" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">emoji_events</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Score</span>
+          <span data-design-text-token="score-md" class="font-score text-score-md text-dark-on-surface tabular-nums">8,940</span>
+        </div>
+
+        <div class="rounded-lg purple-glass p-gutter-md flex flex-col items-center text-center gap-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Level</span>
+          <span data-design-text-token="score-md" class="font-score text-score-md text-dark-on-surface tabular-nums">06</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">34 Lines</span>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Arcade Touch Controls -->
+    <footer class="grid grid-cols-4 gap-gutter-sm">
+      <button type="button" aria-label="Move left" class="min-h-[56px] rounded-full purple-glass flex items-center justify-center text-dark-on-surface active:scale-95 transition-transform duration-state-change ease-state-change">
+        <span class="material-symbols-outlined text-headline-md" aria-hidden="true">chevron_left</span>
+      </button>
+      <button type="button" aria-label="Rotate piece" class="min-h-[56px] rounded-full purple-glass flex items-center justify-center text-dark-on-surface active:scale-95 transition-transform duration-state-change ease-state-change">
+        <span class="material-symbols-outlined text-headline-md" aria-hidden="true">rotate_right</span>
+      </button>
+      <button type="button" aria-label="Move right" class="min-h-[56px] rounded-full purple-glass flex items-center justify-center text-dark-on-surface active:scale-95 transition-transform duration-state-change ease-state-change">
+        <span class="material-symbols-outlined text-headline-md" aria-hidden="true">chevron_right</span>
+      </button>
+      <button type="button" aria-label="Hard drop" class="min-h-[56px] rounded-full purple-cta flex items-center justify-center text-dark-on-primary active:scale-95 transition-transform duration-state-change ease-state-change">
+        <span class="material-symbols-outlined text-headline-md" aria-hidden="true">vertical_align_bottom</span>
+      </button>
+    </footer>
+
+  </div>
+
+
+</body></html>

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Drop shadow under 2x2 L-cluster -->
+    <path
+        android:pathData="M31,34 L54,34 L54,56 L77,56 L77,79 L31,79 Z"
+        android:fillColor="#55000000" />
+
+    <!-- Top-left Sapphire Beveled Glass Block (29,30 -> 51,52) -->
+    <path android:pathData="M31,29 L49,29 Q51,29 51,31 L51,49 Q51,51 49,51 L31,51 Q29,51 29,49 L29,31 Q29,29 31,29 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="29"
+                android:startY="29"
+                android:endX="51"
+                android:endY="51"
+                android:type="linear">
+                <item android:color="#00B4FF" android:offset="0.0" />
+                <item android:color="#0066FF" android:offset="0.5" />
+                <item android:color="#0038B8" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M31,30.5 L49,30.5 L49,36 L31,36 Z"
+        android:fillColor="#88FFFFFF" />
+    <path
+        android:pathData="M32,32 L48,32 L48,48 L32,48 Z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#99FFFFFF"
+        android:fillColor="#00000000" />
+
+    <!-- Bottom-left Emerald Beveled Glass Block (29,54 -> 51,76) -->
+    <path android:pathData="M31,54 L49,54 Q51,54 51,56 L51,74 Q51,76 49,76 L31,76 Q29,76 29,74 L29,56 Q29,54 31,54 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="29"
+                android:startY="54"
+                android:endX="51"
+                android:endY="76"
+                android:type="linear">
+                <item android:color="#33FF88" android:offset="0.0" />
+                <item android:color="#00C846" android:offset="0.5" />
+                <item android:color="#007A29" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M31,55.5 L49,55.5 L49,61 L31,61 Z"
+        android:fillColor="#88FFFFFF" />
+    <path
+        android:pathData="M32,57 L48,57 L48,73 L32,73 Z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#99FFFFFF"
+        android:fillColor="#00000000" />
+
+    <!-- Bottom-right Amber Gold Beveled Glass Block (54,54 -> 76,76) -->
+    <path android:pathData="M56,54 L74,54 Q76,54 76,56 L76,74 Q76,76 74,76 L56,76 Q54,76 54,74 L54,56 Q54,54 56,54 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="54"
+                android:startY="54"
+                android:endX="76"
+                android:endY="76"
+                android:type="linear">
+                <item android:color="#FFE44D" android:offset="0.0" />
+                <item android:color="#FF9900" android:offset="0.5" />
+                <item android:color="#CC5500" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M56,55.5 L74,55.5 L74,61 L56,61 Z"
+        android:fillColor="#99FFFFFF" />
+    <path
+        android:pathData="M57,57 L73,57 L73,73 L57,73 Z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#99FFFFFF"
+        android:fillColor="#00000000" />
+
+    <!-- Floating Top-right Ruby Diamond Gem (56,31 -> 74,49) -->
+    <path android:pathData="M65,28 L76,39 L65,50 L54,39 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="54"
+                android:startY="28"
+                android:endX="76"
+                android:endY="50"
+                android:type="linear">
+                <item android:color="#FF5588" android:offset="0.0" />
+                <item android:color="#EE0033" android:offset="0.55" />
+                <item android:color="#9E0022" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M65,28 L76,39 L65,50 L54,39 Z"
+        android:strokeWidth="1.4"
+        android:strokeColor="#EEFFFFFF"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M65,30 L71,39 L65,39 L59,39 Z"
+        android:fillColor="#66FFFFFF" />
+
+    <!-- Lens Flare Sparkle -->
+    <path
+        android:pathData="M74,24 L75.5,28.5 L80,30 L75.5,31.5 L74,36 L72.5,31.5 L68,30 L72.5,28.5 Z"
+        android:fillColor="#FFFFFF" />
+</vector>
