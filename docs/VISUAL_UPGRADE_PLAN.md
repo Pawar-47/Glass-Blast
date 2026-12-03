@@ -61,7 +61,8 @@ This branch begins the first visual pass:
 
 CI checkpoint:
 - Run #43 passed, including the engine tests, app tests and debug APK assembly, after fixing two Kotlin compilation errors from the first pass.
-- A new CI run is required for this second presentation batch.
+- Run #45 passed with the new Compose-drawn crystal trophy and results-screen integration; engine tests, app tests and debug APK assembly all succeeded.
+- Commit 7135112 adds the final run-streak statistic and synchronizes this asset documentation. A fresh CI run is being triggered for that final checkpoint.
 
 These are Compose-rendered material improvements, not the final Blender 3D asset pipeline. They must be visually reviewed on an actual device before being considered accepted.
 
