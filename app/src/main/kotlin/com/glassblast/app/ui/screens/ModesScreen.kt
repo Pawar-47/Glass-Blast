@@ -60,36 +60,38 @@ fun ModesScreen(ui: UiState, viewModel: GameViewModel) {
 
         ModeCard(
             title = GameMode.CLASSIC.displayName,
-            tagline = GameMode.CLASSIC.tagline,
+            tagline = "8×8 strategy · Place 3-piece sets",
             detail = "Best ${formatScore(ui.stored.bestScore)}",
             colors = listOf(GlassColor.CYAN, GlassColor.SAPPHIRE, GlassColor.EMERALD, GlassColor.RUBY),
             onClick = { viewModel.startClassic() },
         )
         ModeCard(
             title = GameMode.CASCADE.displayName,
-            tagline = GameMode.CASCADE.tagline,
+            tagline = "Gravity drop · Rotate & speed up",
             detail = "${ui.stored.cascadeHighestLevel} of " +
                 "${CascadeLibrary.levels.size} descents cleared",
             colors = listOf(GlassColor.CYAN, GlassColor.RUBY, GlassColor.CYAN, GlassColor.AMBER),
             onClick = { viewModel.openCascade() },
         )
         ModeCard(
-            title = GameMode.JOURNEY.displayName,
-            tagline = GameMode.JOURNEY.tagline,
+            title = "Adventure Journey",
+            tagline = "${ui.stored.highestLevelCompleted} of ${LevelLibrary.levels.size} levels · " +
+                "Black Hole & Ice stages",
             detail = "${ui.stored.highestLevelCompleted} of ${LevelLibrary.levels.size} levels cleared",
             colors = listOf(GlassColor.AMBER, GlassColor.AMBER, GlassColor.EMERALD, GlassColor.EMERALD),
             onClick = { viewModel.openJourney() },
         )
         ModeCard(
             title = GameMode.DAILY.displayName,
-            tagline = GameMode.DAILY.tagline,
+            tagline = ui.dailyPlayedScore?.let { "Today's puzzle · played, $it points" }
+                ?: "Today's puzzle · ${ui.stored.dailyStreak}-day streak",
             detail = ui.dailyPlayedScore?.let { "Today's score $it" } ?: "Not played yet today",
             colors = listOf(GlassColor.RUBY, GlassColor.AMETHYST, GlassColor.CYAN, GlassColor.SAPPHIRE),
             onClick = { viewModel.openDaily() },
         )
         ModeCard(
-            title = GameMode.ZEN.displayName,
-            tagline = GameMode.ZEN.tagline,
+            title = "Zen Flow",
+            tagline = "No timer · Calm lavender relaxation",
             detail = "No game over · unlimited undo",
             colors = listOf(GlassColor.EMERALD, GlassColor.CYAN, GlassColor.SAPPHIRE, GlassColor.AMETHYST),
             onClick = { viewModel.startZen() },
