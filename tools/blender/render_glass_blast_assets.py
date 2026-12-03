@@ -86,14 +86,14 @@ def metal_material(name, color, metallic=0.86, roughness=0.2):
 
 def faceted_gem(name, location, scale, material):
     # A proper brilliant-cut silhouette: broad table, crown, narrow girdle and a deep pavilion.
-    sides = 12
+    sides = 8
     rings = (
-        (0.20, 0.46),   # small table
-        (0.42, 0.26),   # crown upper edge
-        (0.58, 0.02),   # broad girdle
-        (0.39, -0.18),  # upper pavilion
-        (0.20, -0.39),  # lower pavilion
-        (0.025, -0.56), # culet
+        (0.11, 0.56),   # small table
+        (0.34, 0.32),   # steep crown
+        (0.56, 0.02),   # broad girdle
+        (0.40, -0.22),  # upper pavilion
+        (0.22, -0.52),  # lower pavilion
+        (0.018, -0.78), # pointed culet
     )
     vertices = []
     for ring_index, (radius, z) in enumerate(rings):
@@ -129,7 +129,7 @@ def faceted_gem(name, location, scale, material):
     obj.rotation_euler[0] = math.pi / 2.0
     # A slight three-quarter turn reveals pavilion depth instead of presenting a flat
     # bright table directly to the camera.
-    obj.rotation_euler[1] = math.radians(17.0)
+    obj.rotation_euler[1] = math.radians(29.0)
     obj.scale = scale
     variants = facet_materials(name, material)
     for variant in variants:
@@ -154,6 +154,36 @@ def cylinder(name, radius, depth, location, material, bevel=0.04):
         modifier.width = bevel
         modifier.segments = 3
         obj.modifiers.new("Weighted normals", "WEIGHTED_NORMAL")
+    return obj
+
+
+def ribbon_tail(name, center_x, material):
+    """A bevelled medal ribbon tail, placed behind the coin and visible below it."""
+    width = 0.17
+    points = (
+        (-width, 0.30),
+        (width, 0.30),
+        (width, -0.78),
+        (0.0, -0.60),
+        (-width, -0.78),
+    )
+    front_y, back_y = 0.06, 0.24
+    vertices = [(center_x + x, y, z) for y in (front_y, back_y) for x, z in points]
+    count = len(points)
+    faces = [tuple(range(count)), tuple(reversed(range(count, count * 2)))]
+    for i in range(count):
+        nxt = (i + 1) % count
+        faces.append((i, nxt, count + nxt, count + i))
+    mesh = bpy.data.meshes.new(name + " ribbon mesh")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.materials.append(material)
+    mesh.update()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    bevel = obj.modifiers.new("Softly bevelled ribbon edges", "BEVEL")
+    bevel.width = 0.025
+    bevel.segments = 3
+    obj.modifiers.new("Ribbon weighted normals", "WEIGHTED_NORMAL")
     return obj
 
 
@@ -290,6 +320,8 @@ def render_medallion(output, resolution):
     gold = metal_material("Medal warm gold", (0.98, 0.64, 0.16))
     purple = (0.38, 0.08, 0.94)
     blue = (0.04, 0.32, 0.98)
+    ribbon_tail("Left amethyst award ribbon", -0.40, metal_material("Violet ribbon satin", (0.30, 0.08, 0.72), 0.42, 0.28))
+    ribbon_tail("Right sapphire award ribbon", 0.40, metal_material("Sapphire ribbon satin", (0.035, 0.25, 0.78), 0.42, 0.28))
     outer = cylinder("Medal outer rim", 1.0, 0.20, (0, 0, 0), gold, 0.06)
     outer.rotation_euler[0] = math.pi / 2.0
     inner = cylinder("Medal inner face", 0.84, 0.22, (0, -0.12, 0), metal_material("Medal inset", (0.36, 0.14, 0.66), 0.72, 0.24), 0.035)
