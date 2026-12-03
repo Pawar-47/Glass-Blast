@@ -49,15 +49,12 @@ def glass_material(name, color):
     material.use_nodes = True
     shader = material.node_tree.nodes.get("Principled BSDF")
     set_socket(shader, ("Base Color",), (*color, 1.0))
-    set_socket(shader, ("Metallic",), 0.08)
-    set_socket(shader, ("Roughness",), 0.085)
+    set_socket(shader, ("Metallic",), 0.0)
+    set_socket(shader, ("Roughness",), 0.025)
     set_socket(shader, ("IOR",), 1.48)
-    # Eevee's transparent film does not reproduce full path-traced refraction reliably.
-    # Keep a restrained transmission component and let the polished, saturated facets
-    # carry the readable optical-glass appearance at mobile icon scale.
-    set_socket(shader, ("Transmission Weight", "Transmission"), 0.12)
-    set_socket(shader, ("Coat Weight", "Clearcoat"), 0.88)
-    set_socket(shader, ("Coat Roughness", "Clearcoat Roughness"), 0.045)
+    set_socket(shader, ("Transmission Weight", "Transmission"), 1.0)
+    set_socket(shader, ("Coat Weight", "Clearcoat"), 0.18)
+    set_socket(shader, ("Coat Roughness", "Clearcoat Roughness"), 0.025)
     return material
 
 
@@ -124,6 +121,9 @@ def faceted_gem(name, location, scale, material):
     bpy.context.collection.objects.link(obj)
     obj.location = location
     obj.rotation_euler[0] = math.pi / 2.0
+    # A slight three-quarter turn reveals pavilion depth instead of presenting a flat
+    # bright table directly to the camera.
+    obj.rotation_euler[1] = math.radians(17.0)
     obj.scale = scale
     variants = facet_materials(name, material)
     for variant in variants:
@@ -132,10 +132,9 @@ def faceted_gem(name, location, scale, material):
         polygon.material_index = tag
         polygon.use_smooth = False
     bevel = obj.modifiers.new("Precision facet edge glints", "BEVEL")
-    bevel.width = 0.006
+    bevel.width = 0.003
     bevel.segments = 2
     bevel.limit_method = "ANGLE"
-    obj.modifiers.new("Weighted facet normals", "WEIGHTED_NORMAL")
     return obj
 
 
@@ -202,8 +201,10 @@ def setup_camera(target=(0, 0, 0), distance=8.0, height=1.3, ortho=4.0):
 
 def setup_render(path, resolution):
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
-    scene.eevee.taa_render_samples = 96
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 48
+    scene.cycles.use_denoising = True
     scene.render.resolution_x = resolution
     scene.render.resolution_y = resolution
     scene.render.resolution_percentage = 100
@@ -211,6 +212,8 @@ def setup_render(path, resolution):
     scene.render.image_settings.color_mode = "RGBA"
     scene.render.film_transparent = True
     scene.view_settings.view_transform = "AgX"
+    scene.render.image_settings.color_depth = "8"
+    scene.render.film_transparent = True
     scene.render.filepath = path
     scene.world.color = (0.018, 0.008, 0.045)
 
@@ -250,7 +253,16 @@ def render_trophy(output, resolution):
     cylinder("Trophy neck", 0.22, 0.28, (0, 0, 0.28), gold)
     cylinder("Trophy foot", 0.55, 0.16, (0, 0, 0.12), gold_light)
     cylinder("Trophy plinth", 0.72, 0.18, (0, 0, -0.02), gold)
-    faceted_gem("Amethyst trophy inset", (0, -0.51, 0.84), (0.32, 0.22, 0.32), amethyst)
+    # Rolled rim and engraved collar give the cup a crafted, premium silhouette.
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.60, minor_radius=0.045, major_segments=96, minor_segments=20, location=(0, 0, 1.17))
+    bpy.context.object.name = "Polished trophy rolled lip"
+    bpy.context.object.data.materials.append(gold)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.25, minor_radius=0.035, major_segments=72, minor_segments=16, location=(0, 0, 0.38))
+    bpy.context.object.name = "Trophy neck collar"
+    bpy.context.object.data.materials.append(gold_light)
+    faceted_gem("Amethyst trophy centrepiece", (0, -0.55, 0.88), (0.43, 0.30, 0.43), amethyst)
+    faceted_gem("Left sapphire trophy accent", (-0.34, -0.48, 0.66), (0.13, 0.12, 0.13), (0.04, 0.30, 0.95))
+    faceted_gem("Right sapphire trophy accent", (0.34, -0.48, 0.66), (0.13, 0.12, 0.13), (0.04, 0.30, 0.95))
     area_light("Gold key softbox", (-3.0, -4.0, 4.0), 950, (1.0, 0.72, 0.38), 3.5)
     area_light("Cool edge softbox", (3.0, 1.2, 2.5), 1150, (0.52, 0.48, 1.0), 2.8)
     area_light("Top highlight", (0.0, -1.0, 5.0), 650, (1.0, 0.9, 0.68), 2.0)
