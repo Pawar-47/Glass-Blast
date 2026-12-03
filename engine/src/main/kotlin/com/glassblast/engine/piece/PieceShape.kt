@@ -1,5 +1,6 @@
-package com.glassblast.engine.core
+package com.glassblast.engine.piece
 
+import com.glassblast.engine.core.Cell
 import com.glassblast.engine.glass.GlassColor
 import com.glassblast.engine.glass.GlassMaterial
 

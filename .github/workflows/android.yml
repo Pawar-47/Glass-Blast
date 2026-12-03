@@ -35,25 +35,29 @@ jobs:
           gradle :engine:test --no-daemon --continue --console=plain 2>&1 \
             | tee engine-build.log
 
-      # Compiler output is long and its most useful lines sit at the top of the log, which a
-      # tail-based reader never sees. Print a compact, de-duplicated summary at the end so a
-      # failure is diagnosable from the last screenful of the run.
+      # Compiler output is long, and a reader of the job log only ever sees the last screen.
+      # Summarise: which files are failing, what the first errors actually say, and how many
+      # there are. The first error is usually the root cause; the rest are its cascade.
       - name: Compiler and test diagnostics
         if: always()
         run: |
-          echo "===== KOTLIN ERRORS (unique) ====="
-          if [ -f engine-build.log ]; then
-            grep -E "^e: " engine-build.log \
-              | sed -E 's#^e: file://[^ ]*/GlassBlast/##' \
-              | sort -u | head -120 || true
-            echo "===== ERROR COUNT ====="
-            grep -cE "^e: " engine-build.log || true
-            echo "===== TEST FAILURES ====="
-            grep -E "FAILED|Tests? .*failed|AssertionError|expected:|What went wrong" engine-build.log \
-              | head -60 || true
-          else
+          if [ ! -f engine-build.log ]; then
             echo "no build log was produced"
+            exit 0
           fi
+          echo "===== ERRORS BY FILE ====="
+          grep -E "^e: " engine-build.log \
+            | sed -E 's#^e: file://[^ ]*/GlassBlast/##; s#:[0-9]+:[0-9]+ .*##' \
+            | sort | uniq -c | sort -rn | head -12 || true
+          echo "===== FIRST ERRORS ====="
+          grep -E "^e: " engine-build.log \
+            | sed -E 's#^e: file://[^ ]*/GlassBlast/##' \
+            | head -8 || true
+          echo "===== TOTAL ERRORS ====="
+          grep -cE "^e: " engine-build.log || true
+          echo "===== TEST FAILURES ====="
+          grep -E "^[A-Za-z].*(FAILED|failed)$|AssertionError|expected:<|What went wrong" \
+            engine-build.log | head -12 || true
 
       - name: Assemble debug APK
         if: success()
@@ -64,14 +68,20 @@ jobs:
       - name: App compiler diagnostics
         if: always()
         run: |
-          if [ -f app-build.log ]; then
-            echo "===== APP KOTLIN ERRORS (unique) ====="
-            grep -E "^e: " app-build.log \
-              | sed -E 's#^e: file://[^ ]*/GlassBlast/##' \
-              | sort -u | head -120 || true
-            echo "===== APP ERROR COUNT ====="
-            grep -cE "^e: " app-build.log || true
+          if [ ! -f app-build.log ]; then
+            echo "no app build log was produced"
+            exit 0
           fi
+          echo "===== APP ERRORS BY FILE ====="
+          grep -E "^e: " app-build.log \
+            | sed -E 's#^e: file://[^ ]*/GlassBlast/##; s#:[0-9]+:[0-9]+ .*##' \
+            | sort | uniq -c | sort -rn | head -12 || true
+          echo "===== APP FIRST ERRORS ====="
+          grep -E "^e: " app-build.log \
+            | sed -E 's#^e: file://[^ ]*/GlassBlast/##' \
+            | head -8 || true
+          echo "===== APP TOTAL ERRORS ====="
+          grep -cE "^e: " app-build.log || true
 
       - name: Upload debug APK
         if: success()
