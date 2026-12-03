@@ -31,6 +31,23 @@ Prefer a hybrid offline-friendly pipeline:
 - Prototype Filament only if pre-rendered artwork cannot meet the visual or interaction requirement. Do not migrate the app or replace Compose/game-engine architecture merely to obtain 3D assets.
 - Record source, exact licence, attribution requirements, modifications and destination for every external asset. No asset is approved for commercial use until its individual licence is verified.
 
+### Procedural Blender starter pipeline
+
+A reproducible Blender script now lives at `tools/blender/render_glass_blast_assets.py`. It builds original faceted crystal geometry and renders three transparent PNG targets: the hero jewel cluster, a sculpted trophy and an achievement medallion. The geometry/materials are authored procedurally; the script does not embed third-party meshes or textures.
+
+Run it from the repository root with Blender 4.2+:
+
+```bash
+blender -b --python tools/blender/render_glass_blast_assets.py -- --output-dir app/src/main/res/drawable-nodpi/generated
+```
+
+The current coding environment does not have Blender installed, so the script is committed as a reproducible production starter but its renders have **not** yet been generated or visually approved. Generated PNGs must be inspected before they are added to Android resources; do not ship unreviewed procedural output.
+
+Licence research checkpoint:
+- Poly Haven confirms its downloadable HDRIs, textures and models are CC0 and can be used commercially without attribution. <https://polyhaven.com/license>
+- ambientCG assets are published under CC0 1.0. Verify the asset's own page/metadata when downloading and retain a local provenance record.
+- Download and package assets locally. Do not make the game fetch art from a live asset API at runtime.
+
 ## Current implementation checkpoint
 
 This branch begins the first visual pass:
