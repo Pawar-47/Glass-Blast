@@ -101,7 +101,7 @@ fun CascadeBoard(
         // frame is then exactly as wide and as tall as its own grid. A caller that gives the
         // board no height would otherwise measure it at zero and draw nothing at all, so an
         // unbounded or empty height falls back to the field's own proportions.
-        val bounded = maxHeight.isFinite() && maxHeight > 0.dp
+        val bounded = maxHeight != androidx.compose.ui.unit.Dp.Infinity && maxHeight > 0.dp
         val height = if (bounded) maxHeight else maxWidth * rows / columns
         val cell = minOf(maxWidth / columns, height / rows)
         if (cell <= 0.dp) return@BoxWithConstraints
