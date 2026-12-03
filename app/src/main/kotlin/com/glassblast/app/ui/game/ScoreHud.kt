@@ -36,8 +36,6 @@ import com.glassblast.app.ui.theme.GlassMotion
 import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
-import com.glassblast.app.ui.theme.glassPanelFill
-import com.glassblast.app.ui.theme.glassPanelRim
 
 /**
  * The trophy HUD, as the latest export draws it: one glass capsule holding the score under a
@@ -170,9 +168,6 @@ private fun HudGroup(
                     ),
                     CircleShape,
                 )
-                .then(
-                    Modifier,
-                ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
