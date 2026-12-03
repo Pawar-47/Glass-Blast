@@ -1,6 +1,7 @@
 package com.glassblast.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -86,8 +87,19 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
                         .offset(y = if (index == 1) (-6).dp else 0.dp)
                         .size(disc)
                         .background(
-                            if (index < lit) palette.tertiaryContainer else palette.surfaceContainer,
+                            Brush.verticalGradient(
+                                if (index < lit) {
+                                    listOf(Color(0xFFFFE7A3), Color(0xFFF5B942), Color(0xFF9C5A16))
+                                } else {
+                                    listOf(palette.surfaceHighest, palette.surfaceContainer, palette.surfaceLow)
+                                },
+                            ),
                             RoundedCornerShape(GlassRadii.full),
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = if (index < lit) Color(0xFFFFF0C2) else palette.outlineVariant.copy(alpha = 0.42f),
+                            shape = RoundedCornerShape(GlassRadii.full),
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -210,7 +222,21 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(palette.surfaceLow.copy(alpha = 0.65f), RoundedCornerShape(GlassRadii.lg))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                palette.tertiaryContainer.copy(alpha = if (palette.isLight) 0.72f else 0.42f),
+                                palette.primaryContainer.copy(alpha = if (palette.isLight) 0.28f else 0.58f),
+                                palette.surfaceLow.copy(alpha = 0.88f),
+                            ),
+                        ),
+                        RoundedCornerShape(GlassRadii.lg),
+                    )
+                    .border(
+                        1.dp,
+                        palette.tertiary.copy(alpha = 0.34f),
+                        RoundedCornerShape(GlassRadii.lg),
+                    )
                     .padding(GlassSpacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
