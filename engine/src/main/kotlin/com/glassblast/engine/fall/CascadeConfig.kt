@@ -80,11 +80,15 @@ data class CascadeConfig(
 
     companion object {
         /**
-         * The falling field is taller than it is wide — 8 columns of 12 rows — because the
-         * design's vertical gravity arena is: a piece needs room above the stack, and a
-         * square field runs out of it in three pieces.
+         * The falling field is 10 columns of 12 rows.
+         *
+         * The width is chosen for the phone it is played on, not for symmetry: a 10×12 grid
+         * has almost exactly the aspect of the space a portrait screen leaves under the HUD
+         * and above the controls, so the board fills that space instead of leaving a fifth
+         * of its width empty. An 8-wide field is the same shape as the design's markup, but
+         * it cannot fill a phone.
          */
-        const val DEFAULT_COLUMNS: Int = 8
+        const val DEFAULT_COLUMNS: Int = 10
 
         const val DEFAULT_ROWS: Int = 12
     }
