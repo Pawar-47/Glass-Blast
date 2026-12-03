@@ -16,11 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,8 +24,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.glassblast.app.ui.glass.Flame3DIcon
+import com.glassblast.app.ui.glass.Star3DIcon
+import com.glassblast.app.ui.glass.Trophy3DIcon
 import com.glassblast.app.ui.screens.formatScore
 import com.glassblast.app.ui.theme.GlassMotion
 import com.glassblast.app.ui.theme.GlassRadii
@@ -84,22 +81,22 @@ fun ScoreHud(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 HudGroup(
-                    icon = Icons.Rounded.EmojiEvents,
                     label = "Score",
                     value = formatScore(score),
+                    leading = { Trophy3DIcon(modifier = Modifier.size(20.dp)) },
                     modifier = Modifier.weight(1f),
                 )
                 HudGroup(
-                    icon = Icons.Rounded.Star,
                     label = trailingLabel,
                     value = trailingValue,
+                    leading = { Star3DIcon(modifier = Modifier.size(18.dp)) },
                     modifier = Modifier.weight(1f),
                 )
                 HudGroup(
-                    icon = Icons.Rounded.LocalFireDepartment,
                     label = streakLabel,
                     value = streak.toString(),
                     valueColor = if (streak > 1) palette.onTertiaryContainer else palette.onSurface,
+                    leading = { Flame3DIcon(modifier = Modifier.size(18.dp)) },
                 )
             }
 
@@ -130,12 +127,12 @@ fun ScoreHud(
     }
 }
 
-/** One read-out inside the capsule: a jewel icon, the word for it, then the value. */
+/** One read-out inside the capsule: a jewel glyph, the word for it, then the value. */
 @Composable
 private fun HudGroup(
-    icon: ImageVector,
     label: String,
     value: String,
+    leading: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     valueColor: Color? = null,
 ) {
@@ -144,12 +141,7 @@ private fun HudGroup(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = palette.tertiary,
-            modifier = Modifier.size(18.dp),
-        )
+        leading()
         Spacer(Modifier.width(GlassSpacing.xs))
         Column {
             Text(
