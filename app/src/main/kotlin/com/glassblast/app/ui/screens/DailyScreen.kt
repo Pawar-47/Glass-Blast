@@ -54,10 +54,18 @@ import com.glassblast.engine.piece.Piece
 import kotlin.math.abs
 
 /**
- * The Daily Challenge entry point.
+ * The Daily Challenge entry point, in the latest edition's layout: a date-and-seed eyebrow over
+ * the title, the streak as a flame pill, today's board card, and the week as seven glass
+ * circles.
  *
  * The screen states plainly what the daily puzzle is: the same board, the same pieces, for
  * everyone, generated on the device from the date. No network is involved at any point.
+ *
+ * The export's card also names each day's puzzle and its objective ("Solar Prism", "Clear 40
+ * Amber & Ruby blocks"). A daily puzzle in this game has no per-day name or objective — its
+ * config is the shared board and a seed — so the card states the seed's real promise and
+ * deals the three pieces that seed actually opens with, rather than inventing a title and a
+ * goal the engine would not honour.
  */
 @Composable
 fun DailyScreen(ui: UiState, viewModel: GameViewModel) {
