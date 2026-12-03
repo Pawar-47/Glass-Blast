@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -89,12 +91,32 @@ fun GlassPrimaryButton(
                 contentDescription = label
             },
         shape = CircleShape,
-        color = if (enabled) palette.primary else palette.surfaceHighest,
+        color = Color.Transparent,
+        border = if (enabled) {
+            BorderStroke(
+                1.dp,
+                Brush.verticalGradient(
+                    listOf(Color(0xFFF5E9FF), palette.accent, palette.primary),
+                ),
+            )
+        } else {
+            BorderStroke(1.dp, glassPanelRim(palette))
+        },
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
+                .background(
+                    if (enabled) {
+                        Brush.verticalGradient(
+                            listOf(Color(0xFFBFA0FF), Color(0xFF7C3AED), Color(0xFF4C1D95)),
+                        )
+                    } else {
+                        Brush.verticalGradient(listOf(palette.surfaceHighest, palette.surfaceLow))
+                    },
+                    CircleShape,
+                )
                 .clickable(
                     interactionSource = interaction,
                     indication = null,
@@ -150,13 +172,32 @@ fun GlassSecondaryButton(
                 contentDescription = label
             },
         shape = CircleShape,
-        color = if (enabled) glassPanelFill(palette) else palette.surfaceLow,
-        border = BorderStroke(1.dp, glassPanelRim(palette)),
+        color = Color.Transparent,
+        border = BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                listOf(
+                    Color.White.copy(alpha = if (enabled) 0.82f else 0.28f),
+                    palette.accent.copy(alpha = 0.48f),
+                    glassPanelRim(palette),
+                ),
+            ),
+        ),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            palette.surfaceHighest.copy(alpha = if (enabled) 0.76f else 0.34f),
+                            glassPanelFill(palette),
+                            palette.surfaceLow.copy(alpha = 0.92f),
+                        ),
+                    ),
+                    CircleShape,
+                )
                 .clickable(
                     interactionSource = interaction,
                     indication = null,
@@ -254,6 +295,7 @@ fun GlassCard(
     content: @Composable () -> Unit,
 ) {
     val palette = GlassTheme.palette
+    val shape = RoundedCornerShape(GlassRadii.lg)
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -264,12 +306,34 @@ fun GlassCard(
                     Modifier
                 },
             ),
-        shape = RoundedCornerShape(GlassRadii.lg),
-        color = glassPanelFill(palette),
-        border = BorderStroke(1.dp, glassPanelRim(palette)),
-        shadowElevation = 10.dp,
+        shape = shape,
+        color = Color.Transparent,
+        border = BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                listOf(
+                    Color(0xFFF5E9FF).copy(alpha = if (palette.isLight) 0.95f else 0.78f),
+                    palette.accent.copy(alpha = 0.58f),
+                    palette.primary.copy(alpha = 0.72f),
+                ),
+            ),
+        ),
+        shadowElevation = 16.dp,
     ) {
-        Column(modifier = Modifier.padding(GlassSpacing.lg)) {
+        Column(
+            modifier = Modifier
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            palette.surfaceHighest.copy(alpha = if (palette.isLight) 0.38f else 0.58f),
+                            glassPanelFill(palette),
+                            palette.surfaceLow.copy(alpha = if (palette.isLight) 0.88f else 0.96f),
+                        ),
+                    ),
+                    shape,
+                )
+                .padding(GlassSpacing.lg),
+        ) {
             content()
         }
     }
@@ -353,12 +417,33 @@ fun GlassToggleRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = palette.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(palette.primaryContainer, palette.primary.copy(alpha = 0.82f)),
+                        ),
+                        CircleShape,
+                    )
+                    .border(
+                        BorderStroke(
+                            1.dp,
+                            Brush.linearGradient(
+                                listOf(Color.White.copy(alpha = 0.82f), palette.accent.copy(alpha = 0.72f)),
+                            ),
+                        ),
+                        CircleShape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = palette.onPrimaryContainer,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
             Spacer(Modifier.width(GlassSpacing.md))
         }
         Column(modifier = Modifier.weight(1f)) {

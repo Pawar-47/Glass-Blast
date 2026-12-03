@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,10 +29,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -143,8 +146,33 @@ fun GameplayTable(
                     boardCoords = coordinates
                     boardWidthPx = coordinates.size.width.toFloat()
                 }
-                .background(glassPanelFill(palette), RoundedCornerShape(GlassRadii.lg))
-                .border(1.dp, glassPanelRim(palette), RoundedCornerShape(GlassRadii.lg))
+                .shadow(
+                    elevation = 18.dp,
+                    shape = RoundedCornerShape(GlassRadii.lg),
+                    ambientColor = palette.primary.copy(alpha = 0.52f),
+                    spotColor = palette.primary.copy(alpha = 0.72f),
+                )
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color(0xFF542A91).copy(alpha = 0.98f),
+                            Color(0xFF2E155F).copy(alpha = 0.99f),
+                            Color(0xFF1A0B3B),
+                        ),
+                    ),
+                    RoundedCornerShape(GlassRadii.lg),
+                )
+                .border(
+                    1.2.dp,
+                    Brush.linearGradient(
+                        listOf(
+                            Color(0xFFF5D0FE).copy(alpha = 0.86f),
+                            Color(0xFFA78BFA).copy(alpha = 0.58f),
+                            Color(0xFF6D28D9).copy(alpha = 0.92f),
+                        ),
+                    ),
+                    RoundedCornerShape(GlassRadii.lg),
+                )
                 .semantics {
                     contentDescription =
                         "Glass board, ${state.board.occupiedCount()} of " +
@@ -265,51 +293,86 @@ fun GameplayTable(
             }
         }
 
-        // --- Dock ----------------------------------------------------------------
-        Row(
+        // --- Crystal piece vault -------------------------------------------------
+        // A constructed, recessed tray gives the three playable pieces a deliberate home.
+        // The cells and drag targets are unchanged; only their presentation is upgraded.
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 104.dp)
-                .background(palette.surfaceLow, RoundedCornerShape(GlassRadii.lg))
-                .border(1.dp, palette.outlineVariant, RoundedCornerShape(GlassRadii.lg))
-                .padding(GlassSpacing.md),
-            horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            for (slot in 0 until GameState.DOCK_SIZE) {
-                val piece = state.slots.getOrNull(slot)
-                DockSlot(
-                    piece = piece,
-                    slot = slot,
-                    selected = selectedSlot == slot,
-                    dragging = drag?.slot == slot,
-                    onDragStart = { pieceUnderFinger, rootPoint ->
-                        selectedSlot = null
-                        drag = DragState(slot, pieceUnderFinger, rootPoint)
-                        onPickup()
-                    },
-                    onDrag = { rootPoint ->
-                        drag = drag?.copy(pointerRoot = rootPoint)
-                    },
-                    onDragEnd = {
-                        val active = drag
-                        if (active != null) {
-                            val preview = previewFor(active.slot, active.piece, active.pointerRoot)
-                            if (preview != null && preview.isValid) {
-                                onPlace(Placement(active.slot, preview.originX, preview.originY))
-                            } else {
-                                onInvalidDrop()
-                            }
-                        }
-                        drag = null
-                    },
-                    onTap = {
-                        selectedSlot = if (selectedSlot == slot) null else slot
-                        if (selectedSlot != null) onPickup()
-                    },
-                    preferredCellPx = dockCellPx,
-                    modifier = Modifier.weight(1f),
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF452078).copy(alpha = 0.98f), Color(0xFF1B0B38)),
+                    ),
+                    RoundedCornerShape(22.dp),
                 )
+                .border(
+                    1.2.dp,
+                    Brush.linearGradient(
+                        listOf(Color(0xFFE9D5FF).copy(alpha = 0.78f), Color(0xFFA855F7).copy(alpha = 0.52f), Color(0xFF6D28D9).copy(alpha = 0.88f)),
+                    ),
+                    RoundedCornerShape(22.dp),
+                )
+                .padding(horizontal = GlassSpacing.sm, vertical = GlassSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(GlassSpacing.xs),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = GlassSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "CRYSTAL VAULT",
+                    style = GlassTheme.type.labelSmall,
+                    color = Color(0xFFF3E8FF),
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = "${state.slots.count { it != null }} PIECES",
+                    style = GlassTheme.type.labelSmall,
+                    color = Color(0xFFD8B4FE),
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 70.dp),
+                horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                for (slot in 0 until GameState.DOCK_SIZE) {
+                    val piece = state.slots.getOrNull(slot)
+                    DockSlot(
+                        piece = piece,
+                        slot = slot,
+                        selected = selectedSlot == slot,
+                        dragging = drag?.slot == slot,
+                        onDragStart = { pieceUnderFinger, rootPoint ->
+                            selectedSlot = null
+                            drag = DragState(slot, pieceUnderFinger, rootPoint)
+                            onPickup()
+                        },
+                        onDrag = { rootPoint ->
+                            drag = drag?.copy(pointerRoot = rootPoint)
+                        },
+                        onDragEnd = {
+                            val active = drag
+                            if (active != null) {
+                                val preview = previewFor(active.slot, active.piece, active.pointerRoot)
+                                if (preview != null && preview.isValid) {
+                                    onPlace(Placement(active.slot, preview.originX, preview.originY))
+                                } else {
+                                    onInvalidDrop()
+                                }
+                            }
+                            drag = null
+                        },
+                        onTap = {
+                            selectedSlot = if (selectedSlot == slot) null else slot
+                            if (selectedSlot != null) onPickup()
+                        },
+                        preferredCellPx = dockCellPx,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
@@ -337,12 +400,24 @@ private fun DockSlot(
         modifier = modifier
             .heightIn(min = 76.dp)
             .background(
-                if (selected) palette.primaryContainer else palette.surfaceLowest,
+                Brush.verticalGradient(
+                    if (selected) {
+                        listOf(Color(0xFF8B5CF6), Color(0xFF4C1D95))
+                    } else {
+                        listOf(Color(0xFF35175F), Color(0xFF1C0C37))
+                    },
+                ),
                 RoundedCornerShape(GlassRadii.md),
             )
             .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) palette.success else palette.outlineVariant,
+                width = if (selected) 1.8.dp else 1.dp,
+                brush = Brush.linearGradient(
+                    if (selected) {
+                        listOf(Color(0xFFF5D0FE), Color(0xFFC4B5FD), Color(0xFF34D399))
+                    } else {
+                        listOf(Color(0xFFE9D5FF).copy(alpha = 0.52f), Color(0xFF8B5CF6).copy(alpha = 0.42f))
+                    },
+                ),
                 shape = RoundedCornerShape(GlassRadii.md),
             )
             .onGloballyPositioned { coords = it }

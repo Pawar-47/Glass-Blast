@@ -15,6 +15,13 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Animation
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -68,6 +75,7 @@ fun SettingsScreen(ui: UiState, viewModel: GameViewModel) {
                 subtitle = "Glass chimes & shatter resonance",
                 checked = stored.soundEnabled,
                 onCheckedChange = viewModel::setSound,
+                icon = Icons.Rounded.VolumeUp,
             )
             GlassDivider()
             GlassToggleRow(
@@ -75,6 +83,7 @@ fun SettingsScreen(ui: UiState, viewModel: GameViewModel) {
                 subtitle = "Adaptive synth pads",
                 checked = stored.musicEnabled,
                 onCheckedChange = viewModel::setMusic,
+                icon = Icons.Rounded.MusicNote,
             )
             GlassDivider()
             GlassToggleRow(
@@ -82,6 +91,7 @@ fun SettingsScreen(ui: UiState, viewModel: GameViewModel) {
                 subtitle = "Snap & line-clear vibration",
                 checked = stored.hapticsEnabled,
                 onCheckedChange = viewModel::setHaptics,
+                icon = Icons.Rounded.Vibration,
             )
         }
 
@@ -91,6 +101,7 @@ fun SettingsScreen(ui: UiState, viewModel: GameViewModel) {
                 subtitle = "Colorblind-safe geometric marks",
                 checked = stored.facetSymbols,
                 onCheckedChange = viewModel::setFacetSymbols,
+                icon = Icons.Rounded.Visibility,
             )
             GlassDivider()
             GlassToggleRow(
@@ -98,6 +109,7 @@ fun SettingsScreen(ui: UiState, viewModel: GameViewModel) {
                 subtitle = "Soften shatter & particle glow",
                 checked = stored.reducedMotion,
                 onCheckedChange = viewModel::setReducedMotion,
+                icon = Icons.Rounded.Animation,
             )
             GlassDivider()
             GlassToggleRow(
@@ -105,6 +117,7 @@ fun SettingsScreen(ui: UiState, viewModel: GameViewModel) {
                 subtitle = "Mirrors the dock controls",
                 checked = stored.leftHanded,
                 onCheckedChange = viewModel::setLeftHanded,
+                icon = Icons.Rounded.SwapHoriz,
             )
         }
 

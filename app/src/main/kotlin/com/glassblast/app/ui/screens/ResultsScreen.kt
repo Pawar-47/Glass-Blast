@@ -1,6 +1,7 @@
 package com.glassblast.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,10 +29,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.glassblast.app.game.GameViewModel
 import com.glassblast.app.game.UiState
+import com.glassblast.app.ui.components.CrystalTrophy
 import com.glassblast.app.ui.components.BadgeTone
 import com.glassblast.app.ui.components.GlassBadge
 import com.glassblast.app.ui.components.GlassCard
@@ -70,38 +74,13 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
     ) {
         Spacer(Modifier.height(GlassSpacing.xl))
 
-        // The design's star burst: three lit discs, the middle one larger, so a three-star
-        // clear reads as one trophy rather than a row of icons.
-        Row(
+        // Dimensional trophy artwork anchors the result instead of relying on a row of flat stars.
+        val lit = if (mode == GameMode.JOURNEY) ui.lastGameStars.coerceIn(0, 3) else 1
+        Box(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
+            contentAlignment = Alignment.Center,
         ) {
-            val lit = if (mode == GameMode.JOURNEY) ui.lastGameStars.coerceIn(0, 3) else 1
-            for (index in 0 until 3) {
-                val disc = if (index == 1) 60.dp else 42.dp
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = GlassSpacing.xs)
-                        .offset(y = if (index == 1) (-6).dp else 0.dp)
-                        .size(disc)
-                        .background(
-                            if (index < lit) palette.tertiaryContainer else palette.surfaceContainer,
-                            RoundedCornerShape(GlassRadii.full),
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "★",
-                        style = if (index == 1) {
-                            GlassTheme.type.headline
-                        } else {
-                            GlassTheme.type.headlineSmall
-                        },
-                        color = if (index < lit) palette.tertiary else palette.outlineVariant,
-                    )
-                }
-            }
+            CrystalTrophy(stars = lit)
         }
 
         Column(
@@ -173,6 +152,7 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
                 StatBlock("Lines", session?.state?.linesCleared?.toString() ?: "0")
                 StatBlock("Shards", session?.state?.cellsCleared?.toString() ?: "0")
                 StatBlock("Combo", "×${session?.state?.bestCombo ?: 0}")
+                StatBlock("Streak", ui.streak.toString())
             }
         }
 
@@ -210,7 +190,21 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(palette.surfaceLow.copy(alpha = 0.65f), RoundedCornerShape(GlassRadii.lg))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                palette.tertiaryContainer.copy(alpha = if (palette.isLight) 0.72f else 0.42f),
+                                palette.primaryContainer.copy(alpha = if (palette.isLight) 0.28f else 0.58f),
+                                palette.surfaceLow.copy(alpha = 0.88f),
+                            ),
+                        ),
+                        RoundedCornerShape(GlassRadii.lg),
+                    )
+                    .border(
+                        1.dp,
+                        palette.tertiary.copy(alpha = 0.34f),
+                        RoundedCornerShape(GlassRadii.lg),
+                    )
                     .padding(GlassSpacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
