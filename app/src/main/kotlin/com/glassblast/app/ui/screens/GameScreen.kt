@@ -131,7 +131,13 @@ fun GameScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 GlassBadge(
-                    text = config.title.ifEmpty { config.mode.displayName },
+                    // The export's level header names the stage and its level together; on
+                    // the endless modes the mode's own title is what belongs there.
+                    text = when {
+                        config.mode == GameMode.JOURNEY && config.levelId != null ->
+                            "Level ${config.levelId} · ${config.title}"
+                        else -> config.title.ifEmpty { config.mode.displayName }
+                    },
                     icon = if (config.mode == GameMode.ZEN) Icons.Rounded.Spa else null,
                 )
                 Spacer(Modifier.width(GlassSpacing.sm))
@@ -171,7 +177,7 @@ fun GameScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Lines cleared",
+                            text = "Lines Cleared",
                             style = GlassTheme.type.labelSmall,
                             color = palette.onSurfaceVariant,
                         )
@@ -191,10 +197,7 @@ fun GameScreen(
                 ScoreHud(
                     score = state.score,
                     best = ui.stored.bestScore,
-                    level = config.levelId ?: (1 + state.linesCleared / 10),
-                    combo = state.combo,
                     streak = ui.streak,
-                    lines = state.linesCleared,
                     milestone = ui.milestone,
                     trailingLabel = when (config.mode) {
                         GameMode.JOURNEY -> "Moves left"

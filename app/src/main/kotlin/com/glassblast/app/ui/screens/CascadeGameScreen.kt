@@ -194,13 +194,15 @@ fun CascadeGameScreen(
                 ScoreHud(
                     score = state.score,
                     best = ui.stored.cascadeBest,
-                    level = state.level,
-                    combo = state.combo,
-                    streak = 0,
-                    lines = state.linesCleared,
+                    // This mode counts a combo, not a run of consecutive clears, and the
+                    // level is what its own header states — both are real values here.
+                    streak = state.combo,
+                    streakLabel = "Combo",
                     // No score milestone exists in this mode, so the bar is left out rather
                     // than drawn as a progress the player can never fill.
                     milestone = 0,
+                    trailingLabel = "Level",
+                    trailingValue = state.level.toString(),
                     modifier = Modifier.weight(1f),
                 )
                 Column(

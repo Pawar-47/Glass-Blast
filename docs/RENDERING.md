@@ -101,8 +101,45 @@ Three more parts of the improvement pass, all of them in the presentation layer:
   so a routine clear stays quick. It is drawn in the top portion of the screen, above the
   board's own cells, so a burst can never hide the move it celebrates; with reduced motion it
   draws one soft ring and no sparks.
-- **The trophy HUD** (`ui/game/ScoreHud.kt`). Score, stored best, level inside a drawn trophy
-  cup, the combo multiplier, the consecutive-clear streak, the lines cleared and the next
-  score milestone as a fraction earned. Every value is live: the mode-specific trailing value
-  (moves left, or the daily best) is passed in rather than guessed, and a milestone the
-  player has not reached is never shown as reached.
+- **The trophy HUD** (`ui/game/ScoreHud.kt`). One glass capsule, as the latest export draws
+  it: the score under a trophy, the stored best (or the mode's own trailing value, such as the
+  moves left) under a star, and the streak under a flame. Every value is live, and the
+  mode-specific value is passed in rather than guessed at. The milestone bar the game promises
+  sits inside the capsule as a slim line and is left out entirely when the mode has no
+  milestone; the falling mode passes its level and its combo instead of a streak.
+
+
+
+## The latest edition's screen grammar
+
+The third export (`design/stitch_glass_blast_design_system_latest/`) changes how a screen is
+assembled rather than how a block is drawn. Five rules run through every screen that follows
+it, and each is one shared composable rather than a copy per screen:
+
+- **The two-line header.** `ScreenHeader` draws a round glass back button, then a small
+  eyebrow in `labelSmall` above the title in `headlineSmall` — "Choose your play style" over
+  "Game Modes", "Preferences" over "Settings", "Chapter 2 · Nebula Rift" over "Adventure
+  Map". The eyebrow is optional, so a screen without one is unchanged.
+- **Glass tiles, not flat icons.** A mode, a stage objective or a next piece is a pane of
+  real glass: `drawGlassCell` at 36–48dp with the same families, dome and rim as the board.
+  `ModeTile` and `ObjectiveTile` draw the four-tone tile the export shows; the falling mode's
+  home tile draws three cells of a cluster, exactly as the export draws it.
+- **One capsule per action, pills for state.** Actions are 56dp full-radius capsules; a
+  score, a streak, a level or a reward is a pill (`GlassBadge`) or a `HeaderPill` — the home
+  screen's best-score and level pills are `HeaderPill`, drawn as translucent glass with a
+  jewel icon, the label and the value.
+- **Cards divided by hairlines.** `GlassDivider` is the export's `divide-y` inside a card:
+  settings rows, the mode cards' sections and the briefing tiles are separated by one 1dp
+  illuminated hairline rather than by spacing alone.
+- **A dock for navigation.** `HomeDock` is the export's bottom capsule: three tabs separated
+  by hairlines, each a filled icon over its `labelSmall` name.
+
+Two deviations are deliberate and documented at the screen that makes them: the home screen
+keeps one entry to the full mode list (the export's grid has four tiles and the app has five
+modes plus progress), and the mode cards state the player's own progress under each tagline
+(the export has no such line, but a picker that hides progress is opened one mode at a time).
+The export's photographic jewel cluster on the home screen is not reproduced — it is a bitmap
+of a prop, and the screen draws its own glass instead.
+
+Verified against the export: the token values and the component shapes. Not verified: how any
+of it looks on a real screen — that still needs a device.

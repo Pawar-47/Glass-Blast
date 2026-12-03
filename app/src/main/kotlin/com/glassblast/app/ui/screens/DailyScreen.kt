@@ -192,7 +192,7 @@ fun DailyScreen(ui: UiState, viewModel: GameViewModel) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "Weekly streak",
+                        text = "Weekly Streak",
                         style = GlassTheme.type.titleSmall,
                         color = palette.onSurface,
                     )

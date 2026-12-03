@@ -53,6 +53,15 @@ adventure map's connected path, the game-over and results celebrations, the dail
 zen flow counter. The token palette, typography, spacing, radii, motion tokens and the
 per-colour facet glyphs all come from that specification.
 
+Every screen now follows the export's own structure as well as its tokens: the two-line header
+(a small eyebrow over the title) on the mode selection, settings, daily, map and briefing
+screens; the crowned glass wordmark, the best-score and level pills, the 2×2 crystal mode grid
+and the three-tab dock on the home screen; the stage-score and achievement cards on results;
+the objective, move-limit and special-glass rows on the level briefing; and the facet-symbol and
+music controls inside gameplay. Those deliberate deviations — the home screen keeps an entry to
+the full mode list, and the mode cards carry the player's own progress — are stated in the
+screen's own documentation comment.
+
 ## Build
 
 ```bash
