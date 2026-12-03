@@ -51,12 +51,12 @@ def glass_material(name, color):
     set_socket(shader, ("Base Color",), (*color, 1.0))
     # Layered optical glass: low metallic response, visible transmission, a high-IOR
     # body and a very clean coat preserve saturated colour while allowing light through.
-    set_socket(shader, ("Metallic",), 0.025)
-    set_socket(shader, ("Roughness",), 0.042)
-    set_socket(shader, ("IOR",), 1.46)
-    set_socket(shader, ("Transmission Weight", "Transmission"), 0.20)
+    set_socket(shader, ("Metallic",), 0.06)
+    set_socket(shader, ("Roughness",), 0.075)
+    set_socket(shader, ("IOR",), 1.52)
+    set_socket(shader, ("Transmission Weight", "Transmission"), 0.52)
     set_socket(shader, ("Coat Weight", "Clearcoat"), 1.0)
-    set_socket(shader, ("Coat Roughness", "Clearcoat Roughness"), 0.018)
+    set_socket(shader, ("Coat Roughness", "Clearcoat Roughness"), 0.012)
     set_socket(shader, ("Alpha",), 0.94)
     if hasattr(material, "surface_render_method"):
         material.surface_render_method = "DITHERED"
@@ -208,7 +208,10 @@ def setup_camera(target=(0, 0, 0), distance=8.0, height=1.3, ortho=4.0):
 def setup_render(path, resolution):
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT"
-    scene.eevee.taa_render_samples = 128
+    scene.eevee.taa_render_samples = 256
+    # Eevee Next ray tracing is required for transmission/reflection to read as glass.
+    if hasattr(scene.eevee, "use_raytracing"):
+        scene.eevee.use_raytracing = True
     scene.render.resolution_x = resolution
     scene.render.resolution_y = resolution
     scene.render.resolution_percentage = 100
@@ -220,6 +223,11 @@ def setup_render(path, resolution):
     scene.render.film_transparent = True
     scene.render.filepath = path
     scene.world.color = (0.018, 0.008, 0.045)
+    if scene.world and scene.world.use_nodes:
+        world_bg = scene.world.node_tree.nodes.get("Background")
+        if world_bg:
+            world_bg.inputs["Color"].default_value = (0.16, 0.12, 0.28, 1.0)
+            world_bg.inputs["Strength"].default_value = 0.45
 
 
 def render_cluster(output, resolution):
@@ -236,7 +244,9 @@ def render_cluster(output, resolution):
     area_light("Large lavender softbox", (-3.5, -4.0, 4.8), 520, (0.72, 0.58, 1.0), 3.0)
     area_light("Cool cyan rim strip", (3.0, 1.8, 2.8), 680, (0.34, 0.78, 1.0), 2.0)
     area_light("Warm top strip", (0.2, -1.0, 5.0), 430, (1.0, 0.72, 0.42), 1.6)
-    area_light("Front softbox", (0.0, -4.5, 0.4), 180, (1.0, 0.94, 1.0), 2.5)
+    area_light("Front softbox", (0.0, -4.5, 0.4), 360, (1.0, 0.94, 1.0), 2.5)
+    area_light("Narrow white glass strip", (-1.2, -3.0, 1.6), 240, (1.0, 1.0, 1.0), 0.45)
+    area_light("Lower cyan bounce", (2.0, -2.0, -1.4), 190, (0.22, 0.72, 1.0), 1.2)
     setup_camera(target=(0, 0, 0.08), distance=7.8, height=1.25, ortho=3.75)
     setup_render(output, resolution)
     bpy.ops.render.render(write_still=True)
