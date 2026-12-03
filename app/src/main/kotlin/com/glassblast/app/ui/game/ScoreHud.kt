@@ -71,13 +71,29 @@ fun ScoreHud(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = CircleShape,
-        color = glassPanelFill(palette),
-        border = BorderStroke(1.dp, glassPanelRim(palette)),
-        shadowElevation = 10.dp,
+        shape = RoundedCornerShape(22.dp),
+        color = palette.surfaceLow.copy(alpha = 0.98f),
+        border = BorderStroke(
+            1.2.dp,
+            Brush.horizontalGradient(
+                listOf(
+                    Color(0xFFF5D0FE).copy(alpha = 0.92f),
+                    Color(0xFFA78BFA).copy(alpha = 0.72f),
+                    Color(0xFF6D28D9).copy(alpha = 0.88f),
+                ),
+            ),
+        ),
+        shadowElevation = 16.dp,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = GlassSpacing.lg, vertical = GlassSpacing.sm),
+            modifier = Modifier
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF3B1C70).copy(alpha = 0.98f), Color(0xFF211044).copy(alpha = 0.98f)),
+                    ),
+                    RoundedCornerShape(22.dp),
+                )
+                .padding(horizontal = GlassSpacing.md, vertical = GlassSpacing.md),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -140,28 +156,41 @@ private fun HudGroup(
     valueColor: Color? = null,
 ) {
     val palette = GlassTheme.palette
-    Row(
+    Column(
         modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp),
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = palette.tertiary,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.width(GlassSpacing.xs))
-        Column {
-            Text(
-                text = label,
-                style = GlassTheme.type.labelSmall,
-                color = palette.onSurface,
-            )
-            Text(
-                text = value,
-                style = GlassTheme.type.scoreSmall,
-                color = valueColor ?: palette.onSurface,
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF9D65F5).copy(alpha = 0.92f), Color(0xFF55269A).copy(alpha = 0.98f)),
+                    ),
+                    CircleShape,
+                )
+                .then(
+                    Modifier,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = Color(0xFFFFE7A3),
+                modifier = Modifier.size(17.dp),
             )
         }
+        Text(
+            text = label.uppercase(),
+            style = GlassTheme.type.labelSmall,
+            color = Color(0xFFDCC8FA),
+        )
+        Text(
+            text = value,
+            style = GlassTheme.type.scoreSmall,
+            color = valueColor ?: Color.White,
+        )
     }
 }
