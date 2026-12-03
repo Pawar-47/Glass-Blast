@@ -45,7 +45,8 @@ special mechanics in [docs/SPECIALS.md](docs/SPECIALS.md), the falling mode in
 ## Design
 
 Visual design is produced in Google Stitch. All exports are committed under `design/`, the
-current one in `design/stitch_glass_blast_design_system_latest/`, and it is implemented: the
+current ones in `design/stitch_glass_blast_design_system_latest/` and
+`design/glass_blast_upgraded_screens/`, and both are implemented: the
 Rich Luminous Royal Purple canvas with its violet, magenta and lilac pools, the translucent
 royal-violet Liquid Glass panels with their illuminated lilac rims, the 3D faceted jewel blocks
 with a 2dp catchlight and a 3dp shadow bevel, the score board, both level briefings, the

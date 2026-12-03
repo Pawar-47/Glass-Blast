@@ -179,4 +179,5 @@ unless it is the cell itself, which is in `GlassSurface.kt`.
   type, one for the small — applied once in `GlassType`.
 
 Not verified: how any of it looks on a device, and whether the photograph's own darkness sits
-well under the plum wash. The light-polarity canvas keeps the same photograph at 28% strength.
+well under the plum wash. The light polarity keeps its own horizon — the export's ambient
+backdrop at 28% pool strength — rather than the night photograph washed pale.
