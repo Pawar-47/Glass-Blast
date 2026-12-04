@@ -32,7 +32,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,11 +41,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.glassblast.app.game.GameViewModel
@@ -99,35 +97,22 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel, onExit: () -> Unit = {}) {
     var confirmExit by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        BoxWithConstraints(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .auroraBackground(palette)
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(horizontal = GlassSpacing.pageMargin)
+                .padding(top = GlassSpacing.md, bottom = GlassSpacing.sm),
         ) {
-            // The composition's own height, with the dock and the paddings, is about 830dp.
-            // The design height is deliberately larger than that and the scale is applied to
-            // the *whole* screen height: the previous estimate (720dp) was smaller than the
-            // content, so the scale clamped at 1 on ordinary phones, the weighted content
-            // overflowed, and the bottom row — "All game modes (5)" — was drawn underneath
-            // the dock. With a 900dp reference the scaled content plus the dock always
-            // leaves a margin inside the viewport, so the last row cannot be covered.
-            val baseDensity = LocalDensity.current
-            val scale = (maxHeight / HomeDesignHeight).coerceIn(HomeMinScale, 1f)
-            CompositionLocalProvider(
-                LocalDensity provides Density(baseDensity.density * scale, baseDensity.fontScale),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = GlassSpacing.pageMargin)
-                        .padding(top = GlassSpacing.md, bottom = GlassSpacing.sm),
-                ) {
-            // Everything above the dock takes the space that is left, so the dock sits at
-            // the bottom of the screen instead of floating over empty space.
+            // Every section keeps its designed size. The centre column is weighted, and its
+            // hero is the one weighted child inside it: all the unused height collects in
+            // the hero's own box, so the mode rows and the "All game modes (5)" row sit
+            // directly above the dock instead of leaving a large hole under the last row.
+            // Nothing is scaled as a whole; only the decorative hero shrinks, and only
+            // when its own box is genuinely short.
             Column(
-                modifier = Modifier
-                    .weight(1f),
+                modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
             ) {
             // --- the two crystal pills ------------------------------------------
@@ -151,8 +136,29 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel, onExit: () -> Unit = {}) {
             }
 
             // --- the hero: the wordmark and the cluster as one picture -------------
-            GlassHeroComposition()
-            HomeTagline()
+            // The hero holds the slack between the header and the actions: its box is
+            // weighted and its art is centred inside it, so spare height becomes balanced
+            // space around the wordmark rather than a hole above the dock. It is the only
+            // element that can shrink, and only when its own box is short; every button,
+            // label and card keeps its designed size on every device.
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center,
+            ) {
+                val heroScale = (maxHeight / HeroBlockHeight).coerceIn(HeroMinScale, 1f)
+                Column(
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = heroScale
+                        scaleY = heroScale
+                    },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    GlassHeroComposition()
+                    HomeTagline()
+                }
+            }
 
             if (ui.resumeAvailable) {
                 GlassSecondaryButton(
@@ -241,8 +247,6 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel, onExit: () -> Unit = {}) {
                 onAchievements = { showStats = true },
                 onSettings = { viewModel.openSettings() },
             )
-                }
-            }
         }
 
         // --- exit confirmation ---------------------------------------------------
@@ -585,8 +589,8 @@ internal fun levelObjectiveLine(levelId: Int): String {
 }
 
 
-/** The height the home composition is designed against: larger than its measured content. */
-private val HomeDesignHeight = 900.dp
+/** The hero's designed block height, used only to bound its own decorative scale. */
+private val HeroBlockHeight = 300.dp
 
-/** The floor of the proportional fit: a very short phone still reads, not a stamp. */
-private const val HomeMinScale = 0.70f
+/** The floor of the hero's scale: art may shrink, never to a stamp. */
+private const val HeroMinScale = 0.72f
