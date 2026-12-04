@@ -76,7 +76,10 @@ fun SplashOverlay(
     if (!enabled || (!showing && alpha <= 0.01f)) return
 
     val palette = GlassTheme.palette
-    val cluster = ImageBitmap.imageResource(id = R.drawable.ic_launcher_foreground)    val sheen = rememberAmbientSheen(animate = !GlassTheme.reducedMotion)
+    val cluster = ImageBitmap.imageResource(id = R.drawable.ic_launcher_foreground)
+    // Read during composition: a @Composable getter cannot be read inside the draw lambda.
+    val reducedMotion = GlassTheme.reducedMotion
+    val sheen = rememberAmbientSheen(animate = !reducedMotion)
 
     Box(
         modifier = modifier
@@ -103,7 +106,7 @@ fun SplashOverlay(
                 center = centre,
             )
             // A slow light sweep across the cluster: the one motion a splash earns.
-            if (!GlassTheme.reducedMotion) {
+            if (!reducedMotion) {
                 val band = size.width * 0.55f
                 val x = -band + (size.width + band * 2f) * sheen
                 drawRect(
