@@ -59,7 +59,7 @@ class GameOverCheckTest {
     }
 
     /**
-     * One hole in every row and every column, so no line can complete, with a 2×2 step of
+     * A hole in every row and every column, so no line can complete, with a 2×2 step of
      * empty cells for a single dot and no 3×3 hole anywhere.
      */
     private fun stepBoard(size: Int = 8): Board = Board.of(
@@ -69,7 +69,7 @@ class GameOverCheckTest {
             val x = index % size
             val y = index / size
             val empty = when (y) {
-                0 -> x == 0
+                0 -> true
                 1, 2 -> x == size - 2 || x == size - 1
                 else -> x == 0
             }
