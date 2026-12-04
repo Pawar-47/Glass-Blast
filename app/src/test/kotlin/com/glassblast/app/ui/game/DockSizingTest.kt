@@ -122,8 +122,14 @@ class DockSizingTest {
         val preferred = preferred()
         val shapes = ShapeLibrary.all.filter { it.width <= 2 && it.height <= 2 }
         assertTrue("there must be small shapes to compare", shapes.size >= 3)
+        // The slot is derived from the preferred cell instead of being written as 96x76: a
+        // slot that is too short for the preferred cell legitimately shrinks a two-tall piece,
+        // so a fixed 96x76 pinned the value of OF_BOARD rather than the property in the name.
+        // Sized from the cell, the container can hold every small piece at the preferred size,
+        // which is the case this test is about.
+        val slot = preferred * 3f
         val cells = shapes.map { shape ->
-            DockSizing.layout(shape.width, shape.height, 96f, 76f, preferred).cellPx
+            DockSizing.layout(shape.width, shape.height, slot, slot, preferred).cellPx
         }
         assertEquals("small pieces share one cell size", 1, cells.distinct().size)
         assertEquals(preferred, cells.first(), 0.01f)
