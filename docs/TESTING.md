@@ -24,6 +24,8 @@ be judged by looking at a running game, and this project was built without a dev
 | `BoardAndPlacementTest` | Board model, bounds, immutability, content equality, 9×9, legal origins, preview/apply agreement, shape normalisation |
 | `ClearingTest` | Single/double/simultaneous lines, cell accounting, reinforced hold and break, prism colour pull, explosive 3×3, quake cracks, quake threshold, chain termination, scoring formula, combo cap |
 | `GameEngineTest` | New game, dock consumption and refill, sequence continuity across a save, illegal placement rejection, undo fidelity, undo credits, no double scoring, game over only when nothing fits, objectives, move limits, frosted thaw adjacency, hints |
+| `PlacementCoverageTest` | Every shape against an independent reference scan on ten boards (empty, scattered, several 3×3 regions, 2×3 and 3×2 holes, a 9×9 board): legal origins, counts and availability agree; 4/6/9-cell pieces; a checkerboard with 32 empty cells fits nothing; a near miss snaps to the nearest legal origin within one cell |
+| `GameOverCheckTest` | `checkStatus` at entry: a paused save with a move resumes, a paused save without one ends, one unplaceable piece does not end the game while another fits, a 3×3 on scattered empties is a loss, the move that removes the last legal piece ends the game, an objective wins, a move limit loses, Zen refreshes, and forty fresh seeds open playable |
 | `GeneratorTest` | Reproducibility, three distinct instances, every piece placeable on an empty board, playable set on a crowded board, preference for playable sets, shape coverage, colour variety, specials profile, RNG continuation, honest candidate count |
 | `SaveTest` | Exact round trip including undo stack, continuation after restore, undo after restore, level presets, title sanitisation, rejection of garbage/truncated/future saves |
 | `ModesTest` | Level library validation, every level starts playable, unlock order, level reproducibility, classic has no limits, Zen never loses and has unlimited undo, daily seed stability and divergence, identical daily puzzle across engines, level ends on budget, interrupted level restore, preset painted, greedy classic completes |
@@ -85,6 +87,12 @@ field and with keeping every level legal; the obstacle levels are validated stru
 `app/src/test/.../DockSizingTest.kt` runs on the JVM with no device: the dock glyph maths is
 pure arithmetic, so every shape in the library is checked against slots from 48 px to 240 px for
 fitting, padding, centring, consistent cell size, and the exact overflow that was reported.
+
+`app/src/test/.../PreviewPlacementTest.kt` covers the drop resolver at the board's own pixels:
+a tap on a 3×3 hole lands there, a tap inside the hole snaps into it, a tap two cells away is
+not moved across the board, 2×2 and 2×3 holes take their own rectangles, a drag centres the
+piece, the cell is read from the board's padding rather than a fraction of a cell, and an edge
+drop stays on the board.
 
 `app/src/test/.../HapticPatternTest.kt` covers the haptic patterns, which are pure data in
 `HapticPatterns`: every event at every strength is short (under 400 ms), even, inside the 0–255

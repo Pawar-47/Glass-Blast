@@ -62,7 +62,15 @@ each wave strictly removes cells or raises crack levels, both of which are monot
 ## Game over
 
 Lost when **none** of the currently available pieces has a legal placement. Not when one
-particular piece does not fit — the check sweeps every piece against every origin.
+particular piece does not fit — the check sweeps every piece against every origin, and each
+piece is tested by its own cell offsets, so empty cells that are not a hole for the shape do
+not count as room.
+
+The decision is made after every placement **and on entry to the game**: a restored save, a
+resumed pause and a level that opens on a painted board are all resolved by
+`GameEngine.checkStatus`, so a playing session can never hold a dock with no legal move. A
+save written while the pause sheet was open restores as playing, and a restored position that
+is genuinely stuck ends rather than waiting for a move that can never happen.
 
 ## Scoring
 

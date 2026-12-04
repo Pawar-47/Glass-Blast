@@ -229,6 +229,11 @@ instead of being derived from the palette.
 - **One layer.** The gloss canvases inside cards and pills, and the second coloured shadow behind
   icon buttons, are removed: a card is its panel gradient, a pill is its gradient, and an icon
   button is one disc. Nothing is drawn behind anything else.
+- **The toggles are the glass beside them.** The gameplay Music and Haptics capsules and the
+  speaker button use the panel fill and its rim, not `primaryContainer` or `accent`: ON is one
+  lighter step of the panel with an outline rim, OFF is the panel itself, and the icons and labels
+  use the same on-surface inks as every other control. The ON/OFF word and the fill carry the
+  state, so the footer has no second accent colour.
 - **The pause sheet keeps its colour.** `glassModalFill` is the panel colour at 97% alpha; the
   only value that changed since the previous version is the alpha, because the review asked for
   less transparency, not for another colour. `glassModalScrim` dims the board to 68–74%.
