@@ -1,6 +1,7 @@
 package com.glassblast.app.ui.game
 
 import androidx.compose.ui.geometry.Offset
+import com.glassblast.app.ui.glass.BoardGeometry
 import com.glassblast.engine.core.Board
 import com.glassblast.engine.core.Cell
 import com.glassblast.engine.game.GameConfig

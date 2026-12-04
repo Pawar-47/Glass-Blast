@@ -58,6 +58,25 @@ class GameOverCheckTest {
         return board
     }
 
+    /**
+     * One hole in every row and every column, so no line can complete, with a 2×2 step of
+     * empty cells for a single dot and no 3×3 hole anywhere.
+     */
+    private fun stepBoard(size: Int = 8): Board = Board.of(
+        size,
+        size,
+        IntArray(size * size) { index ->
+            val x = index % size
+            val y = index / size
+            val empty = when (y) {
+                0 -> x == 0
+                1, 2 -> x == size - 2 || x == size - 1
+                else -> x == 0
+            }
+            if (empty) 0 else Cell.of(GlassColor.CYAN).raw
+        },
+    )
+
     private fun sessionOf(
         board: Board,
         slots: List<Piece?>,
@@ -123,15 +142,16 @@ class GameOverCheckTest {
 
     @Test
     fun `the move that removes the last legal piece ends the game`() {
-        // A 2x2 hole is large enough for the dot and nothing larger. Placing the dot
-        // completes no line, so this tests the game-over decision, not the resolver.
-        val board = solidWithRegion(x = 2, y = 2, w = 2, h = 2)
+        // One hole in every row and every column means no line can complete; the 2×2 step
+        // takes the dot and its empties are not a 3×3 hole. This tests the game-over
+        // decision, not the line resolver.
+        val board = stepBoard()
         val session = sessionOf(
             board = board,
             slots = listOf(piece("dot"), piece("o3", 2), piece("o3", 3)),
         )
-        assertTrue(PlacementRules.canPlace(board, piece("dot").shape, 2, 2))
-        val result = engine.place(session, Placement(0, 2, 2))
+        assertTrue(PlacementRules.canPlace(board, piece("dot").shape, 6, 1))
+        val result = engine.place(session, Placement(0, 6, 1))
         assertEquals("the placement must complete no line", 0, result.totalLines)
         assertEquals(GameStatus.LOST, result.status)
         assertEquals(GameStatus.LOST, result.state.status)
