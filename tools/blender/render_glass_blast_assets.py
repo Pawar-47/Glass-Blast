@@ -51,13 +51,13 @@ def glass_material(name, color):
     set_socket(shader, ("Base Color",), (*color, 1.0))
     # Layered optical glass: low metallic response, visible transmission, a high-IOR
     # body and a very clean coat preserve saturated colour while allowing light through.
-    set_socket(shader, ("Metallic",), 0.06)
-    set_socket(shader, ("Roughness",), 0.075)
-    set_socket(shader, ("IOR",), 1.52)
-    set_socket(shader, ("Transmission Weight", "Transmission"), 0.52)
-    set_socket(shader, ("Coat Weight", "Clearcoat"), 1.0)
-    set_socket(shader, ("Coat Roughness", "Clearcoat Roughness"), 0.012)
-    set_socket(shader, ("Alpha",), 0.94)
+    set_socket(shader, ("Metallic",), 0.0)
+    set_socket(shader, ("Roughness",), 0.025)
+    set_socket(shader, ("IOR",), 1.46)
+    set_socket(shader, ("Transmission Weight", "Transmission"), 1.0)
+    set_socket(shader, ("Coat Weight", "Clearcoat"), 0.35)
+    set_socket(shader, ("Coat Roughness", "Clearcoat Roughness"), 0.035)
+    set_socket(shader, ("Alpha",), 1.0)
     if hasattr(material, "surface_render_method"):
         material.surface_render_method = "DITHERED"
     return material
@@ -66,7 +66,7 @@ def glass_material(name, color):
 def facet_materials(name, color):
     """Subtle face-to-face colour shifts make each cut facet catch light independently."""
     variants = []
-    for index, factor in enumerate((0.52, 0.72, 1.0, 1.10, 0.82)):
+    for index, factor in enumerate((0.86, 0.94, 1.0, 1.06, 0.97)):
         tint = tuple(min(1.0, channel * factor + (0.025 if index == 0 else 0.0)) for channel in color)
         variants.append(glass_material(f"{name} facet {index + 1}", tint))
     return variants
@@ -88,12 +88,13 @@ def faceted_gem(name, location, scale, material):
     # A proper brilliant-cut silhouette: broad table, crown, narrow girdle and a deep pavilion.
     sides = 8
     rings = (
-        (0.11, 0.56),   # small table
-        (0.34, 0.32),   # steep crown
-        (0.56, 0.02),   # broad girdle
-        (0.40, -0.22),  # upper pavilion
-        (0.22, -0.52),  # lower pavilion
-        (0.018, -0.78), # pointed culet
+        (0.34, 0.48),   # broad polished table
+        (0.48, 0.27),   # crown star
+        (0.58, 0.06),   # upper crown
+        (0.56, -0.04),  # narrow girdle
+        (0.40, -0.31),  # upper pavilion
+        (0.23, -0.62),  # lower pavilion
+        (0.018, -0.86), # pointed culet
     )
     vertices = []
     for ring_index, (radius, z) in enumerate(rings):
@@ -159,13 +160,13 @@ def cylinder(name, radius, depth, location, material, bevel=0.04):
 
 def ribbon_tail(name, center_x, material):
     """A bevelled medal ribbon tail, placed behind the coin and visible below it."""
-    width = 0.17
+    width = 0.19
     points = (
-        (-width, 0.30),
-        (width, 0.30),
-        (width, -0.78),
-        (0.0, -0.60),
-        (-width, -0.78),
+        (-width, 0.56),
+        (width, 0.56),
+        (width, -1.62),
+        (0.0, -1.38),
+        (-width, -1.62),
     )
     front_y, back_y = 0.06, 0.24
     vertices = [(center_x + x, y, z) for y in (front_y, back_y) for x, z in points]
@@ -287,7 +288,8 @@ def render_trophy(output, resolution):
     gold = metal_material("Champagne gold", (0.95, 0.58, 0.12))
     gold_light = metal_material("Pale polished gold", (1.0, 0.78, 0.34), 0.9, 0.14)
     amethyst = (0.32, 0.06, 0.88)
-    lathe("Sculpted trophy bowl", ((0.30, 0.36), (0.43, 0.43), (0.58, 0.82), (0.64, 1.16), (0.56, 1.22), (0.48, 0.82), (0.30, 0.55)), gold_light)
+    trophy_glass = glass_material("Deep amethyst trophy crystal", (0.28, 0.10, 0.72))
+    lathe("Sculpted translucent trophy bowl", ((0.30, 0.36), (0.43, 0.43), (0.58, 0.82), (0.64, 1.16), (0.56, 1.22), (0.48, 0.82), (0.30, 0.55)), trophy_glass)
     for x in (-0.58, 0.58):
         bpy.ops.mesh.primitive_torus_add(major_radius=0.28, minor_radius=0.065, major_segments=64, minor_segments=16, location=(x, 0, 0.98), rotation=(math.pi / 2, 0, 0))
         handle = bpy.context.object
@@ -324,7 +326,7 @@ def render_medallion(output, resolution):
     ribbon_tail("Right sapphire award ribbon", 0.40, metal_material("Sapphire ribbon satin", (0.035, 0.25, 0.78), 0.42, 0.28))
     outer = cylinder("Medal outer rim", 1.0, 0.20, (0, 0, 0), gold, 0.06)
     outer.rotation_euler[0] = math.pi / 2.0
-    inner = cylinder("Medal inner face", 0.84, 0.22, (0, -0.12, 0), metal_material("Medal inset", (0.36, 0.14, 0.66), 0.72, 0.24), 0.035)
+    inner = cylinder("Medal inner face", 0.84, 0.22, (0, -0.12, 0), glass_material("Amethyst medal glass", (0.30, 0.10, 0.72)), 0.035)
     inner.rotation_euler[0] = math.pi / 2.0
     faceted_gem("Medal centre jewel", (0, -0.28, 0.02), (0.62, 0.56, 0.62), purple)
     faceted_gem("Medal side glint left", (-0.58, -0.12, 0.02), (0.20, 0.18, 0.20), blue)
