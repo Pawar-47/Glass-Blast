@@ -52,6 +52,7 @@ import com.glassblast.app.ui.components.BadgeTone
 import com.glassblast.app.ui.components.GlassBadge
 import com.glassblast.app.ui.components.GlassIconButton
 import com.glassblast.app.ui.components.GlassModal
+import com.glassblast.app.ui.components.GlassPanel
 import com.glassblast.app.ui.components.GlassPrimaryButton
 import com.glassblast.app.ui.components.GlassSecondaryButton
 import com.glassblast.app.ui.components.GlassToggleRow
@@ -483,12 +484,20 @@ fun GameScreen(
                     style = GlassTheme.type.bodySmall,
                     color = palette.onSurface,
                 )
-                Spacer(Modifier.height(GlassSpacing.xs))
-                Text(
-                    text = "${formatScore(state.score)} points · ${state.moves} moves",
-                    style = GlassTheme.type.labelSmall,
-                    color = palette.onSurfaceVariant,
-                )
+                Spacer(Modifier.height(GlassSpacing.md))
+                // The run's own numbers, in the same panel as the rest of the game rather
+                // than as a line of small print: a paused player is checking exactly these.
+                GlassPanel(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = GlassSpacing.md, vertical = GlassSpacing.sm),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        StatBlock("Score", formatScore(state.score))
+                        StatBlock("Moves", state.moves.toString())
+                    }
+                }
                 Spacer(Modifier.height(GlassSpacing.lg))
                 // One button system: all three actions are the same component at the same
                 // height with the same type. Resume is the emphasised fill; the other two are

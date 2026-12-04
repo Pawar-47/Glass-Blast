@@ -41,24 +41,26 @@ import com.glassblast.app.ui.theme.GlassTheme
 /**
  * The home screen's hero: the crowned wordmark over the jewel cluster, as one picture.
  *
- * Both are photographic renders drawn on black. The previous version tried to hide that with
- * `BlendMode.Screen`, which cannot work: a blend mode composites against whatever is already
- * in the layer, and a Canvas draws into its own transparent layer, so screening black against
+ * Both are photographic renders drawn on black. The first attempt tried to hide that with
+ * `BlendMode.Screen`, which cannot work: a blend mode composites against whatever is already in
+ * the layer, and a Canvas draws into its own transparent layer, so screening black against
  * nothing leaves black. The wordmark therefore arrived as a black rectangle, and the `DstIn`
  * fade meant to soften it composited against the window instead of the art, which is what drew
  * the black band across it. Neither was a styling problem; both were the wrong tool.
  *
- * The right tool is a real alpha channel, which a JPEG does not carry and no blend mode
- * invents. [cutOutFromBlack] recovers one: the render was composited onto pure black, so a
- * pixel's luminance *is* its coverage, and dividing the colour by that coverage gives the
+ * The right tool is a real alpha channel, which a JPEG does not carry and which no blend mode
+ * invents. [cutOutFromBlack] recovers one: the render was composited onto pure black, so the
+ * luminance of a pixel *is* its coverage, and dividing the colour by that coverage gives the
  * original tint back. The result is a bitmap with genuine transparency and clean edges,
- * composited normally over any canvas, in either theme, at any scroll position.
+ * composited normally over any canvas, in either theme, at any scroll position. Both renders go
+ * through it, which is what finally removes the seam between them.
  */
 @Composable
 fun GlassHeroComposition(modifier: Modifier = Modifier) {
     val palette = GlassTheme.palette
     val animate = !GlassTheme.reducedMotion
     val wordmark = rememberCutOut(R.drawable.img_glass_blast_logo)
+    val cluster = rememberCutOut(R.drawable.img_hero_jewel_cluster)
 
     val transition = rememberInfiniteTransition(label = "hero_float")
     val bob by transition.animateFloat(
@@ -108,40 +110,27 @@ fun GlassHeroComposition(modifier: Modifier = Modifier) {
             )
         }
 
-        // --- the cluster, tucked under the wordmark so the two read as one -------
+        // --- the cluster, cut out and tucked under the wordmark -------------------
+        // The same matte as the wordmark, for the same reason: the render was composited onto
+        // black, so its luminance is its coverage. The radial mask this used to wear faded its
+        // own edges but could not remove the rectangle inside them, which is the boundary the
+        // review kept seeing. A real alpha channel has no boundary to fade.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(150.dp)
-                .offset(y = (-18).dp),
+                .height(196.dp)
+                .offset(y = (-26).dp),
             contentAlignment = Alignment.Center,
         ) {
             Image(
-                painter = painterResource(id = R.drawable.img_hero_jewel_cluster),
+                bitmap = cluster,
                 contentDescription = "Stacked translucent crystal blocks on a glowing stage",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .height(150.dp)
-                    // The art keeps its own 1200:896 aspect, so nothing is cropped and the
-                    // mask below is computed over the render's bounds rather than a box's.
+                    .height(196.dp)
+                    // The art keeps its own 1200:896 aspect, so nothing is cropped.
                     .aspectRatio(1200f / 896f)
-                    .offset(y = if (animate) bob.dp else 0.dp)
-                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-                    .drawWithContent {
-                        drawContent()
-                        drawRect(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    Color.Black,
-                                    Color.Black.copy(alpha = 0.94f),
-                                    Color.Transparent,
-                                ),
-                                center = Offset(size.width * 0.5f, size.height * 0.52f),
-                                radius = size.width * 0.49f,
-                            ),
-                            blendMode = BlendMode.DstIn,
-                        )
-                    },
+                    .offset(y = if (animate) bob.dp else 0.dp),
             )
         }
     }

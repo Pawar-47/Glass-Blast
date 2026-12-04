@@ -61,8 +61,15 @@ fun GlassBlastApp(
         leftHanded = ui.stored.leftHanded,
     ) {
         val audio = rememberGlassAudio(ui.stored.soundEnabled)
-        rememberGlassAmbient(ui.stored.musicEnabled)
+        val ambient = rememberGlassAmbient(ui.stored.musicEnabled)
         haptics.enabled = ui.stored.hapticsEnabled
+
+        // The music layers itself rather than switching tracks: the calm pad is always there,
+        // and a streak brings the brighter layer up under it. Ending the streak takes it back
+        // down, over about a third of a second.
+        LaunchedEffect(ui.streak) {
+            ambient.setIntensity((ui.streak / 8f).coerceIn(0f, 1f))
+        }
 
         // One place decides what a move sounds and feels like.
         LaunchedEffect(ui.shatterTrigger, ui.lastMove) {
@@ -92,17 +99,19 @@ fun GlassBlastApp(
         }
 
         // A celebration is heard and felt only when it was earned, and the tier decides how
-        // loud: a routine clear gets nothing extra, a milestone a chime, a level a fanfare.
+        // loud: one stinger per tier, and a haptic pattern that matches it. Tier 4 is reserved
+        // for the biggest things a player can do, so it gets the longest sound.
         LaunchedEffect(ui.celebrationTrigger) {
             if (ui.celebrationTrigger == 0) return@LaunchedEffect
-            when {
-                ui.celebrationTier >= 3 -> {
-                    audio.play(GlassSound.MILESTONE)
-                    haptics.milestone()
-                }
-                ui.celebrationTier == 2 -> haptics.combo()
-                else -> Unit
+            when (ui.celebrationTier) {
+                4 -> audio.play(
+                    if (ui.celebrationLabel == "NEW BEST!") GlassSound.BEST else GlassSound.PERFECT,
+                )
+                3 -> audio.play(GlassSound.MILESTONE)
+                2 -> audio.play(GlassSound.GREAT)
+                1 -> audio.play(GlassSound.NICE, volume = 0.85f)
             }
+            if (ui.celebrationTier > 0) haptics.celebrate(ui.celebrationTier)
         }
 
         val reduced = ui.stored.reducedMotion

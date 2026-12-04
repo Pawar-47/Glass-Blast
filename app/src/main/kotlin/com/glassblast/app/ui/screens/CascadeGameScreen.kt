@@ -2,6 +2,7 @@ package com.glassblast.app.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -50,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -57,6 +59,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.glassblast.app.audio.GlassAudio
 import com.glassblast.app.audio.GlassHaptics
 import com.glassblast.app.audio.GlassSound
@@ -67,6 +70,7 @@ import com.glassblast.app.ui.components.BadgeTone
 import com.glassblast.app.ui.components.GlassBadge
 import com.glassblast.app.ui.components.GlassIconButton
 import com.glassblast.app.ui.components.GlassModal
+import com.glassblast.app.ui.components.GlassPanel
 import com.glassblast.app.ui.components.GlassPrimaryButton
 import com.glassblast.app.ui.components.GlassSecondaryButton
 import com.glassblast.app.ui.game.DockSizing
@@ -74,15 +78,18 @@ import com.glassblast.app.ui.game.ScoreHud
 import com.glassblast.app.ui.glass.CelebrationOverlay
 import com.glassblast.app.ui.glass.GlassSurface
 import com.glassblast.app.ui.glass.ShatterQuality
+import com.glassblast.app.ui.glass.Trophy3DIcon
 import com.glassblast.app.ui.glass.drawGlassCell
 import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassMotion
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
 import com.glassblast.app.ui.theme.auroraBackground
+import com.glassblast.app.ui.theme.glassCtaBrush
 import com.glassblast.app.ui.theme.glassFamilyOf
 import com.glassblast.app.ui.theme.glassPanelFill
 import com.glassblast.app.ui.theme.glassPanelRim
+import com.glassblast.app.ui.theme.glassPillBrush
 import com.glassblast.engine.fall.CascadePiece
 import com.glassblast.engine.fall.CascadeSpeed
 import com.glassblast.engine.fall.CascadeState
@@ -182,41 +189,75 @@ fun CascadeGameScreen(
                 .padding(horizontal = GlassSpacing.pageMargin, vertical = GlassSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
         ) {
-            // --- the Classic Blast scoreboard, with the queue and pause beside it -----
-            // The preview sits in the scoreboard's own row rather than in a row of its own:
-            // a separate row costs about sixty dp of height, and every dp the top gives up
-            // is a dp the board cannot use for its twelve rows.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
-                verticalAlignment = Alignment.Top,
-            ) {
-                ScoreHud(
-                    score = state.score,
-                    best = ui.stored.cascadeBest,
-                    // This mode counts a combo, not a run of consecutive clears, and the
-                    // level is what its own header states — both are real values here.
-                    streak = state.combo,
-                    streakLabel = "Combo",
-                    // No score milestone exists in this mode, so the bar is left out rather
-                    // than drawn as a progress the player can never fill.
-                    milestone = 0,
-                    trailingLabel = "Level",
-                    trailingValue = state.level.toString(),
-                    // The side rail is only 84dp wide, so the read-out is the compact one.
-                    compact = true,
-                    modifier = Modifier.weight(1f),
-                )
-                Column(
-                    modifier = Modifier.width(84.dp),
-                    verticalArrangement = Arrangement.spacedBy(GlassSpacing.xs),
-                    horizontalAlignment = Alignment.End,
+            // --- the HUD: one cluster of score, level, combo and pause ----------------
+            // Score, level, speed, combo and pause used to be three separate surfaces at three
+            // sizes, which is why the top of this screen never read as a HUD. They are now one
+            // panel: the score at display size on the left, the compact indicators stacked on
+            // the right, and the pause control inside the same surface.
+            val shownScore by animateIntAsState(
+                targetValue = state.score,
+                animationSpec = tween(GlassMotion.ScoreTickMs * 2),
+                label = "cascade-score",
+            )
+            GlassPanel(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = GlassSpacing.md,
+                            vertical = GlassSpacing.sm,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    NextPieces(queue = state.upcoming, modifier = Modifier.fillMaxWidth())
-                    GlassBadge(
-                        text = CascadeSpeed.multiplier(state.level),
-                        tone = BadgeTone.NUMERIC,
-                    )
+                    Trophy3DIcon(modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.width(GlassSpacing.sm))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "SCORE",
+                            style = GlassTheme.type.labelSmall,
+                            color = palette.onSurfaceVariant,
+                            letterSpacing = 1.2.sp,
+                        )
+                        Text(
+                            text = formatScore(shownScore),
+                            style = GlassTheme.type.score.copy(
+                                brush = Brush.verticalGradient(
+                                    listOf(palette.onSurface, palette.accent),
+                                ),
+                            ),
+                            maxLines = 1,
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = "Lv ${state.level} · ${CascadeSpeed.multiplier(state.level)}",
+                            style = GlassTheme.type.label,
+                            color = palette.onSurface,
+                            modifier = Modifier
+                                .background(
+                                    palette.primaryContainer,
+                                    RoundedCornerShape(GlassRadii.full),
+                                )
+                                .padding(horizontal = GlassSpacing.sm, vertical = 2.dp),
+                        )
+                        Spacer(Modifier.height(GlassSpacing.xs))
+                        Text(
+                            text = if (state.combo > 1) "COMBO ×${state.combo}" else "COMBO —",
+                            style = GlassTheme.type.labelSmall,
+                            color = if (state.combo > 1) palette.warning else palette.onSurfaceVariant,
+                            modifier = if (state.combo > 1) {
+                                Modifier
+                                    .background(
+                                        palette.warning.copy(alpha = 0.16f),
+                                        RoundedCornerShape(GlassRadii.full),
+                                    )
+                                    .padding(horizontal = GlassSpacing.sm, vertical = 2.dp)
+                            } else {
+                                Modifier
+                            },
+                        )
+                    }
+                    Spacer(Modifier.width(GlassSpacing.xs))
                     GlassIconButton(
                         icon = Icons.Rounded.Pause,
                         contentDescription = "Pause the falling blocks",
@@ -228,16 +269,22 @@ fun CascadeGameScreen(
                 }
             }
 
+            // --- the next pieces -------------------------------------------------------
+            NextPieces(queue = state.upcoming, modifier = Modifier.fillMaxWidth())
+
             // --- the arena: the board takes every pixel the rest does not -----------
             // No side column and no weight split: the board is given the whole box that is
-            // left, and sizes its cells to the largest grid that fits inside it.
-            Box(
+            // left, and sizes its cells to the largest grid that fits inside it. It sits in
+            // the same panel as the HUD and the queue, so the play area is framed rather than
+            // floating as a bare grid.
+            GlassPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                contentAlignment = Alignment.Center,
+                shape = RoundedCornerShape(GlassRadii.xl),
             ) {
-                CascadeBoard(
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CascadeBoard(
                     state = state,
                     ghost = ui.cascadeGhost,
                     landingRows = ui.cascadeLandingRows,
@@ -254,21 +301,25 @@ fun CascadeGameScreen(
                     },
                     onSoftDrop = { viewModel.cascadeSoftDrop() },
                     modifier = Modifier.fillMaxSize(),
-                )
+                    )
+                }
             }
 
             // --- arcade controls --------------------------------------------------
             // A fixed height, deliberately: a footer that is free to fill the remaining
             // height takes it from the weighted arena above, which leaves the board measured
             // at zero and therefore invisible.
+            //
+            // Every control shares one weight and one height, so the row is five equal targets
+            // rather than five small squares with gaps between them. The two drops are told
+            // apart by their glyph and by which one is filled: the hard drop is the commit.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
+                    .height(60.dp),
                 horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Five compact controls, including both a soft and a hard drop.
                 val controls = listOf(
                     CascadeControl(Icons.Rounded.KeyboardArrowLeft, "Move left") {
                         viewModel.cascadeMove(-1)
@@ -279,10 +330,18 @@ fun CascadeGameScreen(
                     CascadeControl(Icons.Rounded.KeyboardArrowRight, "Move right") {
                         viewModel.cascadeMove(1)
                     },
-                    CascadeControl(Icons.Rounded.KeyboardArrowDown, "Nudge the piece down") {
+                    CascadeControl(
+                        icon = Icons.Rounded.KeyboardArrowDown,
+                        label = "Nudge the piece down",
+                        soft = true,
+                    ) {
                         viewModel.cascadeSoftDrop()
                     },
-                    CascadeControl(Icons.Rounded.ArrowDownward, "Drop to the floor") {
+                    CascadeControl(
+                        icon = Icons.Rounded.ArrowDownward,
+                        label = "Drop to the floor",
+                        emphasis = true,
+                    ) {
                         viewModel.cascadeHardDrop()
                     },
                 )
@@ -291,14 +350,15 @@ fun CascadeGameScreen(
                     ArcadeButton(
                         icon = control.icon,
                         label = control.label,
-                        primary = control.label == "Hard drop",
+                        soft = control.soft,
+                        emphasis = control.emphasis,
                         onClick = {
                             audio.play(GlassSound.UI, volume = 0.6f)
                             control.onPress()
                         },
-                        // Compact, never stretched: four controls must not become the
-                        // content of the screen.
-                        modifier = Modifier.size(48.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                     )
                 }
             }
@@ -491,6 +551,10 @@ fun CascadeGameScreen(
 private data class CascadeControl(
     val icon: ImageVector,
     val label: String,
+    /** A gentler action, drawn on the secondary surface with a dimmer glyph. */
+    val soft: Boolean = false,
+    /** The committing action: the one filled control in the row. */
+    val emphasis: Boolean = false,
     val onPress: () -> Unit,
 )
 
@@ -563,12 +627,12 @@ private fun LevelPod(level: Int, lines: Int, modifier: Modifier = Modifier) {
 }
 
 /**
- * One arcade button of the falling footer: a 56dp liquid-glass tile, filled primary for the
- * hard drop.
+ * One arcade control of the falling footer.
  *
- * Written here rather than reusing the 48dp icon button because the design's footer tiles
- * stretch across the row: a fixed 48dp square in each quarter leaves gaps that read as a
- * broken row rather than as four controls.
+ * A full-height tile that fills its fifth of the row, filled with the panel ramp — or with the
+ * primary action's fill for the hard drop, which is the one control that commits a move. The
+ * press scale is 0.94 over 80ms: fast enough that repeated taps never feel queued, because this
+ * row is held and hammered rather than pressed once.
  */
 @Composable
 private fun ArcadeButton(
@@ -576,59 +640,74 @@ private fun ArcadeButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    primary: Boolean = false,
+    soft: Boolean = false,
+    emphasis: Boolean = false,
 ) {
     val palette = GlassTheme.palette
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.95f else 1f,
-        animationSpec = tween(GlassMotion.StateChangeMs),
+        targetValue = if (pressed) 0.94f else 1f,
+        animationSpec = tween(GlassMotion.PickupMs),
         label = "arcade-press",
     )
     // Bind the label to a differently named local: the semantics receiver also has a
     // `contentDescription` property, and the parameter would otherwise be shadowed.
     val description = label
+    val shape = RoundedCornerShape(GlassRadii.lg)
+    val fill = when {
+        emphasis -> glassCtaBrush(palette)
+        soft -> Brush.verticalGradient(listOf(palette.surfaceContainer, palette.surfaceLow))
+        else -> glassPillBrush(palette)
+    }
+    val ink = when {
+        emphasis -> palette.onPrimary
+        soft -> palette.onSurfaceVariant
+        else -> palette.onSurface
+    }
 
-    Surface(
+    Box(
         modifier = modifier
             .scale(scale)
+            .background(fill, shape)
+            .border(
+                width = 1.dp,
+                color = if (emphasis) {
+                    palette.accent.copy(alpha = 0.45f)
+                } else {
+                    glassPanelRim(palette)
+                },
+                shape = shape,
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .semantics {
                 role = Role.Button
                 this.contentDescription = description
             },
-        shape = RoundedCornerShape(GlassRadii.lg),
-        color = if (primary) palette.primary else glassPanelFill(palette),
-        border = if (primary) null else BorderStroke(1.dp, glassPanelRim(palette)),
-        shadowElevation = if (primary) 8.dp else 2.dp,
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable(
-                    interactionSource = interaction,
-                    indication = null,
-                    role = Role.Button,
-                    onClick = onClick,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (primary) palette.onPrimary else palette.onSurface,
-                modifier = Modifier.size(26.dp),
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = ink,
+            modifier = Modifier.size(if (emphasis) 30.dp else 26.dp),
+        )
     }
 }
 
 /**
- * The next three pieces.
+ * The next three pieces, as a dedicated strip.
  *
- * Each glyph is laid out by the same [DockSizing] the placement dock uses, in one slot of its
- * own, so a wide piece and a tall piece are both drawn inside their third of the strip and no
- * piece can overflow it.
+ * It used to be a 56dp box wedged beside the score at 84dp wide, which is why the upcoming
+ * pieces were unreadable. It now has its own full-width panel under the HUD: a "next" label,
+ * then three slots — the piece about to fall drawn full strength and larger, the two behind it
+ * smaller and dimmer. The queue is the engine's own, so the first slot is always the piece that
+ * spawns next.
  */
 @Composable
 private fun NextPieces(queue: List<CascadePiece>, modifier: Modifier = Modifier) {
@@ -637,39 +716,54 @@ private fun NextPieces(queue: List<CascadePiece>, modifier: Modifier = Modifier)
     val dark = !palette.isLight
     val shown = queue.take(3)
 
-    BoxWithConstraints(
-        modifier = modifier
-            .height(56.dp)
-            .background(glassPanelFill(palette), RoundedCornerShape(GlassRadii.lg))
-            .border(1.dp, glassPanelRim(palette), RoundedCornerShape(GlassRadii.lg)),
-    ) {
-        val width = constraints.maxWidth.toFloat()
-        val height = constraints.maxHeight.toFloat()
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            if (shown.isEmpty() || width <= 0f || height <= 0f) return@Canvas
-            val gap = width * 0.03f
-            val slotWidth = (width - gap * 2f) / 3f
-            shown.forEachIndexed { index, piece ->
-                val form = piece.form
-                val layout = DockSizing.layout(
-                    shapeWidth = form.width,
-                    shapeHeight = form.height,
-                    containerWidth = slotWidth,
-                    containerHeight = height,
-                    preferredCellPx = DockSizing.preferredCell(height * 0.42f),
-                )
-                if (layout.isEmpty) return@forEachIndexed
-                val slotLeft = index * (slotWidth + gap)
-                for (offset in form.offsets) {
-                    val (left, top) = layout.cellTopLeft(offset.dx, offset.dy)
-                    drawGlassCell(
-                        topLeft = Offset(slotLeft + left, top),
-                        size = Size(layout.cellPx, layout.cellPx),
-                        radius = layout.cellPx * 0.2f,
-                        family = glassFamilyOf(piece.color, dark),
-                        facet = GlassSurface.facetFor(piece.color),
-                        showFacet = showFacets,
-                    )
+    GlassPanel(modifier = modifier) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = GlassSpacing.md, vertical = GlassSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "NEXT",
+                style = GlassTheme.type.labelSmall,
+                color = palette.onSurfaceVariant,
+                letterSpacing = 1.6.sp,
+            )
+            Spacer(Modifier.width(GlassSpacing.sm))
+            for (index in 0 until 3) {
+                val piece = shown.getOrNull(index)
+                Box(
+                    modifier = Modifier
+                        .weight(if (index == 0) 1.5f else 1f)
+                        .height(if (index == 0) 64.dp else 52.dp)
+                        .padding(horizontal = GlassSpacing.xs),
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        if (piece == null || size.width <= 0f || size.height <= 0f) {
+                            return@Canvas
+                        }
+                        val form = piece.form
+                        val layout = DockSizing.layout(
+                            shapeWidth = form.width,
+                            shapeHeight = form.height,
+                            containerWidth = size.width,
+                            containerHeight = size.height,
+                            preferredCellPx = DockSizing.preferredCell(size.height * 0.46f),
+                        )
+                        if (layout.isEmpty) return@Canvas
+                        for (offset in form.offsets) {
+                            val (left, top) = layout.cellTopLeft(offset.dx, offset.dy)
+                            drawGlassCell(
+                                topLeft = Offset(left, top),
+                                size = Size(layout.cellPx, layout.cellPx),
+                                radius = layout.cellPx * 0.2f,
+                                family = glassFamilyOf(piece.color, dark),
+                                alpha = if (index == 0) 1f else 0.62f,
+                                facet = GlassSurface.facetFor(piece.color),
+                                showFacet = showFacets,
+                            )
+                        }
+                    }
                 }
             }
         }

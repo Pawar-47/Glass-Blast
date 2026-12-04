@@ -8,63 +8,127 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * The ambient bed.
+ * The ambient bed, in two layers.
  *
- * A twelve-second synthesised pad, looped. It lives on its own [MediaPlayer] so the music
- * toggle and the effects toggle are genuinely independent, and so the loop keeps playing
- * across screen changes rather than restarting with each composition.
+ * Two twelve-second loops are synthesised: a calm pad and a brighter lift built on the same
+ * harmony an octave up. Both loop from the moment music is enabled; the lift is simply mixed
+ * to silence. Building a streak raises its level and lowers the pad's, so the music gets more
+ * energetic *without* cutting to a different track — and when the streak ends the crossfade
+ * runs the other way. The mix is ramped over about a third of a second, so no step is audible.
+ *
+ * It lives on its own players so the music toggle and the effects toggle are genuinely
+ * independent, and so the loop keeps playing across screen changes rather than restarting with
+ * each composition.
  */
 class GlassAmbient(context: Context) {
 
-    private var player: MediaPlayer? = null
+    private var calm: MediaPlayer? = null
+    private var lift: MediaPlayer? = null
     private var enabled = true
+    private var intensity = 0f
 
-    private val file: File by lazy {
-        val directory = File(context.cacheDir, "glass-sounds").apply { mkdirs() }
-        File(directory, "ambient.wav").also { target ->
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var ramp: Job? = null
+
+    private val directory: File by lazy {
+        File(context.cacheDir, "glass-sounds").apply { mkdirs() }
+    }
+
+    private fun fileFor(name: String, render: () -> ShortArray): File =
+        File(directory, "$name.wav").also { target ->
             if (!target.exists() || target.length() < 64) {
-                GlassSynth.writeWav(target, GlassSynth.renderAmbientLoop())
+                GlassSynth.writeWav(target, render())
             }
         }
-    }
 
     fun setEnabled(value: Boolean) {
         enabled = value
         if (value) start() else stop()
     }
 
-    private fun start() {
-        if (player?.isPlaying == true) return
-        runCatching {
-            val created = MediaPlayer()
-            created.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_GAME)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build(),
-            )
-            created.setDataSource(file.absolutePath)
-            created.isLooping = true
-            created.setVolume(0.28f, 0.28f)
-            created.prepare()
-            created.start()
-            player = created
+    /**
+     * 0 = the calm bed alone; 1 = the lift at full strength. Called whenever the streak
+     * changes; the ramp is restarted from the current mix rather than from a default.
+     */
+    fun setIntensity(value: Float) {
+        val target = value.coerceIn(0f, 1f)
+        if (target == intensity && ramp?.isActive != true) return
+        ramp?.cancel()
+        val from = intensity
+        ramp = scope.launch {
+            val steps = 12
+            for (step in 1..steps) {
+                applyMix(from + (target - from) * (step / steps.toFloat()))
+                delay(24)
+            }
+            intensity = target
         }
     }
 
-    private fun stop() {
+    private fun applyMix(value: Float) {
+        val mix = value.coerceIn(0f, 1f)
         runCatching {
-            player?.stop()
-            player?.release()
+            calm?.setVolume(BASE_VOLUME * (1f - 0.55f * mix), BASE_VOLUME * (1f - 0.55f * mix))
+            lift?.setVolume(BASE_VOLUME * 0.85f * mix, BASE_VOLUME * 0.85f * mix)
         }
-        player = null
+    }
+
+    private fun open(file: File, volume: Float): MediaPlayer? = runCatching {
+        val created = MediaPlayer()
+        created.setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build(),
+        )
+        created.setDataSource(file.absolutePath)
+        created.isLooping = true
+        created.setVolume(volume, volume)
+        created.prepare()
+        created.start()
+        created
+    }.getOrNull()
+
+    private fun start() {
+        if (calm?.isPlaying == true) return
+        runCatching { lift?.release() }
+        runCatching { calm?.release() }
+        calm = open(fileFor("ambient") { GlassSynth.renderAmbientLoop() }, BASE_VOLUME)
+        lift = open(fileFor("ambient_lift") { GlassSynth.renderAmbientLift() }, 0f)
+        applyMix(intensity)
+    }
+
+    private fun stop() {
+        ramp?.cancel()
+        runCatching {
+            calm?.stop()
+            calm?.release()
+        }
+        runCatching {
+            lift?.stop()
+            lift?.release()
+        }
+        calm = null
+        lift = null
     }
 
     fun release() {
         stop()
+        scope.cancel()
+    }
+
+    private companion object {
+        const val BASE_VOLUME = 0.26f
     }
 }
 

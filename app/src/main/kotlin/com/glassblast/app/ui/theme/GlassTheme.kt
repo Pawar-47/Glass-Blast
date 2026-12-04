@@ -99,7 +99,7 @@ val LightPalette = GlassPalette(
     onSurface = Color(0xFF241046),
     surfaceVariant = Color(0xFFD8C6F6),
     onSurfaceVariant = Color(0xFF4A2C82),
-    surfaceLowest = Color(0xFFC6B0F0),
+    surfaceLowest = Color(0xFFB096E8),
     surfaceLow = Color(0xFFD6C3F6),
     surfaceContainer = Color(0xFFCDB7F4),
     surfaceHigh = Color(0xFFC2A9F0),
@@ -727,9 +727,21 @@ fun glassGridFill(palette: GlassPalette): Color = palette.surfaceLowest.copy(alp
 
 fun glassGridRim(palette: GlassPalette): Color = palette.outline.copy(alpha = 0.18f)
 
-/** The primary action: the brand's violet, lit at its crown and deep at its foot. */
+/**
+ * The primary action: the brand's violet, lit at its crown and deep at its foot.
+ *
+ * The first stop is the secondary tone rather than a lighter mix of the canvas, so the fill
+ * reads as one lit jewel in both polarities and the button is unmistakably the primary action
+ * on any screen.
+ */
 fun glassCtaBrush(palette: GlassPalette): Brush =
-    Brush.verticalGradient(listOf(palette.primary, palette.primaryContainer))
+    Brush.verticalGradient(
+        listOf(
+            palette.secondary,
+            palette.primary,
+            palette.primaryContainer,
+        ),
+    )
 
 /** The secondary action: the card ramp itself, so it belongs beside the primary. */
 fun glassPillBrush(palette: GlassPalette): Brush =

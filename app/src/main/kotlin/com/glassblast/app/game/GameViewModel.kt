@@ -259,27 +259,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
         shatteredThisGame += result.resolution.shatteredCount
 
-        // The celebration is decided from real events only: a completed objective, a score
-        // milestone crossed by this move, a streak, or the size of the clear. Nothing here
-        // fires on a guess, so the burst always matches what the player just did.
+        // The celebration is decided from real events only: a completed objective, a personal
+        // best just passed, a score milestone crossed by this move, a streak, or the size of
+        // the clear. Nothing here fires on a guess, so the burst always matches what the player
+        // just did — and the words name the thing that earned them.
         val crossed = result.state.score / MilestoneStep > previousScore / MilestoneStep
+        val bestBefore = _ui.value.stored.bestScore
+        val newBest = bestBefore > 0 && previousScore <= bestBefore &&
+            result.state.score > bestBefore
         val streakAfter = if (result.didClear) _ui.value.streak + 1 else 0
-        val tier = when {
-            result.status == GameStatus.WON -> 4
-            crossed -> 3
-            result.comboAfter >= 3 -> 3
-            result.totalLines >= 2 -> 2
-            result.didClear -> 1
-            else -> 0
-        }
-        val label = when {
-            result.status == GameStatus.WON -> "Level complete"
-            crossed -> "Milestone ${milestoneAfter(result.state.score)}"
-            result.comboAfter >= 3 -> "Streak ×${result.comboAfter}"
-            result.totalLines >= 3 -> "Triple clear"
-            result.totalLines == 2 -> "Double clear"
-            result.didClear -> "Clean clear"
-            else -> ""
+        val clear = clearAchievement(result.totalLines, result.comboAfter)
+        val (tier, label) = when {
+            result.status == GameStatus.WON -> 4 to "LEVEL CLEAR!"
+            newBest -> 4 to "NEW BEST!"
+            clear != null -> clear
+            crossed -> 3 to "MILESTONE!"
+            else -> 0 to ""
         }
 
         _ui.update { state ->
@@ -645,21 +640,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun applyCascadeStep(step: CascadeStep) {
         val next = step.state
-        // A falling clear earns the same celebrations as a placement clear, and a level-up
-        // or a lost run earns the biggest one — decided from the engine's own step.
-        val tier = when {
-            next.status == FallStatus.WON -> 4
-            step.levelUp -> 3
-            step.clearedRows.size >= 2 -> 2
-            step.didClear -> 1
-            else -> 0
-        }
-        val label = when {
-            next.status == FallStatus.WON -> "Descent complete"
-            step.levelUp -> "Level ${next.level}"
-            step.clearedRows.size >= 2 -> "${step.clearedRows.size} rows at once"
-            step.didClear -> "Clean clear"
-            else -> ""
+        // A falling clear earns the same achievements as a placement clear, and a level-up or
+        // a won run earns the biggest one — decided from the engine's own step.
+        val clear = clearAchievement(
+            lines = step.clearedRows.size,
+            combo = if (step.didClear) next.combo else 0,
+        )
+        val (tier, label) = when {
+            next.status == FallStatus.WON -> 4 to "DESCENT COMPLETE!"
+            step.levelUp -> 3 to "LEVEL ${next.level}!"
+            clear != null -> clear
+            else -> 0 to ""
         }
         _ui.update {
             it.copy(
@@ -797,3 +788,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
  * and a celebration does not fire so rarely that it reads as noise.
  */
 private const val MilestoneStep: Int = 2500
+
+
+/**
+ * The achievement a clear earned, from the two things the player actually did: how many lines
+ * went at once, and how many clears in a row that was.
+ *
+ * The thresholds are reachable from the real rules — a move can clear at most a handful of
+ * lines, and the combo counter only rises while clears keep landing — so every label can be
+ * earned and a routine placement earns none. A long streak outranks a line count, because
+ * keeping a run alive is the harder thing to do; a big simultaneous clear outranks a short
+ * streak, because it is rarer.
+ */
+internal fun clearAchievement(lines: Int, combo: Int): Pair<Int, String>? = when {
+    combo >= 8 -> 4 to "LEGENDARY!"
+    lines >= 5 -> 4 to "AMAZING!"
+    lines == 4 -> 4 to "PERFECT!"
+    combo >= 6 -> 3 to "AWESOME!"
+    combo >= 4 -> 3 to "EXCELLENT!"
+    lines == 3 -> 3 to "VERY GOOD!"
+    combo >= 3 -> 2 to "GREAT COMBO!"
+    lines == 2 -> 2 to "GREAT!"
+    lines == 1 -> 1 to "NICE!"
+    else -> null
+}

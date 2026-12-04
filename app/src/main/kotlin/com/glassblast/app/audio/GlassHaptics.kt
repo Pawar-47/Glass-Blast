@@ -94,4 +94,36 @@ class GlassHaptics(context: Context) {
             }
         }
     }
+
+    /**
+     * A celebration, scaled by tier.
+     *
+     * One beat for an achievement worth noticing, two for a bigger one, and a short four-beat
+     * pattern for the top tier. Amplitudes stay inside the comfortable range — this is a
+     * reward, not a jolt — and the whole thing is silent when the setting is off.
+     */
+    fun celebrate(tier: Int) {
+        if (!enabled) return
+        val timings = when {
+            tier >= 4 -> longArrayOf(0, 18, 46, 18, 46, 24)
+            tier == 3 -> longArrayOf(0, 20, 52, 26)
+            tier == 2 -> longArrayOf(0, 22, 50)
+            else -> longArrayOf(0, 18)
+        }
+        val amplitudes = when {
+            tier >= 4 -> intArrayOf(0, 140, 0, 170, 0, 200)
+            tier == 3 -> intArrayOf(0, 130, 0, 170)
+            tier == 2 -> intArrayOf(0, 120, 0)
+            else -> intArrayOf(0, 100)
+        }
+        val device = vibrator ?: return
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                device.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
+            } else {
+                @Suppress("DEPRECATION")
+                device.vibrate(40L + tier * 10L)
+            }
+        }
+    }
 }

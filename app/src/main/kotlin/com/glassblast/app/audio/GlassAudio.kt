@@ -29,6 +29,11 @@ enum class GlassSound(val fileName: String) {
     EXPLOSIVE("explosive"),
     MILESTONE("milestone"),
     ACHIEVEMENT("achievement"),
+    /** The achievement stingers, one per celebration tier. */
+    NICE("nice"),
+    GREAT("great"),
+    PERFECT("perfect"),
+    BEST("best"),
     LEVEL_COMPLETE("level_complete"),
     GAME_OVER("game_over"),
     UI("ui"),
@@ -121,6 +126,10 @@ object GlassSynth {
             GlassSound.EXPLOSIVE -> 480
             GlassSound.MILESTONE -> 700
             GlassSound.ACHIEVEMENT -> 900
+            GlassSound.NICE -> 320
+            GlassSound.GREAT -> 460
+            GlassSound.PERFECT -> 760
+            GlassSound.BEST -> 900
             GlassSound.LEVEL_COMPLETE -> 900
             GlassSound.GAME_OVER -> 800
             GlassSound.UI -> 60
@@ -207,6 +216,34 @@ object GlassSynth {
                 buffer.tone(3951f, 0.10f, 0.20f, startFraction = 0.26f)
                 buffer.noise(0.10f, 0.34f, 0.92f, random)
             }
+            GlassSound.NICE -> {
+                // Two bright notes, the smallest reward: a clear worth noticing, not a fanfare.
+                buffer.tone(1047f, 0.24f, 0.10f, startFraction = 0.00f)
+                buffer.tone(1568f, 0.20f, 0.16f, startFraction = 0.10f)
+            }
+            GlassSound.GREAT -> {
+                buffer.tone(1047f, 0.24f, 0.10f, startFraction = 0.00f)
+                buffer.tone(1319f, 0.22f, 0.12f, startFraction = 0.09f)
+                buffer.tone(1568f, 0.20f, 0.20f, startFraction = 0.18f)
+            }
+            GlassSound.PERFECT -> {
+                // A rising five-note run over a shimmer: the top celebration of a single move.
+                buffer.tone(1047f, 0.22f, 0.10f, startFraction = 0.00f)
+                buffer.tone(1319f, 0.22f, 0.10f, startFraction = 0.08f)
+                buffer.tone(1568f, 0.22f, 0.12f, startFraction = 0.16f)
+                buffer.tone(2093f, 0.20f, 0.16f, startFraction = 0.24f)
+                buffer.tone(2637f, 0.14f, 0.26f, startFraction = 0.32f)
+                buffer.noise(0.10f, 0.30f, 0.90f, random)
+            }
+            GlassSound.BEST -> {
+                // The personal-best fanfare: a major triad held under a bright tail.
+                buffer.tone(784f, 0.22f, 0.14f, startFraction = 0.00f)
+                buffer.tone(988f, 0.22f, 0.14f, startFraction = 0.10f)
+                buffer.tone(1175f, 0.22f, 0.18f, startFraction = 0.20f)
+                buffer.tone(1568f, 0.24f, 0.42f, startFraction = 0.30f)
+                buffer.tone(2349f, 0.12f, 0.40f, startFraction = 0.36f)
+                buffer.noise(0.10f, 0.40f, 0.88f, random)
+            }
             GlassSound.LEVEL_COMPLETE -> {
                 buffer.tone(659f, 0.22f, 0.16f, startFraction = 0.00f)
                 buffer.tone(784f, 0.22f, 0.16f, startFraction = 0.13f)
@@ -241,6 +278,34 @@ object GlassSynth {
                 // Slow breathing so the pad never sits still.
                 val swell = 0.55f + 0.45f * sin(2.0 * PI * (0.055 + index * 0.013) * t).toFloat()
                 // Fade the ends so the loop point is inaudible.
+                val edge = minOf(1f, t / 1.5f, (seconds - t) / 1.5f).coerceIn(0f, 1f)
+                buffer[i] += (sin(phase) * amp * swell * edge).toFloat()
+            }
+        }
+        return buffer.toPcm16()
+    }
+
+    /**
+     * The energetic layer of the ambient bed.
+     *
+     * The same harmony an octave above the calm pad with a faster breathing rate, so layering
+     * it over the calm loop *adds* brightness and movement rather than switching to another
+     * track. Both loops are the same length, so they stay in phase and the crossfade is a
+     * change of colour, not a change of song.
+     */
+    fun renderAmbientLift(seconds: Int = 12): ShortArray {
+        val buffer = FloatArray(SAMPLE_RATE * seconds)
+        // A major add-nine over the pad's root: bright, but consonant with the calm layer.
+        val partials = listOf(220f, 330f, 440f, 554.4f, 659.3f, 880f)
+        partials.forEachIndexed { index, frequency ->
+            val amp = 0.05f / (index + 1)
+            var phase = index * 0.9
+            for (i in buffer.indices) {
+                val t = i.toFloat() / SAMPLE_RATE
+                phase += 2.0 * PI * frequency / SAMPLE_RATE
+                // Breathing at a different rate from the pad, so the two layers never lock
+                // into an audible pulse.
+                val swell = 0.45f + 0.55f * sin(2.0 * PI * (0.13 + index * 0.021) * t).toFloat()
                 val edge = minOf(1f, t / 1.5f, (seconds - t) / 1.5f).coerceIn(0f, 1f)
                 buffer[i] += (sin(phase) * amp * swell * edge).toFloat()
             }

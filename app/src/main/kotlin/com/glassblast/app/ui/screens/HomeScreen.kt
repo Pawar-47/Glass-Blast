@@ -38,7 +38,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -146,6 +148,9 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
             )
 
             // --- the 2×2 crystal mode grid -------------------------------------
+            // Each tile carries its mode's own jewel tint on the medallion behind its glyph.
+            // That is the identity: one card system, one shape, one type scale — and a splash
+            // of the colour that mode's glass is made of.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
@@ -153,6 +158,7 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
                 HomeModeTile(
                     line1 = "Glass",
                     line2 = "Journey",
+                    tint = Color(0xFFFBBF24),
                     onClick = { viewModel.openJourney() },
                     leading = { JourneyPath3DIcon(modifier = Modifier.size(26.dp)) },
                     modifier = Modifier.weight(1f),
@@ -160,6 +166,7 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
                 HomeModeTile(
                     line1 = "Daily",
                     line2 = "Challenge",
+                    tint = Color(0xFF38BDF8),
                     onClick = { viewModel.openDaily() },
                     leading = { DailyCalendar3DIcon(modifier = Modifier.size(24.dp)) },
                     modifier = Modifier.weight(1f),
@@ -172,6 +179,7 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
                 HomeModeTile(
                     line1 = "Falling",
                     line2 = "Blocks",
+                    tint = Color(0xFFA78BFA),
                     onClick = { viewModel.openCascade() },
                     leading = { FallingBlocksMiniIcon(modifier = Modifier.size(24.dp)) },
                     modifier = Modifier.weight(1f),
@@ -179,6 +187,7 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
                 HomeModeTile(
                     line1 = "Zen",
                     line2 = "Glass",
+                    tint = Color(0xFF34D399),
                     onClick = { viewModel.startZen() },
                     leading = { LotusZen3DIcon(modifier = Modifier.size(26.dp)) },
                     modifier = Modifier.weight(1f),
@@ -261,7 +270,7 @@ private fun HeaderPill(
     }
 }
 
-/** One crystal tile of the export's 2×2 mode grid: one surface, its glyph, its name, a chevron. */
+/** One crystal tile of the 2×2 mode grid: one surface, a tinted medallion, a name, a chevron. */
 @Composable
 private fun HomeModeTile(
     line1: String,
@@ -269,6 +278,7 @@ private fun HomeModeTile(
     onClick: () -> Unit,
     leading: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    tint: Color? = null,
 ) {
     val palette = GlassTheme.palette
     GlassPanel(
@@ -279,7 +289,20 @@ private fun HomeModeTile(
             modifier = Modifier.padding(horizontal = GlassSpacing.md, vertical = GlassSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            leading()
+            // The medallion is the tile's one decorative layer, and it is the mode's own
+            // colour rather than an arbitrary one, so the grid reads as a set of modes and
+            // not as a set of unrelated cards.
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .background(
+                        (tint ?: palette.accent).copy(alpha = 0.22f),
+                        RoundedCornerShape(GlassRadii.md),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                leading()
+            }
             Spacer(Modifier.size(GlassSpacing.sm))
             Text(
                 text = "$line1 $line2",
@@ -325,6 +348,7 @@ private fun HomeDock(
                 label = "Home",
                 icon = Icons.Rounded.Home,
                 onClick = onHome,
+                active = true,
                 modifier = Modifier.weight(1f),
             )
             DockDivider()
@@ -361,6 +385,7 @@ private fun DockTab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    active: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
 ) {
     val palette = GlassTheme.palette
@@ -375,14 +400,24 @@ private fun DockTab(
             icon != null -> Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = palette.onSurface,
+                tint = if (active) palette.accent else palette.onSurface,
                 modifier = Modifier.size(22.dp),
             )
         }
         Text(
             text = label,
             style = GlassTheme.type.labelSmall,
-            color = palette.onSurface,
+            color = if (active) palette.onSurface else palette.onSurfaceVariant,
+        )
+        // The active tab's marker, inside the dock's own capsule rather than under it.
+        Box(
+            modifier = Modifier
+                .padding(top = 2.dp)
+                .size(width = 18.dp, height = 3.dp)
+                .background(
+                    if (active) palette.accent else Color.Transparent,
+                    CircleShape,
+                ),
         )
     }
 }
@@ -402,38 +437,58 @@ private fun StatLine(label: String, value: String) {
 }
 
 /**
- * The tagline: three words, set as a wordmark rather than as a sentence.
+ * The tagline: three words, each in the colour of a jewel, set as a logo rather than a slogan.
  *
- * It used to be a body-size sentence between two rules, left-aligned by accident (its Row was
- * never full width), with an offset that nudged it under the art. It is now centred, tracked
- * out, in the display's own small caps with a jewel dot between the words, so it reads as part
- * of the logo above it instead of as default text under it.
+ * It used to be a tracked-out, restrained line that read like a product strapline. A casual
+ * game's identity should be playful before the player has pressed anything, so each word now
+ * carries one of the palette's own glass tints, sits at a slightly different angle and height,
+ * and is separated by a pale dot — a sticker row under the wordmark rather than a caption.
+ * It never competes with the logo because it is a third of its height and half its weight.
  */
 @Composable
 private fun HomeTagline(modifier: Modifier = Modifier) {
     val palette = GlassTheme.palette
-    val words = listOf("SHAPE", "CLEAR", "SHATTER")
+    // On the light canvas the pale tints disappear, so the deeper tones of the same jewels are
+    // used there; the colour identity is the same either way.
+    val words = if (palette.isLight) {
+        listOf(
+            "SHAPE" to Color(0xFF0284C7),
+            "CLEAR" to Color(0xFFB45309),
+            "SHATTER" to Color(0xFFBE185D),
+        )
+    } else {
+        listOf(
+            "SHAPE" to Color(0xFF7DD3FC),
+            "CLEAR" to Color(0xFFFDE68A),
+            "SHATTER" to Color(0xFFF9A8D4),
+        )
+    }
+
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        for ((index, word) in words.withIndex()) {
+        words.forEachIndexed { index, (word, tint) ->
             if (index > 0) {
                 Box(
                     modifier = Modifier
-                        .padding(horizontal = GlassSpacing.md)
-                        .size(5.dp)
-                        .background(palette.accent, CircleShape),
+                        .padding(horizontal = GlassSpacing.sm)
+                        .size(6.dp)
+                        .background(palette.onSurface.copy(alpha = 0.40f), CircleShape),
                 )
             }
             Text(
                 text = word,
-                style = GlassTheme.type.label.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 3.sp,
+                style = GlassTheme.type.title.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
+                    letterSpacing = 2.sp,
                 ),
-                color = palette.onSurface,
+                color = tint,
+                modifier = Modifier
+                    .rotate(if (index == 1) 0f else if (index == 0) -4f else 4f)
+                    .offset(y = if (index == 1) 0.dp else (-3).dp),
             )
         }
     }

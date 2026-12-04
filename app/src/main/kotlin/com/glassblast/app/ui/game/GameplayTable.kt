@@ -539,6 +539,29 @@ private fun DrawScope.drawBoardTray(
                 size = geo.sizePx(),
                 cornerRadius = CornerRadius(geo.cellPx * 0.16f, geo.cellPx * 0.16f),
             )
+            // The cell reads as a well rather than as a tile: a shadow along its top edge
+            // where the light stops, and a catchlight along its foot. Both are inside the
+            // cell, so an empty board gains depth without gaining decoration that would
+            // compete with the glass that lands in it.
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.Black.copy(alpha = 0.22f),
+                        Color.Transparent,
+                    ),
+                    startY = topLeft.y,
+                    endY = topLeft.y + geo.cellPx * 0.58f,
+                ),
+                topLeft = topLeft,
+                size = geo.sizePx(),
+                cornerRadius = CornerRadius(geo.cellPx * 0.16f, geo.cellPx * 0.16f),
+            )
+            drawLine(
+                color = wellEdge.copy(alpha = 0.30f),
+                start = Offset(topLeft.x + geo.cellPx * 0.22f, topLeft.y + geo.cellPx - 1f),
+                end = Offset(topLeft.x + geo.cellPx * 0.78f, topLeft.y + geo.cellPx - 1f),
+                strokeWidth = 1f,
+            )
             drawRoundRect(
                 color = wellEdge.copy(alpha = 0.55f),
                 topLeft = topLeft,
