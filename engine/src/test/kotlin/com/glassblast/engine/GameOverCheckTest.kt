@@ -123,14 +123,16 @@ class GameOverCheckTest {
 
     @Test
     fun `the move that removes the last legal piece ends the game`() {
-        val board = solidWithRegion(x = 0, y = 0, w = 1, h = 1)
+        // A 2x2 hole is large enough for the dot and nothing larger. Placing the dot
+        // completes no line, so this tests the game-over decision, not the resolver.
+        val board = solidWithRegion(x = 2, y = 2, w = 2, h = 2)
         val session = sessionOf(
             board = board,
             slots = listOf(piece("dot"), piece("o3", 2), piece("o3", 3)),
         )
-        assertTrue(PlacementRules.canPlace(board, piece("dot").shape, 0, 0))
-        val result = engine.place(session, Placement(0, 0, 0))
-        assertEquals("the board is full after the dot", 64, result.state.board.occupiedCount())
+        assertTrue(PlacementRules.canPlace(board, piece("dot").shape, 2, 2))
+        val result = engine.place(session, Placement(0, 2, 2))
+        assertEquals("the placement must complete no line", 0, result.totalLines)
         assertEquals(GameStatus.LOST, result.status)
         assertEquals(GameStatus.LOST, result.state.status)
         assertFalse(result.state.hasAvailableMove)
