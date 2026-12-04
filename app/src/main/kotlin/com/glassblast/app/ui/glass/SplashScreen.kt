@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.dp
@@ -75,8 +76,7 @@ fun SplashOverlay(
     if (!enabled || (!showing && alpha <= 0.01f)) return
 
     val palette = GlassTheme.palette
-    val cluster = ImageBitmap.imageResource(id = R.drawable.ic_launcher_foreground)
-    val sheen = rememberAmbientSheen(animate = !GlassTheme.reducedMotion)
+    val cluster = ImageBitmap.imageResource(id = R.drawable.ic_launcher_foreground)    val sheen = rememberAmbientSheen(animate = !GlassTheme.reducedMotion)
 
     Box(
         modifier = modifier

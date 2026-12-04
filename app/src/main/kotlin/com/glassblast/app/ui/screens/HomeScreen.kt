@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.glassblast.app.game.GameViewModel
 import com.glassblast.app.game.UiState
+import com.glassblast.app.ui.components.GlassIconButton
 import com.glassblast.app.ui.components.GlassModal
 import com.glassblast.app.ui.components.GlassPanel
 import com.glassblast.app.ui.components.GlassPrimaryButton
