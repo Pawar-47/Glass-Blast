@@ -105,11 +105,13 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel, onExit: () -> Unit = {}) {
                 .auroraBackground(palette)
                 .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
-            // The design is drawn for a 720dp-tall viewport. A shorter phone scales the
-            // whole composition down proportionally — art, text, spacing and touch targets
-            // together — so the screen fits in one viewport with nothing clipped and no
-            // scrolling. This is why the scroll could be removed without making anything
-            // tiny: a 720dp phone is untouched, and a 620dp one scales to about 0.86.
+            // The composition's own height, with the dock and the paddings, is about 830dp.
+            // The design height is deliberately larger than that and the scale is applied to
+            // the *whole* screen height: the previous estimate (720dp) was smaller than the
+            // content, so the scale clamped at 1 on ordinary phones, the weighted content
+            // overflowed, and the bottom row — "All game modes (5)" — was drawn underneath
+            // the dock. With a 900dp reference the scaled content plus the dock always
+            // leaves a margin inside the viewport, so the last row cannot be covered.
             val baseDensity = LocalDensity.current
             val scale = (maxHeight / HomeDesignHeight).coerceIn(HomeMinScale, 1f)
             CompositionLocalProvider(
@@ -583,8 +585,8 @@ internal fun levelObjectiveLine(levelId: Int): String {
 }
 
 
-/** The height the home composition is designed for: a 720dp viewport. */
-private val HomeDesignHeight = 720.dp
+/** The height the home composition is designed against: larger than its measured content. */
+private val HomeDesignHeight = 900.dp
 
 /** The floor of the proportional fit: a very short phone still reads, not a stamp. */
-private const val HomeMinScale = 0.74f
+private const val HomeMinScale = 0.70f
