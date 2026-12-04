@@ -45,15 +45,20 @@ enum class GlassSound(val fileName: String) {
 /**
  * Procedural audio.
  *
- * Every sound in Glass Blast is synthesised on the device from sine partials and shaped
+ * Every sound effect in Glass Blast is synthesised on the device from sine partials and shaped
  * noise, then written once to the cache as a small WAV. That decision has three
- * consequences worth stating plainly: there are no third-party audio assets and therefore no
- * licensing risk; the app ships without megabytes of media in the APK; and the sounds are
- * genuinely glassy — struck-glass tones are inharmonic partials with fast decay, which is
- * exactly what a few lines of maths produce and what a generic "pop" sample does not.
+ * consequences worth stating plainly: there are no third-party sound-effect samples and
+ * therefore no licensing risk over them; the app ships without megabytes of media in the APK;
+ * and the sounds are genuinely glassy — struck-glass tones are inharmonic partials with fast
+ * decay, which is exactly what a few lines of maths produce and what a generic "pop" sample
+ * does not.
+ *
+ * The music is the one exception, deliberately: it is a recorded track, **Heavenly Loop** by
+ * isaiah658 (CC0, OpenGameArt), in `res/raw/heavenly_loop.ogg`. A synthesised pad is what
+ * this file used to build for the music as well, and no amount of retuning made it pleasant.
  *
  * The synthesiser is deliberately tiny and deterministic. It is also the reason the sound
- * settings can be honest: sound effects and the ambient loop are separate players with
+ * settings can be honest: sound effects and the music track are separate players with
  * separate toggles.
  */
 class GlassAudio(private val context: Context) {
@@ -325,69 +330,6 @@ object GlassSynth {
             }
         }
 
-        return buffer.toPcm16()
-    }
-
-    /**
-     * A calm, quiet pad for the menus and gameplay.
-     *
-     * The previous loop was a slow cluster of low partials that sat in the bass, which is what made it
-     * feel heavy. This one is a **soft major-nine on a bright root** — the notes of a gentle music
-     * box rather than a drone — and each partial is entered and left with a long cross-fade, so the loop
-     * point is inaudible and the harmony drifts without ever landing plainly. The amplitude is low and
-     * the spectrum has no strong low end, because music that is pleasant for a minute must still be
-     * pleasant after ten.
-     */
-    fun renderAmbientLoop(seconds: Int = 16): ShortArray {
-        val buffer = FloatArray(SAMPLE_RATE * seconds)
-        // Root, ninth, fifth, third, seventh: a major-nine spread upward, no sub-bass.
-        val partials = listOf(
-            440f, 987.8f, 659.3f, 554.4f, 493.9f,
-        )
-        partials.forEachIndexed { index, frequency ->
-            val amp = 0.038f / (index * 0.45f + 1f)
-            var phase = index * 0.7
-            for (i in buffer.indices) {
-                val t = i.toFloat() / SAMPLE_RATE
-                phase += 2.0 * PI * frequency / SAMPLE_RATE
-                // Slow breathing, each partial at its own rate, so the chord swells rather than
-                // holding one sound for twelve seconds.
-                val swell = 0.55f + 0.45f * sin(2.0 * PI * (0.037 + index * 0.009) * t).toFloat()
-                // The loop's ends cross-fade into each other over two and a half seconds.
-                val edge = minOf(1f, t / 2.5f, (seconds - t) / 2.5f).coerceIn(0f, 1f)
-                // A very soft tremolo keeps the pad from sounding like a held synth note.
-                val tremolo = 0.94f + 0.06f * sin(2.0 * PI * 0.42 * t).toFloat()
-                buffer[i] += (sin(phase) * amp * swell * edge * tremolo).toFloat()
-            }
-        }
-        return buffer.toPcm16()
-    }
-
-    /**
-     * The energetic layer of the ambient bed.
-     *
-     * The same harmony an octave above the calm pad with a faster breathing rate, so layering
-     * it over the calm loop *adds* brightness and movement rather than switching to another
-     * track. Both loops are the same length, so they stay in phase and the crossfade is a
-     * change of colour, not a change of song.
-     */
-    fun renderAmbientLift(seconds: Int = 12): ShortArray {
-        val buffer = FloatArray(SAMPLE_RATE * seconds)
-        // A major add-nine over the pad's root: bright, but consonant with the calm layer.
-        val partials = listOf(220f, 330f, 440f, 554.4f, 659.3f, 880f)
-        partials.forEachIndexed { index, frequency ->
-            val amp = 0.05f / (index + 1)
-            var phase = index * 0.9
-            for (i in buffer.indices) {
-                val t = i.toFloat() / SAMPLE_RATE
-                phase += 2.0 * PI * frequency / SAMPLE_RATE
-                // Breathing at a different rate from the pad, so the two layers never lock
-                // into an audible pulse.
-                val swell = 0.45f + 0.55f * sin(2.0 * PI * (0.13 + index * 0.021) * t).toFloat()
-                val edge = minOf(1f, t / 1.5f, (seconds - t) / 1.5f).coerceIn(0f, 1f)
-                buffer[i] += (sin(phase) * amp * swell * edge).toFloat()
-            }
-        }
         return buffer.toPcm16()
     }
 

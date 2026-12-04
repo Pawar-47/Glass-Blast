@@ -51,8 +51,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.glassblast.app.audio.LocalGlassHaptics
 import com.glassblast.app.ui.theme.GlassMotion
 import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassSpacing
@@ -83,6 +85,8 @@ fun GlassPrimaryButton(
     leading: (@Composable () -> Unit)? = null,
 ) {
     val palette = GlassTheme.palette
+    // Every ordinary press is the same subtle tick, whatever screen the button is on.
+    val haptics = LocalGlassHaptics.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -118,7 +122,10 @@ fun GlassPrimaryButton(
                         indication = null,
                         enabled = enabled,
                         role = Role.Button,
-                        onClick = onClick,
+                        onClick = {
+                            haptics?.tap()
+                            onClick()
+                        },
                     )
                     .padding(horizontal = GlassSpacing.xl, vertical = GlassSpacing.md),
                 horizontalArrangement = Arrangement.Center,
@@ -161,6 +168,7 @@ fun GlassSecondaryButton(
     leading: (@Composable () -> Unit)? = null,
 ) {
     val palette = GlassTheme.palette
+    val haptics = LocalGlassHaptics.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -198,7 +206,10 @@ fun GlassSecondaryButton(
                         indication = null,
                         enabled = enabled,
                         role = Role.Button,
-                        onClick = onClick,
+                        onClick = {
+                            haptics?.tap()
+                            onClick()
+                        },
                     )
                     .padding(horizontal = GlassSpacing.xl, vertical = GlassSpacing.sm),
                 horizontalArrangement = Arrangement.Center,
@@ -241,6 +252,7 @@ fun GlassIconButton(
     enabled: Boolean = true,
 ) {
     val palette = GlassTheme.palette
+    val haptics = LocalGlassHaptics.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -272,7 +284,10 @@ fun GlassIconButton(
                     indication = null,
                     enabled = enabled,
                     role = Role.Button,
-                    onClick = onClick,
+                    onClick = {
+                        haptics?.tap()
+                        onClick()
+                    },
                 ),
             contentAlignment = Alignment.Center,
         ) {
@@ -285,6 +300,83 @@ fun GlassIconButton(
                     else -> palette.onSurface
                 },
                 modifier = Modifier.size(22.dp),
+            )
+        }
+    }
+}
+
+/**
+ * A compact on/off switch for the gameplay screen.
+ *
+ * It is the same glass as the icon button and the same state language as a settings row: a
+ * filled violet capsule when on, the card ramp when off. The glyph, the label *and* the state
+ * word all change, so the switch never depends on colour alone, and it stays one short capsule
+ * so the row it sits in cannot read as clutter.
+ */
+@Composable
+fun GlassQuickToggle(
+    icon: ImageVector,
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val palette = GlassTheme.palette
+    val haptics = LocalGlassHaptics.current
+    val interaction = remember { MutableInteractionSource() }
+    Surface(
+        modifier = modifier
+            .height(40.dp)
+            .semantics {
+                role = Role.Switch
+                contentDescription = label
+                stateDescription = if (checked) "On" else "Off"
+            },
+        shape = CircleShape,
+        color = if (checked) palette.primaryContainer else glassPanelFill(palette),
+        border = BorderStroke(
+            1.dp,
+            if (checked) palette.accent.copy(alpha = 0.55f) else glassPanelRim(palette),
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    enabled = enabled,
+                    role = Role.Switch,
+                ) {
+                    // The switch demonstrates its own new strength on the next tick.
+                    haptics?.tap()
+                    onCheckedChange(!checked)
+                }
+                .padding(horizontal = GlassSpacing.md),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (checked) palette.onPrimaryContainer else palette.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(GlassSpacing.xs))
+            Text(
+                text = label,
+                style = GlassTheme.type.labelSmall,
+                color = if (checked) palette.onPrimaryContainer else palette.onSurface,
+                maxLines = 1,
+            )
+            Spacer(Modifier.width(GlassSpacing.xs))
+            // The state as a word, not only a colour: the same rule the facet symbols follow.
+            Text(
+                text = if (checked) "ON" else "OFF",
+                style = GlassTheme.type.labelSmall,
+                color = if (checked) palette.accent else palette.onSurfaceVariant,
+                maxLines = 1,
             )
         }
     }

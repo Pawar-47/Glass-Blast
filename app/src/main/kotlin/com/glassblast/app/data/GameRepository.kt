@@ -25,6 +25,8 @@ data class StoredState(
     val soundEnabled: Boolean = true,
     val musicEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
+    /** 0 light, 1 medium, 2 strong, 3 very strong — the four levels, as an index. */
+    val hapticStrength: Int = 1,
     val reducedMotion: Boolean = false,
     val facetSymbols: Boolean = true,
     val leftHanded: Boolean = false,
@@ -70,6 +72,7 @@ class GameRepository(private val context: Context) {
             soundEnabled = prefs[KEY_SOUND] ?: true,
             musicEnabled = prefs[KEY_MUSIC] ?: true,
             hapticsEnabled = prefs[KEY_HAPTICS] ?: true,
+            hapticStrength = (prefs[KEY_HAPTIC_STRENGTH] ?: 1).coerceIn(0, 3),
             reducedMotion = prefs[KEY_REDUCED_MOTION] ?: false,
             facetSymbols = prefs[KEY_FACETS] ?: true,
             leftHanded = prefs[KEY_LEFT_HANDED] ?: false,
@@ -92,6 +95,9 @@ class GameRepository(private val context: Context) {
     suspend fun setMusic(enabled: Boolean) = store.edit { it[KEY_MUSIC] = enabled }
 
     suspend fun setHaptics(enabled: Boolean) = store.edit { it[KEY_HAPTICS] = enabled }
+
+    suspend fun setHapticStrength(strength: Int) =
+        store.edit { it[KEY_HAPTIC_STRENGTH] = strength.coerceIn(0, 3) }
 
     suspend fun setReducedMotion(enabled: Boolean) = store.edit { it[KEY_REDUCED_MOTION] = enabled }
 
@@ -182,6 +188,7 @@ class GameRepository(private val context: Context) {
         val KEY_SOUND = booleanPreferencesKey("sound_enabled")
         val KEY_MUSIC = booleanPreferencesKey("music_enabled")
         val KEY_HAPTICS = booleanPreferencesKey("haptics_enabled")
+        val KEY_HAPTIC_STRENGTH = intPreferencesKey("haptic_strength")
         val KEY_REDUCED_MOTION = booleanPreferencesKey("reduced_motion")
         val KEY_FACETS = booleanPreferencesKey("facet_symbols")
         val KEY_LEFT_HANDED = booleanPreferencesKey("left_handed")

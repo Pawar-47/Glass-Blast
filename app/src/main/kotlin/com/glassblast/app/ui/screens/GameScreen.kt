@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Undo
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Icon
@@ -54,6 +55,7 @@ import com.glassblast.app.ui.components.GlassIconButton
 import com.glassblast.app.ui.components.GlassModal
 import com.glassblast.app.ui.components.GlassPanel
 import com.glassblast.app.ui.components.GlassPrimaryButton
+import com.glassblast.app.ui.components.GlassQuickToggle
 import com.glassblast.app.ui.components.GlassSecondaryButton
 import com.glassblast.app.ui.components.GlassToggleRow
 import com.glassblast.app.ui.game.ScoreHud
@@ -308,6 +310,10 @@ fun GameScreen(
                     audio.play(GlassSound.PICKUP, volume = 0.7f)
                     haptics.pickup()
                 },
+                onSelect = {
+                    audio.play(GlassSound.PICKUP, volume = 0.5f)
+                    haptics.select()
+                },
                 onInvalidDrop = {
                     audio.play(GlassSound.INVALID, volume = 0.6f)
                     haptics.invalid()
@@ -337,22 +343,6 @@ fun GameScreen(
                     enabled = session.canUndo,
                     modifier = Modifier.weight(1f),
                 )
-                // The Zen footer's ambient toggle, where the export puts it.
-                if (config.mode == GameMode.ZEN) {
-                    GlassIconButton(
-                        icon = if (ui.stored.musicEnabled) {
-                            Icons.Rounded.MusicNote
-                        } else {
-                            Icons.Rounded.MusicOff
-                        },
-                        contentDescription = "Toggle ambient music",
-                        active = ui.stored.musicEnabled,
-                        onClick = {
-                            viewModel.setMusic(!ui.stored.musicEnabled)
-                            audio.play(GlassSound.UI)
-                        },
-                    )
-                }
                 GlassIconButton(
                     icon = if (ui.stored.soundEnabled) {
                         Icons.Rounded.VolumeUp
@@ -365,6 +355,35 @@ fun GameScreen(
                         viewModel.setSound(!ui.stored.soundEnabled)
                         audio.play(GlassSound.UI)
                     },
+                )
+            }
+
+            // The two quick switches the player reaches for mid-game, in the footer's own
+            // space rather than a new panel: compact labelled capsules, each half the row.
+            // They write the same settings the Settings screen writes, so the two can never
+            // disagree, and the choice survives the app being closed.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GlassQuickToggle(
+                    icon = if (ui.stored.musicEnabled) {
+                        Icons.Rounded.MusicNote
+                    } else {
+                        Icons.Rounded.MusicOff
+                    },
+                    label = "Music",
+                    checked = ui.stored.musicEnabled,
+                    onCheckedChange = viewModel::setMusic,
+                    modifier = Modifier.weight(1f),
+                )
+                GlassQuickToggle(
+                    icon = Icons.Rounded.Vibration,
+                    label = "Haptics",
+                    checked = ui.stored.hapticsEnabled,
+                    onCheckedChange = viewModel::setHaptics,
+                    modifier = Modifier.weight(1f),
                 )
             }
         }

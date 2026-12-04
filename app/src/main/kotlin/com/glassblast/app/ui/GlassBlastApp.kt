@@ -10,12 +10,15 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.glassblast.app.audio.GlassSound
 import com.glassblast.app.audio.GlassHaptics
+import com.glassblast.app.audio.HapticStrength
+import com.glassblast.app.audio.LocalGlassHaptics
 import com.glassblast.app.audio.rememberGlassAmbient
 import com.glassblast.app.audio.rememberGlassAudio
 import com.glassblast.app.game.GameViewModel
@@ -65,15 +68,13 @@ fun GlassBlastApp(
         leftHanded = ui.stored.leftHanded,
     ) {
         val audio = rememberGlassAudio(ui.stored.soundEnabled)
-        val ambient = rememberGlassAmbient(ui.stored.musicEnabled)
+        // The player is remembered at this root, so it outlives every screen: the switch only
+        // starts and pauses it.
+        rememberGlassAmbient(ui.stored.musicEnabled)
+        // One haptics engine, driven by two settings that mean exactly what they say: the
+        // switch silences every pattern, the strength scales every amplitude.
         haptics.enabled = ui.stored.hapticsEnabled
-
-        // The music layers itself rather than switching tracks: the calm pad is always there,
-        // and a streak brings the brighter layer up under it. Ending the streak takes it back
-        // down, over about a third of a second.
-        LaunchedEffect(ui.streak) {
-            ambient.setIntensity((ui.streak / 8f).coerceIn(0f, 1f))
-        }
+        haptics.strength = HapticStrength.fromIndex(ui.stored.hapticStrength)
 
         // One place decides what a move sounds and feels like.
         LaunchedEffect(ui.shatterTrigger, ui.lastMove) {
@@ -88,7 +89,16 @@ fun GlassBlastApp(
             }
             if (move.resolution.shatteredCount > 0) {
                 audio.play(GlassSound.SHATTER, volume = 0.9f)
-                haptics.shatter(move.resolution.totalLines)
+                // The heaviest clear in the game gets the heavy impact: an explosive pane, or
+                // two or more lines at once. One pane is the ordinary shatter, so the two
+                // never feel alike.
+                if (move.resolution.explosiveActivations > 0 ||
+                    move.resolution.totalLines >= 2
+                ) {
+                    haptics.impact()
+                } else {
+                    haptics.shatter(move.resolution.totalLines)
+                }
             } else {
                 haptics.place()
             }
@@ -115,7 +125,15 @@ fun GlassBlastApp(
                 2 -> audio.play(GlassSound.GREAT)
                 1 -> audio.play(GlassSound.NICE, volume = 0.85f)
             }
-            if (ui.celebrationTier > 0) haptics.celebrate(ui.celebrationTier)
+            // A milestone is the tier-3 celebration, and it has its own three-beat pattern;
+            // every other tier gets the shorter celebration of its size.
+            if (ui.celebrationTier > 0) {
+                if (ui.celebrationTier == 3) {
+                    haptics.milestone()
+                } else {
+                    haptics.celebrate(ui.celebrationTier)
+                }
+            }
             // The words are spoken as well as drawn, through the platform's own engine, at the
             // same tier that chose the sound. Silent when Sound Effects is off.
             audio.speak(VictoryVoice.lineFor(ui.celebrationLabel))
@@ -150,33 +168,43 @@ fun GlassBlastApp(
         // The splash sits above the whole tree, so the home screen is composed and laid out
         // underneath it before it fades: the transition is a fade of one layer rather than a jump
         // between two screens. It is skipped when a game is waiting to be resumed.
-        SplashHost(enabled = ui.stored.gamesPlayed == 0 && !ui.resumeAvailable) {
-            AnimatedContent(
-                targetState = ui.screen,
-                transitionSpec = transitionSpec,
-                label = "screen",
-                modifier = Modifier.fillMaxSize(),
-            ) { screen ->
-                when (screen) {
-                    Screen.Home -> HomeScreen(ui = ui, viewModel = viewModel, onExit = onExit)
-                    Screen.Modes -> ModesScreen(ui = ui, viewModel = viewModel)
-                    Screen.Journey -> JourneyMapScreen(ui = ui, viewModel = viewModel)
-                    Screen.JourneyIntro -> JourneyIntroScreen(ui = ui, viewModel = viewModel)
-                    Screen.Daily -> DailyScreen(ui = ui, viewModel = viewModel)
-                    Screen.Settings ->
-                        SettingsScreen(ui = ui, viewModel = viewModel, onExit = onExit)
-                    Screen.Tutorial -> TutorialScreen(ui = ui, viewModel = viewModel)
-                    Screen.Game ->
-                        GameScreen(ui = ui, viewModel = viewModel, audio = audio, haptics = haptics)
-                    Screen.Results -> ResultsScreen(ui = ui, viewModel = viewModel)
-                    Screen.Cascade -> CascadeScreen(ui = ui, viewModel = viewModel)
-                    Screen.CascadeIntro -> CascadeIntroScreen(ui = ui, viewModel = viewModel)
-                    Screen.CascadeGame -> CascadeGameScreen(
-                        ui = ui,
-                        viewModel = viewModel,
-                        audio = audio,
-                        haptics = haptics,
-                    )
+        //
+        // The haptics engine is provided to the whole tree here, so every button — home,
+        // settings, a sheet, a game — gets the same subtle press without a screen handing one
+        // down, and the switch that silences it is the one setting.
+        CompositionLocalProvider(LocalGlassHaptics provides haptics) {
+            SplashHost(enabled = ui.stored.gamesPlayed == 0 && !ui.resumeAvailable) {
+                AnimatedContent(
+                    targetState = ui.screen,
+                    transitionSpec = transitionSpec,
+                    label = "screen",
+                    modifier = Modifier.fillMaxSize(),
+                ) { screen ->
+                    when (screen) {
+                        Screen.Home -> HomeScreen(ui = ui, viewModel = viewModel, onExit = onExit)
+                        Screen.Modes -> ModesScreen(ui = ui, viewModel = viewModel)
+                        Screen.Journey -> JourneyMapScreen(ui = ui, viewModel = viewModel)
+                        Screen.JourneyIntro -> JourneyIntroScreen(ui = ui, viewModel = viewModel)
+                        Screen.Daily -> DailyScreen(ui = ui, viewModel = viewModel)
+                        Screen.Settings ->
+                            SettingsScreen(ui = ui, viewModel = viewModel, onExit = onExit)
+                        Screen.Tutorial -> TutorialScreen(ui = ui, viewModel = viewModel)
+                        Screen.Game -> GameScreen(
+                            ui = ui,
+                            viewModel = viewModel,
+                            audio = audio,
+                            haptics = haptics,
+                        )
+                        Screen.Results -> ResultsScreen(ui = ui, viewModel = viewModel)
+                        Screen.Cascade -> CascadeScreen(ui = ui, viewModel = viewModel)
+                        Screen.CascadeIntro -> CascadeIntroScreen(ui = ui, viewModel = viewModel)
+                        Screen.CascadeGame -> CascadeGameScreen(
+                            ui = ui,
+                            viewModel = viewModel,
+                            audio = audio,
+                            haptics = haptics,
+                        )
+                    }
                 }
             }
         }

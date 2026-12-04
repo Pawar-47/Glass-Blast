@@ -110,6 +110,8 @@ fun GameplayTable(
     modifier: Modifier = Modifier,
     /** 0..1 from the achievement tier: how hard this clear should break. */
     shatterBoost: Float = 0f,
+    /** A slot or a tile chosen by tap, before the piece is lifted. */
+    onSelect: () -> Unit = {},
 ) {
     val palette = GlassTheme.palette
     val reducedMotion = GlassTheme.reducedMotion
@@ -382,7 +384,7 @@ fun GameplayTable(
                     },
                     onTap = {
                         selectedSlot = if (selectedSlot == slot) null else slot
-                        if (selectedSlot != null) onPickup()
+                        if (selectedSlot != null) onSelect()
                     },
                         preferredCellPx = dockCellPx,
                         modifier = Modifier.weight(1f),

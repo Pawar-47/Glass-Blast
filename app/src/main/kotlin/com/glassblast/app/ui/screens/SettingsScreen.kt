@@ -30,6 +30,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.glassblast.app.audio.HapticStrength
+import com.glassblast.app.audio.LocalGlassHaptics
 import com.glassblast.app.game.GameViewModel
 import com.glassblast.app.game.UiState
 import com.glassblast.app.ui.components.GlassCard
@@ -58,6 +61,8 @@ import com.glassblast.app.ui.theme.glassPanelFill
 fun SettingsScreen(ui: UiState, viewModel: GameViewModel, onExit: () -> Unit = {}) {
     val palette = GlassTheme.palette
     val stored = ui.stored
+    // The selector below demonstrates the strength it selects, on the same engine as gameplay.
+    val haptics = LocalGlassHaptics.current
     var confirmExit by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -86,17 +91,50 @@ fun SettingsScreen(ui: UiState, viewModel: GameViewModel, onExit: () -> Unit = {
             GlassDivider()
             GlassToggleRow(
                 title = "Ambient Music",
-                subtitle = "Adaptive synth pads",
+                subtitle = "Heavenly Loop · calm night track",
                 checked = stored.musicEnabled,
                 onCheckedChange = viewModel::setMusic,
             )
             GlassDivider()
             GlassToggleRow(
                 title = "Haptic Feedback",
-                subtitle = "Snap & line-clear vibration",
+                subtitle = "Ticks, impacts & celebrations",
                 checked = stored.hapticsEnabled,
                 onCheckedChange = viewModel::setHaptics,
             )
+            GlassDivider()
+            // The four strengths, the same four the gameplay quick switch obeys.
+            Column(modifier = Modifier.padding(top = GlassSpacing.xs, bottom = GlassSpacing.sm)) {
+                Text(
+                    text = "Haptic strength",
+                    style = GlassTheme.type.titleSmall,
+                    color = palette.onSurface,
+                )
+                Text(
+                    text = if (stored.hapticsEnabled) {
+                        "How firm every tick feels"
+                    } else {
+                        "Haptics are off — the level is kept for when you switch them back"
+                    },
+                    style = GlassTheme.type.labelSmall,
+                    color = palette.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(GlassSpacing.sm))
+                Row(horizontalArrangement = Arrangement.spacedBy(GlassSpacing.xs)) {
+                    for (level in HapticStrength.entries) {
+                        StrengthChoice(
+                            level = level,
+                            selected = stored.hapticStrength == level.ordinal,
+                            enabled = stored.hapticsEnabled,
+                            onSelect = {
+                                viewModel.setHapticStrength(level.ordinal)
+                                haptics?.tap()
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
         }
 
         SettingsGroup(title = "Accessibility") {
@@ -243,6 +281,46 @@ private fun ThemeChoice(
             text = label,
             style = GlassTheme.type.labelSmall,
             color = if (selected) palette.onPrimaryContainer else palette.onSurfaceVariant,
+        )
+    }
+}
+
+
+/**
+ * One of the four haptic strengths.
+ *
+ * The same capsule as the theme choice above it: one fill, no rim, the selected level in the
+ * accent. It is drawn dimmer while haptics are off, because the level has no effect until they
+ * are switched back on — and it is still selectable, so the preference can be set first.
+ */
+@Composable
+private fun StrengthChoice(
+    level: HapticStrength,
+    selected: Boolean,
+    enabled: Boolean,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = GlassTheme.palette
+    Column(
+        modifier = modifier
+            .background(
+                if (selected) palette.primaryContainer else glassPanelFill(palette),
+                CircleShape,
+            )
+            .clickable { onSelect() }
+            .padding(horizontal = GlassSpacing.xs, vertical = GlassSpacing.sm),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = level.label,
+            style = GlassTheme.type.labelSmall.copy(fontSize = 10.sp),
+            color = when {
+                selected -> palette.onPrimaryContainer
+                !enabled -> palette.outline
+                else -> palette.onSurfaceVariant
+            },
+            maxLines = 1,
         )
     }
 }

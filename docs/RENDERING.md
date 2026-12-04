@@ -349,18 +349,31 @@ built once per burst.
 
 ### Sound, voice and haptics
 
-The tier picks one sound (`NICE`, `GREAT`, `MILESTONE`, `PERFECT`, `BEST`), one haptic
-(`celebrate(tier)`: one, two or four gentle beats) and one spoken line. The voice is the device's own
-`TextToSpeech` engine, tuned slightly quick and high, which is the only offline, licensed-clean way to
-speak; it never overlaps (a new line flushes the old) and never repeats the same line within 2.5s. It
-is silent when the Sound Effects setting is off, exactly like every other effect.
+The tier picks one sound (`NICE`, `GREAT`, `MILESTONE`, `PERFECT`, `BEST`), one haptic pattern and
+one spoken line. The voice is the device's own `TextToSpeech` engine, tuned slightly quick and high,
+which is the only offline, licensed-clean way to speak; it never overlaps (a new line flushes the
+old) and never repeats the same line within 2.5s. It is silent when the Sound Effects setting is
+off, exactly like every other effect.
+
+Haptics are patterns, not one buzz. `HapticPatterns` holds eleven event patterns plus four
+celebration tiers, all pure Kotlin, so they are unit-tested on the JVM: a tap is 8ms at 42, a place
+16ms at 104, a shatter a short burst that hardens with the lines cleared, and the heaviest impact
+(an explosive pane or a multi-line clear) 40ms at 210. Every pattern is under 400ms and ends on a
+vibration, so nothing can become a sustained buzz. The Haptics setting silences every one of them;
+the strength setting — Light, Medium, Strong, Very strong — scales every amplitude and never changes
+a pattern's rhythm; and the engine reads Android's own touch-feedback setting before every effect,
+cancels the previous one so two cannot overlap, and gates the frequent ticks at 28ms. There is no
+hammer tool in the game, so the brief's hammer weight is bound to the heaviest clear instead.
 
 ### The music
 
-The first pad sat in the bass (110–330Hz), which is what made it heavy. It is now a soft major-nine
-on a bright root (440–988Hz) with no sub-bass, a slow tremolo, and a two-and-a-half-second cross-fade
-at the loop point. The lift layer stays, an octave up, mixed in as the streak rises, and both players
-pause and resume with the lifecycle so the game never plays music from a pocket.
+The background music is one recorded track, not a synthesiser: *Heavenly Loop* by isaiah658 from
+OpenGameArt, 1.2 MB of OGG, CC0 1.0, in `res/raw/heavenly_loop.ogg`. The previous synthesised
+pad — first a heavy bass cluster, then a soft major-nine — is gone rather than retuned: a pad built
+from a handful of sine partials has no space in it, and lowering its volume only made a poor sound
+quieter. The track loops through one `MediaPlayer` at 0.34 volume, well under the effects, and that
+player pauses and resumes with the lifecycle instead of restarting; the Music switch (in Settings,
+in the pause sheet and on the gameplay screen) starts and pauses the same player.
 
 ### The launch screen
 

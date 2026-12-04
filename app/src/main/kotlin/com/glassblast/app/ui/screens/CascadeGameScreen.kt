@@ -36,8 +36,11 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -72,6 +75,7 @@ import com.glassblast.app.ui.components.GlassIconButton
 import com.glassblast.app.ui.components.GlassModal
 import com.glassblast.app.ui.components.GlassPanel
 import com.glassblast.app.ui.components.GlassPrimaryButton
+import com.glassblast.app.ui.components.GlassQuickToggle
 import com.glassblast.app.ui.components.GlassSecondaryButton
 import com.glassblast.app.ui.game.DockSizing
 import com.glassblast.app.ui.game.ScoreHud
@@ -151,7 +155,13 @@ fun CascadeGameScreen(
         if (step.destroyedObstacles.isNotEmpty()) audio.play(GlassSound.CRACK)
         if (step.didClear) {
             audio.play(GlassSound.SHATTER, volume = 0.9f)
-            haptics.shatter(step.clearedRows.size)
+            // Two rows or more is the heavy impact, exactly as a multi-line clear is in the
+            // placement mode: the two modes break with the same vocabulary.
+            if (step.clearedRows.size >= 2) {
+                haptics.impact()
+            } else {
+                haptics.shatter(step.clearedRows.size)
+            }
         }
         if (step.levelUp) {
             audio.play(GlassSound.COMBO)
@@ -293,10 +303,12 @@ fun CascadeGameScreen(
                     shatterQuality = quality,
                     onMove = {
                         audio.play(GlassSound.MOVE, volume = 0.5f)
+                        haptics.move()
                         viewModel.cascadeMove(it)
                     },
                     onRotate = {
                         audio.play(GlassSound.MOVE, volume = 0.5f)
+                        haptics.move()
                         viewModel.cascadeRotate()
                     },
                     onSoftDrop = { viewModel.cascadeSoftDrop() },
@@ -304,6 +316,34 @@ fun CascadeGameScreen(
                     modifier = Modifier.fillMaxSize(),
                     )
                 }
+            }
+
+            // The same two quick switches the placement mode has, in the same place above
+            // the arcade controls: the player can silence the music or the haptics without
+            // leaving the fall, and both write the settings the Settings screen shows.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GlassQuickToggle(
+                    icon = if (ui.stored.musicEnabled) {
+                        Icons.Rounded.MusicNote
+                    } else {
+                        Icons.Rounded.MusicOff
+                    },
+                    label = "Music",
+                    checked = ui.stored.musicEnabled,
+                    onCheckedChange = viewModel::setMusic,
+                    modifier = Modifier.weight(1f),
+                )
+                GlassQuickToggle(
+                    icon = Icons.Rounded.Vibration,
+                    label = "Haptics",
+                    checked = ui.stored.hapticsEnabled,
+                    onCheckedChange = viewModel::setHaptics,
+                    modifier = Modifier.weight(1f),
+                )
             }
 
             // --- arcade controls --------------------------------------------------

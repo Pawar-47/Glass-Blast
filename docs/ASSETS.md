@@ -8,8 +8,8 @@
 | Instrument Sans | Google Fonts | SIL Open Font License 1.1 |
 | Spline Sans Mono | Google Fonts | SIL Open Font License 1.1 |
 | Glass, shards, board, icons | Drawn in code | Project-owned |
-| Sound effects (13) | Synthesised at first run | Project-owned |
-| Ambient loop | Synthesised at first run | Project-owned |
+| Sound effects (20) | Synthesised at first run | Project-owned |
+| Background music | `res/raw/heavenly_loop.ogg` — *Heavenly Loop* by isaiah658, [OpenGameArt](https://opengameart.org/content/heavenly-loop) | CC0 1.0 (public domain) |
 | Launcher icon | Vector, hand-authored | Project-owned |
 | `ic_launcher_foreground.xml` (vector) | Hand-authored from the update's three-block cluster |
 | `splash_background.xml` | Reuses that vector on the canvas ramp |
@@ -42,11 +42,15 @@ else on every screen is still drawn in code.
 
 ## Audio
 
-Every sound effect, the ambient bed and its lift layer, and the four achievement stingers are
-synthesised at first run from sine partials and shaped noise (`GlassSynth`). No audio file is
-shipped, nothing is licensed, and nothing is paid for. The achievement voice uses the device's own
-`TextToSpeech` engine — no sample ships either — and falls back silently where the device has no
-speech engine, which is stated rather than hidden.
+Every sound effect is synthesised at first run from sine partials and shaped noise (`GlassSynth`):
+the glass vocabulary, the achievement stingers and the interface tick. Those WAVs live in the app's
+cache, so nothing over them is licensed and nothing is paid for.
+
+The music is the one shipped audio asset: `res/raw/heavenly_loop.ogg`, *Heavenly Loop* by
+isaiah658 from OpenGameArt, 1.2 MB of OGG under CC0 1.0 — public domain, free for commercial
+use. It is played as one looping track, so there is no music pack and no second music file. The
+achievement voice uses the device's own `TextToSpeech` engine — no sample ships — and falls back
+silently where the device has no speech engine, which is stated rather than hidden.
 
 ## Fonts
 

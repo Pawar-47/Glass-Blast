@@ -740,6 +740,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setHaptics(enabled: Boolean) = launchSetting { repository.setHaptics(enabled) }
 
+    fun setHapticStrength(strength: Int) =
+        launchSetting { repository.setHapticStrength(strength) }
+
     fun setReducedMotion(enabled: Boolean) = launchSetting { repository.setReducedMotion(enabled) }
 
     fun setFacetSymbols(enabled: Boolean) = launchSetting { repository.setFacetSymbols(enabled) }

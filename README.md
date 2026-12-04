@@ -102,8 +102,8 @@ in the authoring environment, which has no JDK or shell. CI is the first real ru
 
 Implemented but unverified without a device:
 
-- The Compose UI, glass rendering, fracture animation, drag and tap placement, audio
-  synthesis, haptics, settings and lifecycle restoration.
+- The Compose UI, glass rendering, fracture animation, drag and tap placement, the synthesised
+  sound effects, the CC0 *Heavenly Loop* music track, haptics, settings and lifecycle restoration.
 - The trophy HUD, the celebration layer and the new move / milestone / achievement sounds,
   which are all UI and audio code with no test beyond the compiler.
 - The dock glyph layout, which is pure arithmetic and has its own JVM unit test.
