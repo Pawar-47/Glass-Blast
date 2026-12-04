@@ -266,7 +266,9 @@ fun SplashOverlay(
                 }
                 Image(
                     painter = logo,
-                    contentDescription = "Glass Blast",
+                    // The wordmark beneath already says the name: naming the art as well would
+                    // read "Glass Blast" twice to a screen reader.
+                    contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
