@@ -33,8 +33,14 @@ object DockSizing {
     /** Gap between two cells, as a fraction of a cell. */
     const val GAP_FRACTION: Float = 0.14f
 
-    /** A dock cell is this much of a board cell: legible, and visibly the same glass. */
-    const val OF_BOARD: Float = 0.62f
+    /**
+     * A dock cell is this much of a board cell.
+     *
+     * It was 0.62, which capped every glyph well below the slot it sat in and left the drawer
+     * looking half empty; the review asked for larger pieces there. A glyph is still capped by
+     * its slot's own width and height, so raising the preference cannot overflow one.
+     */
+    const val OF_BOARD: Float = 0.86f
 
     /**
      * The cell size the dock prefers: a fraction of the board's own cell, so a piece in the

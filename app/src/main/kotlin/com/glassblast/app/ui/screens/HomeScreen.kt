@@ -41,16 +41,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.glassblast.app.game.GameViewModel
 import com.glassblast.app.game.UiState
 import com.glassblast.app.ui.components.GlassModal
+import com.glassblast.app.ui.components.GlassPanel
 import com.glassblast.app.ui.components.GlassPrimaryButton
 import com.glassblast.app.ui.components.GlassSecondaryButton
 import com.glassblast.app.ui.glass.DailyCalendar3DIcon
 import com.glassblast.app.ui.glass.FallingBlocksMiniIcon
-import com.glassblast.app.ui.glass.FloatingJewelCluster3D
-import com.glassblast.app.ui.glass.GlassEmblem3D
+import com.glassblast.app.ui.glass.GlassHeroComposition
 import com.glassblast.app.ui.glass.JourneyPath3DIcon
 import com.glassblast.app.ui.glass.LotusZen3DIcon
 import com.glassblast.app.ui.glass.PlayTriangle3DIcon
@@ -126,11 +128,8 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
                 )
             }
 
-            // --- the crowned wordmark, the cluster and the tagline -----------------
-            // The cluster tucks under the wordmark's own bottom fade, so the two renders meet
-            // as one picture instead of two; the tagline sits beneath the pair.
-            GlassEmblem3D()
-            FloatingJewelCluster3D(modifier = Modifier.offset(y = (-26).dp))
+            // --- the hero: the wordmark and the cluster as one picture -------------
+            GlassHeroComposition()
             HomeTagline()
 
             if (ui.resumeAvailable) {
@@ -262,7 +261,7 @@ private fun HeaderPill(
     }
 }
 
-/** One crystal tile of the export's 2×2 mode grid. */
+/** One crystal tile of the export's 2×2 mode grid: one surface, its glyph, its name, a chevron. */
 @Composable
 private fun HomeModeTile(
     line1: String,
@@ -272,42 +271,30 @@ private fun HomeModeTile(
     modifier: Modifier = Modifier,
 ) {
     val palette = GlassTheme.palette
-    Surface(
+    GlassPanel(
         modifier = modifier.clickable(role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(GlassRadii.lg),
-        color = glassPanelFill(palette),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = GlassSpacing.sm, vertical = GlassSpacing.sm),
+            modifier = Modifier.padding(horizontal = GlassSpacing.md, vertical = GlassSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // The export's halo well, so a gold glyph has its own light behind it.
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .background(glassWellFill(palette), RoundedCornerShape(GlassRadii.md)),
-                contentAlignment = Alignment.Center,
-            ) {
-                leading()
-            }
-            Spacer(Modifier.size(GlassSpacing.xs))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = line1,
-                    style = GlassTheme.type.labelSmall,
-                    color = palette.onSurface,
-                )
-                Text(
-                    text = line2,
-                    style = GlassTheme.type.labelSmall,
-                    color = palette.onSurface,
-                )
-            }
-            // The export's chevron: a glass arrowhead, drawn as a stroke so it stays crisp.
+            leading()
+            Spacer(Modifier.size(GlassSpacing.sm))
+            Text(
+                text = "$line1 $line2",
+                style = GlassTheme.type.titleSmall,
+                color = palette.onSurface,
+                maxLines = 2,
+                // Two tiles sit side by side, so both reserve two lines and the row stays
+                // level whichever mode name is longer.
+                minLines = 2,
+                modifier = Modifier.weight(1f),
+            )
             Icon(
                 imageVector = Icons.Rounded.ChevronRight,
                 contentDescription = null,
-                tint = palette.onSurface,
+                tint = palette.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
             )
         }
@@ -414,29 +401,40 @@ private fun StatLine(label: String, value: String) {
     }
 }
 
-/** The tagline, between its two rules, beneath the wordmark and the cluster. */
+/**
+ * The tagline: three words, set as a wordmark rather than as a sentence.
+ *
+ * It used to be a body-size sentence between two rules, left-aligned by accident (its Row was
+ * never full width), with an offset that nudged it under the art. It is now centred, tracked
+ * out, in the display's own small caps with a jewel dot between the words, so it reads as part
+ * of the logo above it instead of as default text under it.
+ */
 @Composable
 private fun HomeTagline(modifier: Modifier = Modifier) {
     val palette = GlassTheme.palette
+    val words = listOf("SHAPE", "CLEAR", "SHATTER")
     Row(
-        modifier = modifier.offset(y = (-18).dp),
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
     ) {
-        Box(modifier = Modifier.size(width = 28.dp, height = 1.dp)) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                drawRect(color = palette.onSurface.copy(alpha = 0.65f))
+        for ((index, word) in words.withIndex()) {
+            if (index > 0) {
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = GlassSpacing.md)
+                        .size(5.dp)
+                        .background(palette.accent, CircleShape),
+                )
             }
-        }
-        Text(
-            text = "Shape. Clear. Shatter.",
-            style = GlassTheme.type.bodySmall,
-            color = palette.onSurface,
-        )
-        Box(modifier = Modifier.size(width = 28.dp, height = 1.dp)) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                drawRect(color = palette.onSurface.copy(alpha = 0.65f))
-            }
+            Text(
+                text = word,
+                style = GlassTheme.type.label.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 3.sp,
+                ),
+                color = palette.onSurface,
+            )
         }
     }
 }

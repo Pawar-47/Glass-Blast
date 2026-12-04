@@ -16,15 +16,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.glassblast.app.R
@@ -77,47 +73,48 @@ data class GlassPalette(
 )
 
 /**
- * Lilac Dusk — the light theme.
+ * Lilac Daylight — the light theme.
  *
- * The light polarity is the same violet game a step lifted, not a white app: the canvas keeps
- * its royal-violet identity, the panels stay tinted and the ink stays light, so switching
- * theme changes how bright the game is rather than what colour it is. That is the correction
- * the UI review asked for — no washed-out white interface, no second design.
+ * The same violet game, lit: the canvas is a lavender the brand's own hue mixes into, and the
+ * surfaces step *away* from it (deeper, richer lavender) exactly as they step away from the
+ * night canvas. Both themes therefore read as the same world at two times of day: the accents,
+ * the jewel glass, the button identity and the shapes never change, and no surface is ever
+ * plain white. Text is deep violet, not black.
  */
 val LightPalette = GlassPalette(
     isLight = true,
-    primary = Color(0xFF7C3AED),
+    primary = Color(0xFF6D28D9),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFF6D28D9),
-    onPrimaryContainer = Color(0xFFF3E8FF),
-    secondary = Color(0xFFC084FC),
-    secondaryContainer = Color(0xFF8B5CF6),
-    onSecondaryContainer = Color(0xFFFFFFFF),
-    tertiary = Color(0xFFFBBF24),
-    tertiaryContainer = Color(0xFFB45309),
-    onTertiaryContainer = Color(0xFFFEF3C7),
-    background = Color(0xFF4C1D95),
-    onBackground = Color(0xFFF5F3FF),
-    surface = Color(0xFF4C1D95),
-    onSurface = Color(0xFFF5F3FF),
-    surfaceVariant = Color(0xFF5B21B6),
-    onSurfaceVariant = Color(0xFFE9D5FF),
-    surfaceLowest = Color(0xFF3B0764),
-    surfaceLow = Color(0xFF5B21B6),
-    surfaceContainer = Color(0xFF6D28D9),
-    surfaceHigh = Color(0xFF7C3AED),
-    surfaceHighest = Color(0xFF8B5CF6),
-    outline = Color(0xFFA855F7),
-    outlineVariant = Color(0xFFC084FC),
-    accent = Color(0xFFC084FC),
-    success = Color(0xFF34D399),
-    warning = Color(0xFFFBBF24),
-    error = Color(0xFFFDA4AF),
-    errorContainer = Color(0xFF881337),
-    onErrorContainer = Color(0xFFFFE4E6),
-    inverseSurface = Color(0xFFF3E8FF),
-    inverseOnSurface = Color(0xFF2E1065),
-    scrim = Color(0xFF13072B),
+    primaryContainer = Color(0xFF5B21B6),
+    onPrimaryContainer = Color(0xFFF5EEFF),
+    secondary = Color(0xFF7C3AED),
+    secondaryContainer = Color(0xFFC6A8F7),
+    onSecondaryContainer = Color(0xFF2A1259),
+    tertiary = Color(0xFF92400E),
+    tertiaryContainer = Color(0xFFFDE68A),
+    onTertiaryContainer = Color(0xFF6B3F00),
+    background = Color(0xFFE9DFFB),
+    onBackground = Color(0xFF241046),
+    surface = Color(0xFFE9DFFB),
+    onSurface = Color(0xFF241046),
+    surfaceVariant = Color(0xFFD8C6F6),
+    onSurfaceVariant = Color(0xFF4A2C82),
+    surfaceLowest = Color(0xFFC6B0F0),
+    surfaceLow = Color(0xFFD6C3F6),
+    surfaceContainer = Color(0xFFCDB7F4),
+    surfaceHigh = Color(0xFFC2A9F0),
+    surfaceHighest = Color(0xFFB49AE9),
+    outline = Color(0xFF7C3AED),
+    outlineVariant = Color(0xFF9B6BEF),
+    accent = Color(0xFF6D28D9),
+    success = Color(0xFF047857),
+    warning = Color(0xFFB45309),
+    error = Color(0xFFBE123C),
+    errorContainer = Color(0xFFFFE4E6),
+    onErrorContainer = Color(0xFF881337),
+    inverseSurface = Color(0xFF2A1259),
+    inverseOnSurface = Color(0xFFF5EEFF),
+    scrim = Color(0xFF2A1259),
 )
 
 /**
@@ -130,35 +127,35 @@ val DarkPalette = GlassPalette(
     isLight = false,
     primary = Color(0xFF7C3AED),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFF4C1D95),
+    primaryContainer = Color(0xFF5B21B6),
     onPrimaryContainer = Color(0xFFF3E8FF),
-    secondary = Color(0xFFD8B4FE),
-    secondaryContainer = Color(0xFF3B0764),
+    secondary = Color(0xFFC084FC),
+    secondaryContainer = Color(0xFF3B1C6E),
     onSecondaryContainer = Color(0xFFF3E8FF),
     tertiary = Color(0xFFFBBF24),
-    tertiaryContainer = Color(0xFF581C87),
-    onTertiaryContainer = Color(0xFFFEF3C7),
+    tertiaryContainer = Color(0xFF7C4A03),
+    onTertiaryContainer = Color(0xFFFDE68A),
     background = Color(0xFF13072B),
-    onBackground = Color(0xFFFFFFFF),
+    onBackground = Color(0xFFF5F3FF),
     surface = Color(0xFF13072B),
-    onSurface = Color(0xFFFFFFFF),
-    surfaceVariant = Color(0xFF3B1C7A),
-    onSurfaceVariant = Color(0xFFE9D5FF),
-    surfaceLowest = Color(0xFF1A0B3B),
-    surfaceLow = Color(0xFF24104F),
-    surfaceContainer = Color(0xFF2E1563),
-    surfaceHigh = Color(0xFF3B1C7A),
-    surfaceHighest = Color(0xFF4C1D95),
-    outline = Color(0xFFC084FC),
-    outlineVariant = Color(0xFFA855F7),
+    onSurface = Color(0xFFF5F3FF),
+    surfaceVariant = Color(0xFF2A1650),
+    onSurfaceVariant = Color(0xFFCDB4F0),
+    surfaceLowest = Color(0xFF0C0420),
+    surfaceLow = Color(0xFF1C0E3C),
+    surfaceContainer = Color(0xFF251447),
+    surfaceHigh = Color(0xFF301B58),
+    surfaceHighest = Color(0xFF3D2470),
+    outline = Color(0xFF8B5CF6),
+    outlineVariant = Color(0xFFA78BFA),
     accent = Color(0xFFC084FC),
     success = Color(0xFF34D399),
     warning = Color(0xFFFBBF24),
-    error = Color(0xFFFDA4AF),
-    errorContainer = Color(0xFF881337),
+    error = Color(0xFFFB7185),
+    errorContainer = Color(0xFF7F1D3A),
     onErrorContainer = Color(0xFFFFE4E6),
     inverseSurface = Color(0xFFF3E8FF),
-    inverseOnSurface = Color(0xFF13072B),
+    inverseOnSurface = Color(0xFF2A1259),
     scrim = Color(0xFF000000),
 )
 
@@ -201,6 +198,8 @@ data class GlassTypography(
     val labelSmall: TextStyle,
     val score: TextStyle,
     val scoreSmall: TextStyle,
+    /** The display face of a scoreboard's headline value. */
+    val scoreLarge: TextStyle,
 )
 
 private val DisplayFamily = FontFamily(
@@ -295,6 +294,14 @@ private val GlassTypeBase = GlassTypography(
         letterSpacing = (-0.25).sp,
         fontFeatureSettings = "tnum",
     ),
+    scoreLarge = TextStyle(
+        fontFamily = ScoreFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 36.sp,
+        lineHeight = 40.sp,
+        letterSpacing = (-0.75).sp,
+        fontFeatureSettings = "tnum",
+    ),
 )
 
 /**
@@ -318,6 +325,7 @@ val GlassType: GlassTypography = GlassTypeBase.copy(
     labelSmall = GlassTypeBase.labelSmall.copy(shadow = EmbossSoft),
     score = GlassTypeBase.score.copy(shadow = EmbossDeep),
     scoreSmall = GlassTypeBase.scoreSmall.copy(shadow = EmbossSoft),
+    scoreLarge = GlassTypeBase.scoreLarge.copy(shadow = EmbossDeep),
 )
 
 /** Spacing scale from the specification, in dp. */
@@ -536,58 +544,33 @@ object GlassAurora {
 }
 
 /**
- * The atmospheric canvas: the surface colour with the aurora pools washed over it.
+ * The atmospheric canvas: the brand's own light, drawn from the palette.
  *
- * Drawn behind a screen's own content rather than in the application root, so every screen
- * owns its canvas and can still be previewed on its own. Each pool is a radial gradient
- * painted over the whole rect, which leaves no seams between overlapping pools.
+ * It used to paint a photographic backdrop, and that photograph is exactly why a screen and
+ * its cards disagreed about what colour the game is: a photo carries hundreds of hues and a
+ * card can only be one of them. The canvas is now built from the palette itself — a vertical
+ * ramp of the canvas colour with the brand pools, a centre bloom and the stars over it — and
+ * every surface on top of it is a step of that same ramp. A card cannot be off-palette when
+ * the palette is the only thing either of them is made of.
+ *
+ * It is drawn behind a screen's own content rather than in the application root, so each
+ * screen owns its canvas and can still be previewed alone.
  */
-/**
- * The atmospheric canvas of the upgraded export.
- *
- * Five layers, in the export's order: the fantasy photograph beneath everything, the plum
- * wash over it with a violet ellipse across the middle, the nebula pools in the corners, the
- * soft inner bloom at the centre, and the twinkling stars. The photograph is the export's own
- * backdrop asset, cover-fitted, which is what gives the canvas its horizon and its depth; the
- * pools and the stars are data, so a screen softens or re-orders them without a second
- * renderer, and a change of palette never changes the layout.
- *
- * The whole canvas is drawn behind a screen's own content rather than in the application
- * root, so each screen owns its canvas and can still be previewed alone.
- */
-@Composable
-fun Modifier.auroraBackground(palette: GlassPalette): Modifier {
-    // The export ships two backdrops: the fantasy horizon for the night canvas and its
-    // alternate ambient one for the light polarity. Only the one in use is loaded.
-    val backdrop = if (palette.isLight) {
-        ImageBitmap.imageResource(id = R.drawable.img_ambient_backdrop)
-    } else {
-        ImageBitmap.imageResource(id = R.drawable.img_fantasy_backdrop)
-    }
-    return this.drawBehind {
-        // 1. The fantasy photograph behind everything, cover-fitted.
-        if (backdrop.width > 0 && backdrop.height > 0) {
-            val scale = maxOf(
-                size.width / backdrop.width.toFloat(),
-                size.height / backdrop.height.toFloat(),
-            )
-            val drawnW = (backdrop.width * scale).toInt().coerceAtLeast(1)
-            val drawnH = (backdrop.height * scale).toInt().coerceAtLeast(1)
-            drawImage(
-                image = backdrop,
-                srcOffset = IntOffset.Zero,
-                srcSize = IntSize(backdrop.width, backdrop.height),
-                dstOffset = IntOffset(
-                    ((size.width - drawnW) / 2f).toInt(),
-                    ((size.height - drawnH) / 2f).toInt(),
-                ),
-                dstSize = IntSize(drawnW, drawnH),
-            )
-        }
-
-        // 2. The plum wash and the violet ellipse across the middle.
-        drawRect(color = if (palette.isLight) Color(0x8C2E1065) else Color(0x8C160836))
+fun Modifier.auroraBackground(palette: GlassPalette): Modifier = this.drawBehind {
         val strength = if (palette.isLight) 0.55f else 1f
+
+        // 1. The canvas itself: one vertical ramp of the palette's own ends.
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    palette.background.mix(Color.White, if (palette.isLight) 0.06f else 0.08f),
+                    palette.background,
+                    palette.background.mix(palette.primaryContainer, 0.24f),
+                ),
+            ),
+        )
+
+        // 2. The violet ellipse across the middle.
         drawRect(
             brush = Brush.radialGradient(
                 colors = listOf(
@@ -689,93 +672,66 @@ object GlassStars {
     )
 }
 
-/** A darker shade of a theme colour, for a card that sits on the canvas. */
-private fun Color.darker(factor: Float): Color =
-    Color(red * factor, green * factor, blue * factor, alpha)
-
-/** A lighter shade of a theme colour, for a rim that catches the light. */
-private fun Color.lighter(factor: Float): Color =
-    Color(
-        red + (1f - red) * factor,
-        green + (1f - green) * factor,
-        blue + (1f - blue) * factor,
-        alpha,
-    )
+/** A blend of two palette colours, for a canvas end that keeps the brand's hue. */
+private fun Color.mix(other: Color, amount: Float): Color = Color(
+    red = red + (other.red - red) * amount,
+    green = green + (other.green - green) * amount,
+    blue = blue + (other.blue - blue) * amount,
+    alpha = alpha + (other.alpha - alpha) * amount,
+)
 
 /**
- * The card colour: the canvas darkened a step.
+ * The card colour: one step of the surface ramp, in either polarity.
  *
- * Everything is a shade of [GlassPalette.background], which is what keeps a card part of the
- * same game instead of a second colour scheme: the review asked for cards that are darker,
- * richer variations of the theme, and deriving them from the canvas is the only way that holds
- * for both polarities and for any future palette.
+ * Every surface a screen draws is a palette slot, never a colour computed on the fly, which is
+ * what keeps a card part of the same game as the canvas behind it. The review asked for cards
+ * that are darker, richer variations of the theme and for no surface to leave the palette; a
+ * slot is the only way both hold in either theme.
  */
-fun glassPanelFill(palette: GlassPalette): Color =
-    palette.background.darker(0.72f).copy(alpha = 0.90f)
+fun glassPanelFill(palette: GlassPalette): Color = palette.surfaceLow
 
-/** The card gradient: the same hue, darkening towards its foot. */
+/** The card gradient: the same ramp one tone apart, so a panel has a lit crown and a foot. */
 fun glassPanelBrush(palette: GlassPalette): Brush =
-    Brush.verticalGradient(
-        listOf(
-            palette.background.darker(0.82f).copy(alpha = 0.92f),
-            palette.background.darker(0.60f).copy(alpha = 0.94f),
-        ),
-    )
+    Brush.verticalGradient(listOf(palette.surfaceLow, palette.surfaceContainer))
 
-/** A panel's edge: a lighter shade of the same hue, never a white ring. */
-fun glassPanelRim(palette: GlassPalette): Color =
-    palette.background.lighter(0.30f).copy(alpha = 0.34f)
+/** A raised panel: one step above the card, for the single surface that has to stand out. */
+fun glassPanelRaised(palette: GlassPalette): Color = palette.surfaceContainer
+
+/** A panel's edge: the brand outline at low strength, never a white ring. */
+fun glassPanelRim(palette: GlassPalette): Color = palette.outlineVariant.copy(alpha = 0.30f)
 
 /**
- * A modal's shell: the panel colour itself, at 97% instead of 42%.
+ * A modal's shell: the deepest surface, nearly opaque.
  *
- * The review asked for the pause sheet to be less transparent, not to be recoloured, so the
- * only value that changed between the two versions is the alpha: the hue is the panel's own.
+ * The review asked twice for the sheets to be *less transparent* rather than recoloured, so
+ * this is the palette's own deepest tone with only its alpha raised — the hue never changed.
  */
-fun glassModalFill(palette: GlassPalette): Color =
-    palette.background.darker(0.58f).copy(alpha = 0.97f)
+fun glassModalFill(palette: GlassPalette): Color = palette.surfaceLowest.copy(alpha = 0.985f)
 
 /** The dim behind a modal: dark enough that the game behind it stays out of the way. */
 fun glassModalScrim(palette: GlassPalette): Color =
-    if (palette.isLight) Color(0xFF13072B).copy(alpha = 0.68f) else Color(0xFF000000).copy(alpha = 0.74f)
+    palette.scrim.copy(alpha = if (palette.isLight) 0.70f else 0.80f)
 
-/** The recessed well of a board cell: the canvas two steps down. */
-fun glassWellFill(palette: GlassPalette): Color =
-    palette.background.darker(0.52f).copy(alpha = 0.92f)
+/** The recessed well of a board cell: the deepest tone of the ramp. */
+fun glassWellFill(palette: GlassPalette): Color = palette.surfaceLowest
 
-/** The hairline edge of a board well: a lighter line of the same hue. */
-fun glassWellRim(palette: GlassPalette): Color =
-    palette.background.lighter(0.34f).copy(alpha = 0.26f)
+/** The hairline edge of a board well: the brand outline, not a white line. */
+fun glassWellRim(palette: GlassPalette): Color = palette.outline.copy(alpha = 0.22f)
 
-/** The recessed tray a board sits in, and the neon grid inside it. */
-fun glassTrayFill(palette: GlassPalette): Color =
-    palette.background.darker(0.64f).copy(alpha = 0.86f)
+/** The recessed tray a board sits in. */
+fun glassTrayFill(palette: GlassPalette): Color = palette.surfaceLowest
 
-fun glassTrayRim(palette: GlassPalette): Color =
-    palette.background.lighter(0.38f).copy(alpha = 0.36f)
+fun glassTrayRim(palette: GlassPalette): Color = palette.outline.copy(alpha = 0.30f)
 
-fun glassGridFill(palette: GlassPalette): Color =
-    palette.background.darker(0.40f).copy(alpha = 0.72f)
+/** The grid inside a tray. */
+fun glassGridFill(palette: GlassPalette): Color = palette.surfaceLowest.copy(alpha = 0.75f)
 
-fun glassGridRim(palette: GlassPalette): Color =
-    palette.background.lighter(0.26f).copy(alpha = 0.24f)
+fun glassGridRim(palette: GlassPalette): Color = palette.outline.copy(alpha = 0.18f)
 
-/** The primary action's gradient: a lit crown of the theme hue over its darker foot. */
+/** The primary action: the brand's violet, lit at its crown and deep at its foot. */
 fun glassCtaBrush(palette: GlassPalette): Brush =
-    Brush.verticalGradient(
-        listOf(
-            palette.background.lighter(0.62f),
-            palette.background.lighter(0.30f),
-            palette.primary,
-            palette.background.darker(0.66f),
-        ),
-    )
+    Brush.verticalGradient(listOf(palette.primary, palette.primaryContainer))
 
-/** The secondary pill's gradient: the card colour itself, lighter at its top. */
+/** The secondary action: the card ramp itself, so it belongs beside the primary. */
 fun glassPillBrush(palette: GlassPalette): Brush =
-    Brush.verticalGradient(
-        listOf(
-            palette.background.darker(0.78f).copy(alpha = 0.90f),
-            palette.background.darker(0.58f).copy(alpha = 0.92f),
-        ),
-    )
+    Brush.verticalGradient(listOf(palette.surfaceContainer, palette.surfaceLow))

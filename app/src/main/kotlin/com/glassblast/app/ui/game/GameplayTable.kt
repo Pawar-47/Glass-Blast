@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -136,26 +137,35 @@ fun GameplayTable(
         return resolvePreview(state, slot, piece, local, geo, thumbOffsetPx)
     }
 
-    Column(
-        modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(GlassSpacing.md),
-    ) {
-        // --- Board ---------------------------------------------------------------
-        // The board is centred in whatever height is left above the dock, which is what removed
-        // the gap below the tray that was as tall as the tray itself.
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            // The board sits on the drawer rather than in the middle of the space above it: the
-            // gap that was between the board and the tray moves above the board instead, where the
-            // scoreboard is, and the two pieces read as one surface.
-            contentAlignment = Alignment.BottomCenter,
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        // The board is square, so its side is the smaller of the table's two axes once the
+        // drawer has its minimum height. Every dp the square cannot use goes to the drawer,
+        // where it makes the pieces in it larger instead of leaving a hole under the board —
+        // which is the gap the review measured as "two rows of empty space".
+        val gap = GlassSpacing.md
+        val minDock = 112.dp
+        val usable = maxHeight - gap
+        val boardSide = if (maxWidth <= usable - minDock) {
+            maxWidth
+        } else {
+            (usable - minDock).coerceAtLeast(0.dp)
+        }
+        val slack = (usable - boardSide - minDock).coerceAtLeast(0.dp)
+        val dockHeight = minDock + slack * 0.55f
+
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // --- Board -----------------------------------------------------------
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
+                modifier = Modifier.size(boardSide),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
                     .onGloballyPositioned { coordinates ->
                         boardCoords = coordinates
                         boardWidthPx = coordinates.size.width.toFloat()
@@ -325,11 +335,11 @@ fun GameplayTable(
 
         }
 
-        // --- Dock ----------------------------------------------------------------
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 120.dp)
+            // --- Dock ------------------------------------------------------------
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(dockHeight)
                 .background(
                     brush = glassPanelBrush(palette),
                     shape = RoundedCornerShape(GlassRadii.lg),
@@ -370,9 +380,10 @@ fun GameplayTable(
                         selectedSlot = if (selectedSlot == slot) null else slot
                         if (selectedSlot != null) onPickup()
                     },
-                    preferredCellPx = dockCellPx,
-                    modifier = Modifier.weight(1f),
-                )
+                        preferredCellPx = dockCellPx,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
@@ -398,7 +409,7 @@ private fun DockSlot(
 
     Box(
         modifier = modifier
-            .heightIn(min = 96.dp)
+            .fillMaxHeight()
             .background(
                 brush = if (selected) SolidColor(palette.primaryContainer) else glassPillBrush(palette),
                 shape = RoundedCornerShape(GlassRadii.md),
@@ -463,9 +474,9 @@ private fun DockSlot(
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
-                        // The drawer's glyph is given the slot's whole height, so its blocks are
-                        // as large as the drawer allows rather than a fixed 56dp strip.
-                        .height(76.dp)
+                        // The glyph takes the slot's whole height, so a taller drawer draws
+                        // larger pieces rather than the same pieces in more empty space.
+                        .fillMaxHeight()
                         .padding(horizontal = GlassSpacing.xs),
                 ) {
                     val layout = DockSizing.layout(

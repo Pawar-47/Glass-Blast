@@ -58,7 +58,10 @@ import com.glassblast.app.ui.components.GlassToggleRow
 import com.glassblast.app.ui.game.ScoreHud
 import com.glassblast.app.ui.game.GameplayTable
 import com.glassblast.app.ui.glass.CelebrationOverlay
+import com.glassblast.app.ui.glass.DailyCalendar3DIcon
 import com.glassblast.app.ui.glass.LotusZen3DIcon
+import com.glassblast.app.ui.glass.Map3DIcon
+import com.glassblast.app.ui.glass.PlayTriangle3DIcon
 import com.glassblast.app.ui.glass.ShatterQuality
 import com.glassblast.app.ui.glass.Star3DIcon
 import com.glassblast.app.ui.glass.Trophy3DIcon
@@ -142,10 +145,15 @@ fun GameScreen(
                         else -> config.title.ifEmpty { config.mode.displayName }
                     },
                     icon = null,
-                    leading = if (config.mode == GameMode.ZEN) {
-                        { LotusZen3DIcon(modifier = Modifier.size(16.dp)) }
-                    } else {
-                        null
+                    // Each mode announces itself with its own glyph rather than its own
+                    // colour: identity through iconography inside one universal system.
+                    leading = {
+                        when (config.mode) {
+                            GameMode.ZEN -> LotusZen3DIcon(modifier = Modifier.size(16.dp))
+                            GameMode.JOURNEY -> Map3DIcon(modifier = Modifier.size(16.dp))
+                            GameMode.DAILY -> DailyCalendar3DIcon(modifier = Modifier.size(16.dp))
+                            else -> PlayTriangle3DIcon(modifier = Modifier.size(14.dp))
+                        }
                     },
                 )
                 Spacer(Modifier.width(GlassSpacing.sm))
@@ -178,7 +186,11 @@ fun GameScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(glassPanelFill(palette), RoundedCornerShape(GlassRadii.lg))
+                        // The same panel as the board and the drawer beneath it.
+                        .background(
+                            brush = glassPanelBrush(palette),
+                            shape = RoundedCornerShape(GlassRadii.lg),
+                        )
                         .border(1.dp, glassPanelRim(palette), RoundedCornerShape(GlassRadii.lg))
                         .padding(horizontal = GlassSpacing.lg, vertical = GlassSpacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
@@ -231,7 +243,7 @@ fun GameScreen(
                             brush = glassPanelBrush(palette),
                             shape = RoundedCornerShape(GlassRadii.lg),
                         )
-                        .border(1.5.dp, glassPanelRim(palette), RoundedCornerShape(GlassRadii.lg))
+                        .border(1.dp, glassPanelRim(palette), RoundedCornerShape(GlassRadii.lg))
                         .padding(horizontal = GlassSpacing.md, vertical = GlassSpacing.sm),
                 ) {
                     Row(
@@ -262,7 +274,7 @@ fun GameScreen(
                                 Text(
                                     text = movesLeft.toString(),
                                     style = GlassTheme.type.scoreSmall,
-                                    color = palette.onTertiaryContainer,
+                                    color = palette.warning,
                                 )
                             }
                         }
@@ -433,8 +445,6 @@ fun GameScreen(
                             .shadow(
                                 elevation = 20.dp,
                                 shape = RoundedCornerShape(GlassRadii.full),
-                                ambientColor = palette.secondary,
-                                spotColor = palette.primary,
                             )
                             .background(
                                 brush = Brush.verticalGradient(
@@ -448,7 +458,7 @@ fun GameScreen(
                             )
                             .border(
                                 2.dp,
-                                Color.White.copy(alpha = 0.94f),
+                                palette.accent.copy(alpha = 0.55f),
                                 RoundedCornerShape(GlassRadii.full),
                             ),
                         contentAlignment = Alignment.Center,
@@ -480,12 +490,16 @@ fun GameScreen(
                     color = palette.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(GlassSpacing.lg))
-                GlassPrimaryButton(
+                // One button system: all three actions are the same component at the same
+                // height with the same type. Resume is the emphasised fill; the other two are
+                // the card ramp, which is a state, not a different colour scheme.
+                GlassSecondaryButton(
                     label = "Resume",
                     icon = Icons.Rounded.PlayArrow,
+                    emphasis = true,
                     onClick = { viewModel.resume() },
                 )
-                Spacer(Modifier.height(GlassSpacing.md))
+                Spacer(Modifier.height(GlassSpacing.sm))
                 // The edition keeps the three quick toggles in the pause sheet itself, so a
                 // player can quiet the game without leaving it.
                 GlassToggleRow(
@@ -536,11 +550,11 @@ fun GameScreen(
                         modifier = Modifier
                             .size(76.dp)
                             .background(
-                                palette.tertiaryContainer,
+                                palette.surfaceContainer,
                                 RoundedCornerShape(GlassRadii.full),
                             )
                             .border(
-                                2.dp,
+                                1.dp,
                                 glassPanelRim(palette),
                                 RoundedCornerShape(GlassRadii.full),
                             ),

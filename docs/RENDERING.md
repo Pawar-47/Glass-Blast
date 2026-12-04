@@ -244,3 +244,70 @@ instead of being derived from the palette.
   shape, rim and gradient, with its values at 28sp (18sp in the falling mode's narrow rail).
 
 Not verified: how any of it looks on a device.
+
+
+## The third review: one palette, one surface, one path
+
+The corrections in that pass were reported as visual defects. Each had a structural cause, and
+each is fixed at the cause rather than at the screen that showed it.
+
+**The canvas was a photograph.** `Modifier.auroraBackground` painted a fantasy JPEG and washed
+it, so a screen's background carried hundreds of hues while the cards on it could only be one.
+That is the "the cards have completely different colours from the background" report, and it is
+why the same complaint returned after every palette change. The canvas is now drawn from the
+palette: a vertical ramp of the canvas colour, the brand pools, a centre bloom and the stars on
+the night polarity. The two backdrop JPEGs are deleted. A card is `surfaceLow`, one step of the
+same ramp, so it cannot be off-palette.
+
+**Two polarities, one brand.** The light theme is Lilac Daylight: the same violet at daylight
+exposure. Its canvas is a tinted lavender and its ink is deep violet, never white on white; the
+accents, the jewel glass, the button fills, the type and the shapes are the same tokens in both
+themes. Switching theme changes brightness, not identity.
+
+**Coloured elevation was the second card.** Every card, pill and icon button carried
+`shadow(ambientColor = primary, spotColor = secondary)`, which draws a violet halo offset under
+the shape — visible as "another coloured block underneath the card". Cards and pills now have no
+elevation at all: separation is a hairline of `outlineVariant`. The only elevated surface is a
+modal, whose shadow is black.
+
+**The hero art had no alpha.** `BlendMode.Screen` cannot remove a black backdrop: a Canvas draws
+into its own transparent layer, so screening black against nothing leaves black. The `DstIn`
+fade meant to soften the wordmark then composited against the window, which is the black band
+across it. `HeroArt.cutOutFromBlack` now derives a real alpha channel from the render — coverage
+is its smoothed luminance, and the colour is un-premultiplied by that coverage — once, and the
+art is composited normally. The wordmark and the cluster are drawn in one composition with one
+stage light, overlapped so they read as a single picture.
+
+**The progress line did not follow the route.** The map built two independent paths: the dotted
+one joined every node, and the green one started at the first node and then jumped to the
+current stage, which is why it cut across the map. Both are now produced by one `route(from,
+to)` function over the same control points, so the green line is literally a segment of the
+dotted one and grows by one segment per cleared level.
+
+**A 64dp box cannot hold a 176dp card.** "Current stage" broke into single letters because it
+was the child of a `size(nodeSize)` Box, whose constraints clipped its width to 64dp. The label
+and the card are now measured with `wrapContentWidth(unbounded = true)`.
+
+**The board and the drawer were sized independently.** The board was
+`fillMaxWidth().aspectRatio(1f)` inside a weighted box, so on a tall phone the leftover height
+became a gap between the scoreboard and the board. `GameplayTable` now measures the table: the
+board takes `min(width, height − drawer)`, and the height the square cannot use goes to the
+drawer, where it enlarges the glyphs instead of leaving a hole.
+
+**One surface.** `GlassPanel` is the Zen board's treatment as a component: the panel ramp and a
+hairline rim. The board, the drawer, the scoreboard, the map's cards and the active-stage card
+are all that component. The scoreboard is one panel with the score at `scoreLarge` and two
+secondary statistics; the milestone bar and the second rectangle behind it are gone, and the
+next bonus is stated as a value.
+
+**The buttons.** One system: `GlassPrimaryButton` is the filled action, `GlassSecondaryButton`
+is the card ramp with an optional `emphasis` fill, and both share the radius, the height band,
+the padding and `titleSmall`. The pause sheet uses the same component three times.
+
+**The launcher icon** stands on pure white and keeps its three-block cluster, refined with the
+same four layers a board cell uses: a soft shadow, a graded body, an inner table and a specular
+line.
+
+**Still unverified.** None of this has been inspected on a device from here. The layout numbers
+— the table's board/drawer split, `scoreLarge` at 36sp, the map's 176dp stage card — are
+computed rather than seen, and are the first thing to check when an APK is installed.

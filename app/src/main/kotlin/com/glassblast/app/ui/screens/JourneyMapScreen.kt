@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -31,8 +32,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -43,6 +42,7 @@ import com.glassblast.app.game.UiState
 import com.glassblast.app.ui.components.BadgeTone
 import com.glassblast.app.ui.components.GlassBadge
 import com.glassblast.app.ui.components.GlassIconButton
+import com.glassblast.app.ui.components.GlassPanel
 import com.glassblast.app.ui.components.GlassPrimaryButton
 import com.glassblast.app.ui.glass.Map3DIcon
 import com.glassblast.app.ui.glass.Star3DIcon
@@ -147,25 +147,15 @@ fun JourneyMapScreen(ui: UiState, viewModel: GameViewModel) {
             )
         }
 
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(GlassRadii.lg),
-            color = glassPanelFill(palette),
-            border = BorderStroke(1.dp, glassPanelRim(palette)),
-        ) {
+        GlassPanel(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.padding(GlassSpacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(palette.primaryContainer, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Map3DIcon(modifier = Modifier.size(24.dp))
-                }
-                Spacer(Modifier.width(GlassSpacing.sm))
+                // The glyph sits on the card itself: no disc behind it, so there is one
+                // surface here rather than a coloured circle on a card.
+                Map3DIcon(modifier = Modifier.size(28.dp))
+                Spacer(Modifier.width(GlassSpacing.md))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = chapter.second,
@@ -177,28 +167,22 @@ fun JourneyMapScreen(ui: UiState, viewModel: GameViewModel) {
                             "${chapterLevels.lastOrNull()?.id ?: total} · " +
                             "${chapterLevels.size} levels",
                         style = GlassTheme.type.bodySmall,
-                        color = palette.onPrimaryContainer,
+                        color = palette.onSurfaceVariant,
                     )
                 }
                 Text(
                     text = "$percent%",
                     style = GlassTheme.type.label,
-                    color = palette.onTertiaryContainer,
-                    modifier = Modifier
-                        .background(palette.tertiaryContainer, CircleShape)
-                        .padding(horizontal = GlassSpacing.sm, vertical = GlassSpacing.xs),
+                    color = palette.onSurface,
                 )
             }
         }
 
-        Surface(
+        GlassPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
             shape = RoundedCornerShape(GlassRadii.xl),
-            color = glassPanelFill(palette),
-            border = BorderStroke(1.dp, glassPanelRim(palette)),
-            shadowElevation = 12.dp,
         ) {
             BoxWithConstraints(modifier = Modifier.padding(GlassSpacing.lg)) {
                 val panelWidth = maxWidth
@@ -211,38 +195,26 @@ fun JourneyMapScreen(ui: UiState, viewModel: GameViewModel) {
                         Offset(size.width * it.x, size.height * it.y)
                     }
                     val stroke = (size.minDimension * 0.020f).coerceAtLeast(2f)
-                    val future = Path()
-                    val done = Path()
-                    points.forEachIndexed { index, point ->
-                        if (index == 0) {
-                            future.moveTo(point.x, point.y)
-                            done.moveTo(point.x, point.y)
-                        } else {
-                            val previous = points[index - 1]
-                            val controlY = (previous.y + point.y) / 2f
-                            future.cubicTo(
-                                previous.x,
-                                controlY,
-                                point.x,
-                                controlY,
-                                point.x,
-                                point.y,
-                            )
-                            if (index >= activeIndex) {
-                                done.cubicTo(
-                                    previous.x,
-                                    controlY,
-                                    point.x,
-                                    controlY,
-                                    point.x,
-                                    point.y,
-                                )
-                            }
+                    // One geometry, drawn twice: the whole route dotted, and the part of that
+                    // same route already walked, solid. Building both from one segment
+                    // function is what keeps the progress line on the dotted one — the old
+                    // version started the green path at the first node and then jumped to the
+                    // current stage, which is why it cut across the map.
+                    fun route(from: Int, to: Int): Path {
+                        val path = Path()
+                        path.moveTo(points[from].x, points[from].y)
+                        for (i in (from + 1)..to) {
+                            val a = points[i - 1]
+                            val b = points[i]
+                            val controlY = (a.y + b.y) / 2f
+                            path.cubicTo(a.x, controlY, b.x, controlY, b.x, b.y)
                         }
+                        return path
                     }
+
                     drawPath(
-                        path = future,
-                        color = palette.primary.copy(alpha = 0.45f),
+                        path = route(0, points.lastIndex),
+                        color = palette.outline.copy(alpha = 0.45f),
                         style = Stroke(
                             width = stroke,
                             pathEffect = PathEffect.dashPathEffect(
@@ -250,11 +222,16 @@ fun JourneyMapScreen(ui: UiState, viewModel: GameViewModel) {
                             ),
                         ),
                     )
-                    drawPath(
-                        path = done,
-                        color = palette.success.copy(alpha = 0.9f),
-                        style = Stroke(width = stroke),
-                    )
+                    // The nodes run from the furthest stage down to the earliest, so the
+                    // walked part of the route is the current stage to the last node, and it
+                    // grows by exactly one segment each time a level is cleared.
+                    if (activeIndex in 0 until points.lastIndex) {
+                        drawPath(
+                            path = route(activeIndex, points.lastIndex),
+                            color = palette.success.copy(alpha = 0.9f),
+                            style = Stroke(width = stroke),
+                        )
+                    }
                 }
 
                 for ((index, level) in window.withIndex()) {
@@ -306,35 +283,22 @@ private fun MapLevelNode(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    brush = Brush.radialGradient(
-                        listOf(
-                            (if (active) palette.primary else palette.success).copy(
-                                alpha = if (active) 0.30f else 0.14f,
-                            ),
-                            Color.Transparent,
-                        ),
-                    ),
-                    shape = CircleShape,
-                ),
+            modifier = Modifier.fillMaxSize(),
             shape = CircleShape,
             color = when {
                 active -> palette.primaryContainer
-                stars > 0 -> palette.secondaryContainer
-                unlocked -> palette.surfaceLowest.copy(alpha = 0.75f)
+                stars > 0 -> palette.surfaceLow
+                unlocked -> palette.surfaceLowest
                 else -> glassPanelFill(palette)
             },
             border = BorderStroke(
                 if (active) 2.dp else 1.dp,
                 when {
-                    active -> palette.primary
+                    active -> palette.accent
                     stars > 0 -> palette.success
                     else -> glassPanelRim(palette)
                 },
             ),
-            shadowElevation = if (active) 12.dp else 3.dp,
             // A locked node stays a real, announced control: it is the clickable Surface
             // that carries the enabled state, rather than the callback being nullable.
             onClick = onPlay,
@@ -354,7 +318,7 @@ private fun MapLevelNode(
                     Text(
                         text = "${level.id}",
                         style = if (active) GlassTheme.type.score else GlassTheme.type.scoreSmall,
-                        color = if (active) palette.onPrimaryContainer else palette.onSecondaryContainer,
+                        color = if (active) palette.onPrimaryContainer else palette.onSurface,
                     )
                 }
             }
@@ -363,19 +327,25 @@ private fun MapLevelNode(
         // The export's label under every node: the stage's number, or that it is still
         // locked, and the stars it was cleared with.
         Column(
-            modifier = Modifier.offset(y = nodeSize / 2 + 2.dp),
+            // The node's box is only as wide as the circle, so a label wider than it would
+            // wrap letter by letter. An unbounded width lets it lay out at its natural size
+            // and overflow symmetrically instead.
+            modifier = Modifier
+                .offset(y = nodeSize / 2 + 2.dp)
+                .wrapContentWidth(unbounded = true, align = Alignment.CenterHorizontally),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = if (unlocked) "Lv. ${level.id}" else "Lv. ${level.id} · Locked",
                 style = GlassTheme.type.labelSmall,
                 color = palette.onSurface,
+                maxLines = 1,
             )
             if (stars > 0 && !active) {
                 Text(
                     text = "★".repeat(stars),
                     style = GlassTheme.type.labelSmall,
-                    color = palette.onTertiaryContainer,
+                    color = palette.warning,
                 )
             }
         }
@@ -383,15 +353,15 @@ private fun MapLevelNode(
         if (active) {
             Column(
                 modifier = Modifier
-                    .offset(y = -(nodeSize / 2 + 46.dp))
-                    .width(170.dp),
+                    .offset(y = -(nodeSize / 2 + 58.dp))
+                    // The card is wider than the node's box, so it is measured without that
+                    // box's width as its maximum; that is what stops "Current stage" from
+                    // breaking into single letters.
+                    .wrapContentWidth(unbounded = true, align = Alignment.CenterHorizontally)
+                    .width(176.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Surface(
-                    shape = RoundedCornerShape(GlassRadii.md),
-                    color = palette.surfaceLowest.copy(alpha = 0.9f),
-                    border = BorderStroke(1.dp, glassPanelRim(palette)),
-                ) {
+                GlassPanel(shape = RoundedCornerShape(GlassRadii.md)) {
                     Column(
                         modifier = Modifier.padding(
                             horizontal = GlassSpacing.md,
@@ -402,12 +372,14 @@ private fun MapLevelNode(
                         Text(
                             text = "Current stage",
                             style = GlassTheme.type.labelSmall,
-                            color = palette.onPrimaryContainer,
+                            color = palette.onSurfaceVariant,
+                            maxLines = 1,
                         )
                         Text(
                             text = level.name,
                             style = GlassTheme.type.titleSmall,
                             color = palette.onSurface,
+                            maxLines = 1,
                         )
                     }
                 }

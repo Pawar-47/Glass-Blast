@@ -1,40 +1,127 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Optical glass cluster: three offset bevelled panes reading as one prism. -->
+<!--
+    Three glossy glass blocks on pure white.
+
+    Each block is the same four-layer construction the game uses for a cell: a soft coloured
+    shadow on the white, a tinted body graded from its lit crown to its deep refracted foot, a
+    white inner highlight, and a specular line across the top-left. The geometry is the
+    original icon's three offset panes — it already read as a cluster — refined rather than
+    replaced. Everything sits inside the 72dp safe zone of the 108dp adaptive canvas.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Sapphire pane, back left -->
+    <!-- --- soft shadows ------------------------------------------------------ -->
     <path
-        android:fillAlpha="0.72"
-        android:fillColor="#93C5FD"
-        android:pathData="M34,34 h26 a4,4 0 0 1 4,4 v26 a4,4 0 0 1 -4,4 h-26 a4,4 0 0 1 -4,-4 v-26 a4,4 0 0 1 4,-4 z" />
+        android:fillColor="#1F1A0B3B"
+        android:pathData="M38,37 h18 a8,8 0 0 1 8,8 v18 a8,8 0 0 1 -8,8 h-18 a8,8 0 0 1 -8,-8 v-18 a8,8 0 0 1 8,-8 z" />
+    <path
+        android:fillColor="#1F1A0B3B"
+        android:pathData="M54,53 h18 a8,8 0 0 1 8,8 v18 a8,8 0 0 1 -8,8 h-18 a8,8 0 0 1 -8,-8 v-18 a8,8 0 0 1 8,-8 z" />
 
-    <!-- Cyan pane, back right -->
+    <!-- --- sapphire pane, back left ------------------------------------------ -->
+    <path android:pathData="M38,34 h18 a8,8 0 0 1 8,8 v18 a8,8 0 0 1 -8,8 h-18 a8,8 0 0 1 -8,-8 v-18 a8,8 0 0 1 8,-8 z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="30"
+                android:startY="34"
+                android:endX="64"
+                android:endY="68">
+                <item android:offset="0" android:color="#FF8FD8FF" />
+                <item android:offset="0.45" android:color="#FF4CC3FF" />
+                <item android:offset="1" android:color="#FF003CC2" />
+            </gradient>
+        </aapt:attr>
+    </path>
     <path
-        android:fillAlpha="0.78"
-        android:fillColor="#67E8F9"
-        android:pathData="M50,50 h26 a4,4 0 0 1 4,4 v26 a4,4 0 0 1 -4,4 h-26 a4,4 0 0 1 -4,-4 v-26 a4,4 0 0 1 4,-4 z" />
+        android:pathData="M38,34 h18 a8,8 0 0 1 8,8 v18 a8,8 0 0 1 -8,8 h-18 a8,8 0 0 1 -8,-8 v-18 a8,8 0 0 1 8,-8 z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#F2FFFFFF"
+        android:strokeAlpha="0.45" />
 
-    <!-- Ruby pane, front -->
+    <!-- --- cyan pane, back right --------------------------------------------- -->
+    <path android:pathData="M54,50 h18 a8,8 0 0 1 8,8 v18 a8,8 0 0 1 -8,8 h-18 a8,8 0 0 1 -8,-8 v-18 a8,8 0 0 1 8,-8 z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="46"
+                android:startY="50"
+                android:endX="80"
+                android:endY="84">
+                <item android:offset="0" android:color="#FFB6FBFF" />
+                <item android:offset="0.45" android:color="#FF6FF4FF" />
+                <item android:offset="1" android:color="#FF007494" />
+            </gradient>
+        </aapt:attr>
+    </path>
     <path
-        android:fillAlpha="0.92"
-        android:fillColor="#E11D48"
-        android:pathData="M44,44 h24 a5,5 0 0 1 5,5 v24 a5,5 0 0 1 -5,5 h-24 a5,5 0 0 1 -5,-5 v-24 a5,5 0 0 1 5,-5 z" />
+        android:pathData="M54,50 h18 a8,8 0 0 1 8,8 v18 a8,8 0 0 1 -8,8 h-18 a8,8 0 0 1 -8,-8 v-18 a8,8 0 0 1 8,-8 z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#F2FFFFFF"
+        android:strokeAlpha="0.42" />
 
-    <!-- Specular rim on the front pane -->
+    <!-- --- ruby pane, front --------------------------------------------------- -->
     <path
-        android:pathData="M49,48.5 h14"
-        android:strokeWidth="2.5"
+        android:fillColor="#1F1A0B3B"
+        android:pathData="M48,47 h16 a9,9 0 0 1 9,9 v16 a9,9 0 0 1 -9,9 h-16 a9,9 0 0 1 -9,-9 v-16 a9,9 0 0 1 9,-9 z" />
+    <path android:pathData="M48,44 h16 a9,9 0 0 1 9,9 v16 a9,9 0 0 1 -9,9 h-16 a9,9 0 0 1 -9,-9 v-16 a9,9 0 0 1 9,-9 z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="39"
+                android:startY="44"
+                android:endX="73"
+                android:endY="78">
+                <item android:offset="0" android:color="#FFFFA6BE" />
+                <item android:offset="0.42" android:color="#FFFF5C8A" />
+                <item android:offset="1" android:color="#FF9E0025" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- The raised inner table and its catchlight, as the game draws it. -->
+    <path android:pathData="M50,50 h12 a6,6 0 0 1 6,6 v12 a6,6 0 0 1 -6,6 h-12 a6,6 0 0 1 -6,-6 v-12 a6,6 0 0 1 6,-6 z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="44"
+                android:startY="50"
+                android:endX="68"
+                android:endY="74">
+                <item android:offset="0" android:color="#8CFFFFFF" />
+                <item android:offset="0.55" android:color="#0FFFFFFF" />
+                <item android:offset="1" android:color="#2E000000" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M48,44 h16 a9,9 0 0 1 9,9 v16 a9,9 0 0 1 -9,9 h-16 a9,9 0 0 1 -9,-9 v-16 a9,9 0 0 1 9,-9 z"
+        android:strokeWidth="1.4"
+        android:strokeColor="#F2FFFFFF"
+        android:strokeAlpha="0.55" />
+
+    <!-- --- specular lines ----------------------------------------------------- -->
+    <path
+        android:pathData="M38,41 h13"
+        android:strokeWidth="2.4"
         android:strokeLineCap="round"
-        android:strokeColor="#FFFFFF"
-        android:strokeAlpha="0.85" />
+        android:strokeColor="#FFFFFFFF"
+        android:strokeAlpha="0.75" />
     <path
-        android:pathData="M48.5,49 v14"
-        android:strokeWidth="2.5"
+        android:pathData="M54,57 h13"
+        android:strokeWidth="2.4"
         android:strokeLineCap="round"
-        android:strokeColor="#FFFFFF"
-        android:strokeAlpha="0.6" />
+        android:strokeColor="#FFFFFFFF"
+        android:strokeAlpha="0.70" />
+    <path
+        android:pathData="M49,50.5 h11"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeAlpha="0.90" />
 </vector>

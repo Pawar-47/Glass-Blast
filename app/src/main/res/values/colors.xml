@@ -2,6 +2,8 @@
 <resources>
     <!-- Only the platform theme and the adaptive icon need XML colours; the game palette
          lives in Compose under com.glassblast.app.ui.theme.GlassPalette. -->
-    <color name="surface">#F8F9FB</color>
-    <color name="ic_launcher_background">#004659</color>
+    <color name="surface">#13072B</color>
+    <!-- The launcher icon stands on pure white, so the three glass blocks read at any size
+         and against any wallpaper. -->
+    <color name="ic_launcher_background">#FFFFFFFF</color>
 </resources>

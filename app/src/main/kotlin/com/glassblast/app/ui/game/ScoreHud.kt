@@ -1,50 +1,38 @@
 package com.glassblast.app.ui.game
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.glassblast.app.ui.components.GlassPanel
 import com.glassblast.app.ui.glass.Flame3DIcon
 import com.glassblast.app.ui.glass.Star3DIcon
 import com.glassblast.app.ui.glass.Trophy3DIcon
 import com.glassblast.app.ui.screens.formatScore
-import com.glassblast.app.ui.theme.GlassMotion
-import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
-import com.glassblast.app.ui.theme.glassPanelBrush
-import com.glassblast.app.ui.theme.glassTrayRim
 
 /**
- * The trophy HUD, as the latest export draws it: one glass capsule holding the score under a
- * trophy, the stored best under a star and the consecutive-clear streak under a flame.
+ * The scoreboard: one surface, one hierarchy, no nested panels.
  *
- * It shows real values only — the live score, the stored best, the streak and the next score
- * milestone as the fraction earned. Nothing here is a demonstration number: a value the engine
- * does not produce is not displayed, which is why the mode-specific trailing value (moves left,
- * or the daily best) is passed in rather than guessed at, and a milestone the player cannot
- * reach yet is left out rather than drawn as an empty bar.
+ * It used to be three read-outs in a row inside a capsule, with a milestone bar under them and
+ * a second rectangle behind that, which is why it read as three stacked boxes rather than a
+ * scoreboard. It is now the same glass panel as the board and the drawer — [GlassPanel] — and
+ * the hierarchy is carried by type instead of by more shapes: the score at display size under
+ * its trophy, then the one line of secondary statistics this mode actually has.
+ *
+ * Everything shown is a value the engine produced. A mode with no score milestone passes zero
+ * and no bonus line is drawn; a mode with moves left or a level passes its own label.
  */
 @Composable
 fun ScoreHud(
@@ -56,103 +44,82 @@ fun ScoreHud(
     trailingLabel: String = "Best",
     trailingValue: String = formatScore(best),
     streakLabel: String = "Streak",
-    /** A narrower panel uses the compact read-out, for the falling mode's side rail. */
+    /** A narrow panel uses the smaller display size, for the falling mode's side rail. */
     compact: Boolean = false,
 ) {
     val palette = GlassTheme.palette
-    val target = if (milestone > 0) milestone else 1
-    val earned = (score % target).toFloat() / target.toFloat()
-    val fraction by animateFloatAsState(
-        targetValue = earned.coerceIn(0f, 1f),
-        animationSpec = tween(GlassMotion.ScoreTickMs),
-        label = "milestone",
-    )
+    val type = GlassTheme.type
 
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            // The board and the drawer's own panel, at their size and shape: one design, not
-            // three. A Surface takes a colour, so the gradient is its background.
-            .background(
-                brush = glassPanelBrush(palette),
-                shape = RoundedCornerShape(GlassRadii.lg),
-            )
-            .shadow(
-                elevation = 10.dp,
-                shape = RoundedCornerShape(GlassRadii.lg),
-                ambientColor = palette.primary,
-                spotColor = palette.secondary,
-            ),
-        shape = RoundedCornerShape(GlassRadii.lg),
-        color = Color.Transparent,
-        border = BorderStroke(2.dp, glassTrayRim(palette)),
-    ) {
+    GlassPanel(modifier = modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(horizontal = GlassSpacing.lg, vertical = GlassSpacing.md),
+            modifier = Modifier.padding(
+                horizontal = GlassSpacing.lg,
+                vertical = if (compact) GlassSpacing.sm else GlassSpacing.md,
+            ),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                HudGroup(
-                    label = "Score",
-                    value = formatScore(score),
-                    leading = {
-                        Trophy3DIcon(modifier = Modifier.size(if (compact) 20.dp else 26.dp))
-                    },
-                    compact = compact,
-                    modifier = Modifier.weight(1f),
-                )
-                HudGroup(
-                    label = trailingLabel,
-                    value = trailingValue,
-                    leading = {
-                        Star3DIcon(modifier = Modifier.size(if (compact) 18.dp else 24.dp))
-                    },
-                    compact = compact,
-                    modifier = Modifier.weight(1f),
-                )
-                HudGroup(
-                    label = streakLabel,
-                    value = streak.toString(),
-                    valueColor = if (streak > 1) palette.onTertiaryContainer else palette.onSurface,
-                    leading = {
-                        Flame3DIcon(modifier = Modifier.size(if (compact) 18.dp else 24.dp))
-                    },
-                    compact = compact,
-                )
-            }
-
-            // The export carries no milestone bar; the game promises one, so it stays inside
-            // the panel as a slim line until the milestone is reached.
-            if (milestone > 0) {
-                Spacer(Modifier.height(GlassSpacing.sm))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .background(palette.surfaceHigh, RoundedCornerShape(GlassRadii.full)),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(fraction)
-                            .fillMaxHeight()
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(palette.primary, palette.warning),
-                                ),
-                                RoundedCornerShape(GlassRadii.full),
-                            ),
+                Trophy3DIcon(modifier = Modifier.size(if (compact) 24.dp else 32.dp))
+                Spacer(Modifier.width(GlassSpacing.md))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Score",
+                        style = type.labelSmall,
+                        color = palette.onSurfaceVariant,
+                    )
+                    Text(
+                        text = formatScore(score),
+                        style = if (compact) type.score else type.scoreLarge,
+                        color = palette.onSurface,
+                        maxLines = 1,
                     )
                 }
+                // The next bonus is information, not decoration: it is stated as a value
+                // rather than drawn as a bar, which would be a third rectangle in the panel.
+                if (milestone > 0) {
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = "Next bonus",
+                            style = type.labelSmall,
+                            color = palette.onSurfaceVariant,
+                        )
+                        Text(
+                            text = formatScore(milestone),
+                            style = type.scoreSmall,
+                            color = palette.accent,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(GlassSpacing.sm))
+
+            Row(modifier = Modifier.fillMaxWidth()) {
+                HudStat(
+                    label = trailingLabel,
+                    value = trailingValue,
+                    compact = compact,
+                    leading = { Star3DIcon(modifier = Modifier.size(16.dp)) },
+                    modifier = Modifier.weight(1f),
+                )
+                HudStat(
+                    label = streakLabel,
+                    value = "×$streak",
+                    compact = compact,
+                    valueColor = if (streak > 1) palette.warning else palette.onSurface,
+                    leading = { Flame3DIcon(modifier = Modifier.size(16.dp)) },
+                )
             }
         }
     }
 }
 
-/** One read-out inside the panel: a jewel glyph, the word for it, then the value. */
+/** One secondary statistic: jewel glyph, the word for it, then the value. */
 @Composable
-private fun HudGroup(
+private fun HudStat(
     label: String,
     value: String,
     leading: @Composable () -> Unit,
@@ -161,31 +128,20 @@ private fun HudGroup(
     compact: Boolean = false,
 ) {
     val palette = GlassTheme.palette
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         leading()
         Spacer(Modifier.width(GlassSpacing.xs))
-        Column {
-            Text(
-                text = label,
-                style = if (compact) {
-                    GlassTheme.type.labelSmall
-                } else {
-                    GlassTheme.type.label
-                },
-                color = palette.onSurfaceVariant,
-            )
-            Text(
-                text = value,
-                style = if (compact) {
-                    GlassTheme.type.scoreSmall
-                } else {
-                    GlassTheme.type.score
-                },
-                color = valueColor ?: palette.onSurface,
-            )
-        }
+        Text(
+            text = label,
+            style = GlassTheme.type.labelSmall,
+            color = palette.onSurfaceVariant,
+        )
+        Spacer(Modifier.width(GlassSpacing.xs))
+        Text(
+            text = value,
+            style = if (compact) GlassTheme.type.label else GlassTheme.type.scoreSmall,
+            color = valueColor ?: palette.onSurface,
+            maxLines = 1,
+        )
     }
 }

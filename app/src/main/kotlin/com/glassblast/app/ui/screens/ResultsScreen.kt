@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.glassblast.app.game.GameViewModel
@@ -71,8 +72,9 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
     ) {
         Spacer(Modifier.height(GlassSpacing.xl))
 
-        // The design's star burst: three lit discs, the middle one larger, so a three-star
-        // clear reads as one trophy rather than a row of icons.
+        // The design's star burst: three stars, the middle one larger. They are drawn as the
+        // stars themselves rather than as coloured discs on a card, so the run's rating is one
+        // piece of jewellery instead of three coloured blocks.
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
@@ -80,21 +82,18 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
         ) {
             val lit = if (mode == GameMode.JOURNEY) ui.lastGameStars.coerceIn(0, 3) else 1
             for (index in 0 until 3) {
-                val disc = if (index == 1) 60.dp else 42.dp
+                val disc = if (index == 1) 64.dp else 46.dp
                 Box(
                     modifier = Modifier
                         .padding(horizontal = GlassSpacing.xs)
                         .offset(y = if (index == 1) (-6).dp else 0.dp)
                         .size(disc)
-                        .background(
-                            if (index < lit) palette.tertiaryContainer else palette.surfaceContainer,
-                            RoundedCornerShape(GlassRadii.full),
-                        ),
+                        .graphicsLayer(alpha = if (index < lit) 1f else 0.30f),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (index < lit) {
                         Star3DIcon(
-                            modifier = Modifier.size(if (index == 1) 34.dp else 24.dp),
+                            modifier = Modifier.size(if (index == 1) 44.dp else 32.dp),
                         )
                     } else {
                         Text(
@@ -160,7 +159,7 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
                         },
                         style = GlassTheme.type.scoreSmall,
                         color = if (mode == GameMode.JOURNEY) {
-                            palette.onTertiaryContainer
+                            palette.warning
                         } else {
                             palette.onSurface
                         },
@@ -214,38 +213,27 @@ fun ResultsScreen(ui: UiState, viewModel: GameViewModel) {
         // own counters, so it can never claim something that did not happen.
         val achievement = achievementFor(ui, mode)
         if (achievement != null) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(palette.surfaceLow.copy(alpha = 0.65f), RoundedCornerShape(GlassRadii.lg))
-                    .padding(GlassSpacing.md),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .background(palette.tertiaryContainer, RoundedCornerShape(GlassRadii.full)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Medal3DIcon(modifier = Modifier.size(30.dp))
-                }
-                Spacer(Modifier.width(GlassSpacing.md))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Achievement unlocked",
-                        style = GlassTheme.type.labelSmall,
-                        color = palette.onPrimaryContainer,
-                    )
-                    Text(
-                        text = achievement.first,
-                        style = GlassTheme.type.titleSmall,
-                        color = palette.onSurface,
-                    )
-                    Text(
-                        text = achievement.second,
-                        style = GlassTheme.type.bodySmall,
-                        color = palette.onSurfaceVariant,
-                    )
+            GlassCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Medal3DIcon(modifier = Modifier.size(34.dp))
+                    Spacer(Modifier.width(GlassSpacing.md))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Achievement unlocked",
+                            style = GlassTheme.type.labelSmall,
+                            color = palette.onSurfaceVariant,
+                        )
+                        Text(
+                            text = achievement.first,
+                            style = GlassTheme.type.titleSmall,
+                            color = palette.onSurface,
+                        )
+                        Text(
+                            text = achievement.second,
+                            style = GlassTheme.type.bodySmall,
+                            color = palette.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }

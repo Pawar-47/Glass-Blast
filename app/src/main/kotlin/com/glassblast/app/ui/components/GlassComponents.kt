@@ -5,11 +5,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -21,8 +23,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -40,6 +44,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -52,6 +57,7 @@ import com.glassblast.app.ui.theme.GlassMotion
 import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
+import com.glassblast.app.ui.theme.glassPanelBrush
 import com.glassblast.app.ui.theme.glassPanelFill
 import com.glassblast.app.ui.theme.glassPanelRim
 import com.glassblast.app.ui.theme.glassCtaBrush
@@ -89,13 +95,6 @@ fun GlassPrimaryButton(
         modifier = modifier
             .fillMaxWidth()
             .scale(scale)
-            // The export's purple-cta: a lilac glow under the primary action.
-            .shadow(
-                elevation = if (enabled) 16.dp else 0.dp,
-                shape = CircleShape,
-                ambientColor = palette.secondary,
-                spotColor = palette.primary,
-            )
             .semantics {
                 role = Role.Button
                 contentDescription = label
@@ -156,6 +155,8 @@ fun GlassSecondaryButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
+    /** Filled with the primary action's surface; every other value stays on the card ramp. */
+    emphasis: Boolean = false,
     /** Drawn art before the label, for the jewel glyphs the export uses. */
     leading: (@Composable () -> Unit)? = null,
 ) {
@@ -176,16 +177,22 @@ fun GlassSecondaryButton(
                 contentDescription = label
             },
         shape = CircleShape,
-        color = Color.Transparent,
-        border = null,
+        // One button system: the same shape, height, padding and type for every action. The
+        // only difference between an emphasised action and a quiet one is which of the two
+        // palette surfaces it is filled with.
+        color = if (emphasis) Color.Transparent else glassPanelFill(palette),
+        border = if (emphasis) null else BorderStroke(1.dp, glassPanelRim(palette)),
     ) {
         Box(
-            modifier = Modifier.background(brush = glassPillBrush(palette), shape = CircleShape),
+            modifier = Modifier.background(
+                brush = if (emphasis) glassCtaBrush(palette) else glassPillBrush(palette),
+                shape = CircleShape,
+            ),
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = 52.dp)
                     .clickable(
                         interactionSource = interaction,
                         indication = null,
@@ -205,15 +212,19 @@ fun GlassSecondaryButton(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = palette.primary,
+                        tint = if (emphasis) palette.onPrimary else palette.primary,
                         modifier = Modifier.size(20.dp),
                     )
                     Spacer(Modifier.width(GlassSpacing.sm))
                 }
                 Text(
                     text = label,
-                    style = GlassTheme.type.label,
-                    color = if (enabled) palette.onSurface else palette.onSurfaceVariant,
+                    style = GlassTheme.type.titleSmall,
+                    color = when {
+                        !enabled -> palette.onSurfaceVariant
+                        emphasis -> palette.onPrimary
+                        else -> palette.onSurface
+                    },
                 )
             }
         }
@@ -286,15 +297,11 @@ fun GlassCard(
     content: @Composable () -> Unit,
 ) {
     val palette = GlassTheme.palette
+    // One card, one surface: the fill, a hairline of the brand outline, and the content. The
+    // coloured elevation that used to sit under it was the "second card" the review saw.
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = 10.dp,
-                shape = RoundedCornerShape(GlassRadii.lg),
-                ambientColor = palette.primary,
-                spotColor = palette.secondary,
-            )
             .then(
                 if (onClick != null) {
                     Modifier.clickable(role = Role.Button, onClick = onClick)
@@ -304,11 +311,10 @@ fun GlassCard(
             ),
         shape = RoundedCornerShape(GlassRadii.lg),
         color = glassPanelFill(palette),
+        border = BorderStroke(1.dp, glassPanelRim(palette)),
     ) {
-        Box {
-            Column(modifier = Modifier.padding(GlassSpacing.lg)) {
-                content()
-            }
+        Column(modifier = Modifier.padding(GlassSpacing.lg)) {
+            content()
         }
     }
 }
@@ -325,17 +331,16 @@ fun GlassBadge(
     leading: (@Composable () -> Unit)? = null,
 ) {
     val palette = GlassTheme.palette
+    // Two fills, not four: a chip is either the card's own surface or the one brand surface
+    // reserved for emphasis. A badge is never a third colour.
     val background = when (tone) {
-        BadgeTone.NEUTRAL -> palette.secondaryContainer
-        BadgeTone.NUMERIC -> palette.tertiaryContainer
-        BadgeTone.SUCCESS -> palette.surfaceLow
-        BadgeTone.DOT -> palette.surfaceLow
+        BadgeTone.NUMERIC -> palette.primaryContainer
+        else -> glassPanelFill(palette)
     }
     val foreground = when (tone) {
-        BadgeTone.NEUTRAL -> palette.onSecondaryContainer
-        BadgeTone.NUMERIC -> palette.onTertiaryContainer
+        BadgeTone.NEUTRAL, BadgeTone.DOT -> palette.onSurfaceVariant
+        BadgeTone.NUMERIC -> palette.onPrimaryContainer
         BadgeTone.SUCCESS -> palette.success
-        BadgeTone.DOT -> palette.onSurfaceVariant
     }
 
     Surface(
@@ -448,23 +453,49 @@ fun GlassModal(
         contentAlignment = Alignment.Center,
     ) {
         Box(modifier = modifier.padding(GlassSpacing.xl)) {
-            // Nearly opaque and edged in its own violet, so a sheet's text stays readable.
+            // The palette's deepest tone, nearly opaque, so a sheet's text stays readable and
+            // the board behind it stays behind it. Only the alpha differs from the panel.
             Surface(
                 modifier = Modifier.shadow(
                     elevation = 24.dp,
                     shape = RoundedCornerShape(GlassRadii.xl),
-                    ambientColor = palette.primary,
-                    spotColor = palette.secondary,
                 ),
                 shape = RoundedCornerShape(GlassRadii.xl),
                 color = glassModalFill(palette),
+                border = BorderStroke(1.dp, glassPanelRim(palette)),
             ) {
-                Column(modifier = Modifier.padding(GlassSpacing.xl)) {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(GlassSpacing.xl),
+                ) {
                     content()
                 }
             }
         }
     }
+}
+
+/**
+ * The one gameplay surface.
+ *
+ * The Zen board was the reference: a rounded, translucent violet panel with a hairline rim.
+ * This is that treatment as a component, so the board, the drawer and the scoreboard are the
+ * same surface rather than three lookalikes, and no mode can drift away from the others.
+ */
+@Composable
+fun GlassPanel(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(GlassRadii.lg),
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val palette = GlassTheme.palette
+    Box(
+        modifier = modifier
+            .background(glassPanelBrush(palette), shape)
+            .border(1.dp, glassPanelRim(palette), shape),
+        content = content,
+    )
 }
 
 /** A labelled row of content inside a card, used across settings and results. */
