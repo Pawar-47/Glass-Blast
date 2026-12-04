@@ -646,10 +646,9 @@ fun Modifier.auroraBackground(palette: GlassPalette): Modifier = this.drawBehind
             )
             drawCircle(color = ink, radius = radius, center = centre)
         }
-    }
 }
 
-/** The stars of the upgraded canvas: position, tint, strength and size, as data. */
+/** The stars of the canvas: position, tint, strength and size, as data. */
 object GlassStars {
     data class Spark(
         val x: Float,
