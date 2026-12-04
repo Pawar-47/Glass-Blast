@@ -100,7 +100,12 @@ fun SettingsScreen(ui: UiState, viewModel: GameViewModel, onExit: () -> Unit = {
                 title = "Haptic Feedback",
                 subtitle = "Ticks, impacts & celebrations",
                 checked = stored.hapticsEnabled,
-                onCheckedChange = viewModel::setHaptics,
+                onCheckedChange = {
+                    viewModel.setHaptics(it)
+                    // Answer the press at once, before the stored value comes back.
+                    haptics?.enabled = it
+                    if (it) haptics?.tap()
+                },
             )
             GlassDivider()
             // The four strengths, the same four the gameplay quick switch obeys.
@@ -128,7 +133,11 @@ fun SettingsScreen(ui: UiState, viewModel: GameViewModel, onExit: () -> Unit = {
                             enabled = stored.hapticsEnabled,
                             onSelect = {
                                 viewModel.setHapticStrength(level.ordinal)
-                                haptics?.tap()
+                                // Demonstrate the level just chosen, rather than the stored
+                                // one that has not come back yet: a firmer level is felt as
+                                // a firmer press, which is what makes the four readable.
+                                haptics?.strength = level
+                                haptics?.place()
                             },
                             modifier = Modifier.weight(1f),
                         )

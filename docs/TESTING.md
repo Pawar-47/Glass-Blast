@@ -54,7 +54,9 @@ build from these commits has been installed on a device.
 - That the game is fun, or that a level is interesting.
 - That the glass looks like glass.
 - That a drag reliably lands where the player intended on a 5-inch screen.
-- That the audio does not sound cheap.
+- That the audio does not sound cheap, or that *Heavenly Loop* loops without a seam on a given
+  phone's decoder.
+- That a haptic strength is felt as the four intended levels on a given device's vibrator.
 
 Those need a person, a device and a build. They are listed as outstanding in the release
 report rather than glossed over.
@@ -83,3 +85,9 @@ field and with keeping every level legal; the obstacle levels are validated stru
 `app/src/test/.../DockSizingTest.kt` runs on the JVM with no device: the dock glyph maths is
 pure arithmetic, so every shape in the library is checked against slots from 48 px to 240 px for
 fitting, padding, centring, consistent cell size, and the exact overflow that was reported.
+
+`app/src/test/.../HapticPatternTest.kt` covers the haptic patterns, which are pure data in
+`HapticPatterns`: every event at every strength is short (under 400 ms), even, inside the 0–255
+amplitude range, unique per event, and monotonic in strength; celebrations grow with the tier; a
+bigger clear hardens without lengthening; and an out-of-range stored index falls back to Medium.
+What it cannot show is how a device plays a pattern — that needs the phone.
