@@ -62,11 +62,11 @@ import kotlin.math.sin
  * and is the correct painter for a vector, so the real asset is kept with no cast that cannot
  * hold.
  *
- * The composition is drawn in code at the phone's own resolution: a deep violet ramp, three light
- * pools, a drifting aurora ribbon, nine floating glass blocks of the game's own material, a light
- * sweep, the launcher's own vector cluster, a two-tone wordmark and a sticker tagline. The window
- * background in `splash_background.xml` paints the same ramp, pool and cluster at the same size and
- * centre, so the hand-over from the launch frame has nothing to cut between.
+ * The composition is drawn in code at the phone's own resolution: a deep violet ramp, the bloom
+ * and three light pools, a drifting aurora ribbon, nine floating glass blocks of the game's own
+ * material, a light sweep, the launcher's own vector cluster, a two-tone wordmark and a sticker
+ * tagline. The window background in `splash_background.xml` paints the same ramp, pool and cluster
+ * at the same size and centre, so the hand-over from the launch frame has nothing to cut between.
  */
 @Composable
 fun SplashOverlay(
