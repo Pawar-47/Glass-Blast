@@ -3,7 +3,6 @@ package com.glassblast.app.audio
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
-import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -44,10 +43,6 @@ class GlassAmbient(private val context: Context) {
         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
         .build()
 
-    private val track: Uri by lazy {
-        Uri.parse("android.resource://${context.packageName}/${R.raw.heavenly_loop}")
-    }
-
     private var player: MediaPlayer? = null
 
     /** The preference, so a resume after `ON_STOP` knows whether it should start at all. */
@@ -76,7 +71,11 @@ class GlassAmbient(private val context: Context) {
     private fun open(): MediaPlayer? = runCatching {
         MediaPlayer().apply {
             setAudioAttributes(attributes)
-            setDataSource(context, track)
+            // The raw asset is opened as a descriptor rather than a URI: the descriptor is the
+            // one form every API level and every OEM reads a bundled raw resource from.
+            context.resources.openRawResourceFd(R.raw.heavenly_loop).use { descriptor ->
+                setDataSource(descriptor.fileDescriptor, descriptor.startOffset, descriptor.length)
+            }
             // The track is written to loop; the player loops it at the stream level, so
             // there is no re-open between passes and therefore no gap and no click.
             isLooping = true
