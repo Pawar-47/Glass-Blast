@@ -52,6 +52,8 @@ private val ExitEasing = CubicBezierEasing(0.3f, 0f, 1f, 1f)
 fun GlassBlastApp(
     viewModel: GameViewModel,
     haptics: GlassHaptics,
+    /** Closes the application. Handed in by the Activity, which is the only owner of it. */
+    onExit: () -> Unit = {},
 ) {
     val ui: UiState by viewModel.ui.collectAsStateWithLifecycle()
 
@@ -155,12 +157,13 @@ fun GlassBlastApp(
                 modifier = Modifier.fillMaxSize(),
             ) { screen ->
                 when (screen) {
-                    Screen.Home -> HomeScreen(ui = ui, viewModel = viewModel)
+                    Screen.Home -> HomeScreen(ui = ui, viewModel = viewModel, onExit = onExit)
                     Screen.Modes -> ModesScreen(ui = ui, viewModel = viewModel)
                     Screen.Journey -> JourneyMapScreen(ui = ui, viewModel = viewModel)
                     Screen.JourneyIntro -> JourneyIntroScreen(ui = ui, viewModel = viewModel)
                     Screen.Daily -> DailyScreen(ui = ui, viewModel = viewModel)
-                    Screen.Settings -> SettingsScreen(ui = ui, viewModel = viewModel)
+                    Screen.Settings ->
+                        SettingsScreen(ui = ui, viewModel = viewModel, onExit = onExit)
                     Screen.Tutorial -> TutorialScreen(ui = ui, viewModel = viewModel)
                     Screen.Game ->
                         GameScreen(ui = ui, viewModel = viewModel, audio = audio, haptics = haptics)

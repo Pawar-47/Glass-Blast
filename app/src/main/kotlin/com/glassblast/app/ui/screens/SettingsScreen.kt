@@ -4,19 +4,28 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ExitToApp
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -25,6 +34,8 @@ import com.glassblast.app.game.GameViewModel
 import com.glassblast.app.game.UiState
 import com.glassblast.app.ui.components.GlassCard
 import com.glassblast.app.ui.components.GlassDivider
+import com.glassblast.app.ui.components.GlassModal
+import com.glassblast.app.ui.components.GlassPrimaryButton
 import com.glassblast.app.ui.components.GlassSecondaryButton
 import com.glassblast.app.ui.components.GlassToggleRow
 import com.glassblast.app.ui.components.SectionTitle
@@ -44,19 +55,21 @@ import com.glassblast.app.ui.theme.glassPanelFill
  * the export does not draw — a settings screen without it would lose the light palette.
  */
 @Composable
-fun SettingsScreen(ui: UiState, viewModel: GameViewModel) {
+fun SettingsScreen(ui: UiState, viewModel: GameViewModel, onExit: () -> Unit = {}) {
     val palette = GlassTheme.palette
     val stored = ui.stored
+    var confirmExit by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .auroraBackground(palette)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = GlassSpacing.pageMargin, vertical = GlassSpacing.lg),
-        verticalArrangement = Arrangement.spacedBy(GlassSpacing.lg),
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .auroraBackground(palette)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = GlassSpacing.pageMargin, vertical = GlassSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(GlassSpacing.lg),
+        ) {
         ScreenHeader(
             label = "Preferences",
             title = "Settings",
@@ -128,6 +141,18 @@ fun SettingsScreen(ui: UiState, viewModel: GameViewModel) {
             }
         }
 
+        SettingsGroup(title = "Session") {
+            Column(modifier = Modifier.padding(top = GlassSpacing.sm)) {
+                // The way out of the game, where a player looks for it rather than on the
+                // board. It asks first, and the sheet says that nothing is lost.
+                GlassSecondaryButton(
+                    label = "Exit Glass Blast",
+                    icon = Icons.Rounded.ExitToApp,
+                    onClick = { confirmExit = true },
+                )
+            }
+        }
+
         SettingsGroup(title = "About") {
             Text(
                 text = "Glass Blast runs entirely on this device. No account, no connection, " +
@@ -147,6 +172,38 @@ fun SettingsScreen(ui: UiState, viewModel: GameViewModel) {
                 .fillMaxWidth()
                 .padding(top = GlassSpacing.sm, bottom = GlassSpacing.xl),
         )
+        }
+
+        if (confirmExit) {
+            GlassModal(onDismiss = { confirmExit = false }) {
+                Text(
+                    text = "Exit Glass Blast?",
+                    style = GlassTheme.type.title,
+                    color = palette.onSurface,
+                )
+                Spacer(Modifier.height(GlassSpacing.sm))
+                Text(
+                    text = "Every move is saved as you play, so the game picks up exactly " +
+                        "where you leave it next time.",
+                    style = GlassTheme.type.bodySmall,
+                    color = palette.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(GlassSpacing.lg))
+                GlassPrimaryButton(
+                    label = "Exit game",
+                    icon = Icons.Rounded.ExitToApp,
+                    onClick = {
+                        confirmExit = false
+                        onExit()
+                    },
+                )
+                Spacer(Modifier.height(GlassSpacing.sm))
+                GlassSecondaryButton(
+                    label = "Keep playing",
+                    onClick = { confirmExit = false },
+                )
+            }
+        }
     }
 }
 

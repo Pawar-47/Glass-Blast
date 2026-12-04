@@ -29,7 +29,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             val viewModel: GameViewModel = viewModel()
             val rememberedHaptics = remember { haptics }
-            GlassBlastApp(viewModel = viewModel, haptics = rememberedHaptics)
+            // Exiting is the Activity's own job, so it is handed to the tree rather than a
+            // screen reaching for the platform. finishAndRemoveTask leaves no empty task behind.
+            GlassBlastApp(
+                viewModel = viewModel,
+                haptics = rememberedHaptics,
+                onExit = { finishAndRemoveTask() },
+            )
         }
     }
 }

@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.ExitToApp
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
@@ -86,12 +87,13 @@ import com.glassblast.engine.game.LevelLibrary
  * mode's progress is one tap away without opening the mode itself.
  */
 @Composable
-fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
+fun HomeScreen(ui: UiState, viewModel: GameViewModel, onExit: () -> Unit = {}) {
     val palette = GlassTheme.palette
     val stored = ui.stored
     val levelsDone = stored.highestLevelCompleted
 
     var showStats by remember { mutableStateOf(false) }
+    var confirmExit by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -194,10 +196,25 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
                 )
             }
 
-            GlassSecondaryButton(
-                label = "All game modes (5)",
-                onClick = { viewModel.openModes() },
-            )
+            // The full mode list and the way out of the game, side by side: the Exit control
+            // is a real button rather than a gesture, because a player who wants to stop should
+            // not have to press Back until the task is empty.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GlassSecondaryButton(
+                    label = "All game modes (5)",
+                    onClick = { viewModel.openModes() },
+                    modifier = Modifier.weight(1f),
+                )
+                GlassIconButton(
+                    icon = Icons.Rounded.ExitToApp,
+                    contentDescription = "Exit the game",
+                    onClick = { confirmExit = true },
+                )
+            }
             Spacer(Modifier.height(GlassSpacing.xs))
             }
 
@@ -208,6 +225,41 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
             )
         }
 
+        // --- exit confirmation ---------------------------------------------------
+        // Exiting is asked about rather than done on one tap, because a game is long and the
+        // button sits beside the mode list. The sheet states that nothing is lost.
+        if (confirmExit) {
+            GlassModal(onDismiss = { confirmExit = false }) {
+                Text(
+                    text = "Exit Glass Blast?",
+                    style = GlassTheme.type.title,
+                    color = palette.onSurface,
+                )
+                Spacer(Modifier.height(GlassSpacing.sm))
+                Text(
+                    text = "Every move is saved as you play, so the game picks up exactly " +
+                        "where you leave it next time.",
+                    style = GlassTheme.type.bodySmall,
+                    color = palette.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(GlassSpacing.lg))
+                GlassPrimaryButton(
+                    label = "Exit game",
+                    icon = Icons.Rounded.ExitToApp,
+                    onClick = {
+                        confirmExit = false
+                        onExit()
+                    },
+                )
+                Spacer(Modifier.height(GlassSpacing.sm))
+                GlassSecondaryButton(
+                    label = "Keep playing",
+                    onClick = { confirmExit = false },
+                )
+            }
+        }
+
+        // --- the achievements sheet ---------------------------------------------
         if (showStats) {
             GlassModal(onDismiss = { showStats = false }) {
                 Text(
