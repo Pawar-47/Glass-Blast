@@ -590,7 +590,7 @@ internal fun levelObjectiveLine(levelId: Int): String {
 
 
 /** The hero's designed block height, used only to bound its own decorative scale. */
-private val HeroBlockHeight = 300.dp
+private val HeroBlockHeight = 250.dp
 
 /** The floor of the hero's scale: art may shrink, never to a stamp. */
-private const val HeroMinScale = 0.72f
+private const val HeroMinScale = 0.50f
