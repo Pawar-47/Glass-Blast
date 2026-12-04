@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The launch screen.
+
+    This is the frame Android draws before the app's first Compose frame, so the game never
+    opens on a blank screen: the window background *is* the splash. It is the game's own night
+    canvas with the brand's violet pools, and the same three-block glass cluster the launcher uses
+    centred on it — the real asset, not a second logo.
+
+    The Compose splash in SplashOverlay.kt draws exactly these colours at exactly this size, so
+    the handover from the window background to the first frame is invisible rather than a flash.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#3B1C7A"
+                android:centerColor="#1C0E3C"
+                android:endColor="#13072B"
+                android:type="linear" />
+        </shape>
+    </item>
+    <!-- The violet pool across the middle, as the game's canvas draws it. -->
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#3DFFFFFF" />
+            <gradient
+                android:type="radial"
+                android:gradientRadius="60%p"
+                android:startColor="#597C3AED"
+                android:endColor="#00FFFFFF" />
+        </shape>
+    </item>
+    <!-- The Glass Blast glass cluster, at 44% of the narrow side. -->
+    <item
+        android:width="176dp"
+        android:height="176dp"
+        android:gravity="center"
+        android:drawable="@drawable/ic_launcher_foreground" />
+</layer-list>

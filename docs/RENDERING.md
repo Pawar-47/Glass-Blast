@@ -311,3 +311,66 @@ line.
 **Still unverified.** None of this has been inspected on a device from here. The layout numbers
 — the table's board/drawer split, `scoreLarge` at 36sp, the map's 176dp stage card — are
 computed rather than seen, and are the first thing to check when an APK is installed.
+
+
+## The celebration pass: one tier drives six things
+
+The previous pass gave each achievement its words, sound and haptic. This one makes all six
+parts of the celebration respond to the same achievement tier, so a clear is felt as one event
+rather than six independent effects that happen to coincide.
+
+`clearAchievement(lines, combo)` returns the tier *and* the words together, from the only two
+things the player did, so a label cannot exist without the clear that earned it:
+
+| The player did | Tier | Words |
+| --- | --- | --- |
+| cleared a line | 1 | NICE! |
+| cleared two lines, or a combo of 3 | 2 | VERY GOOD! / GREAT JOB! |
+| three lines, combo 4, or a combo of 6 | 3 | WELL DONE! / EXCELLENT! / AWESOME! |
+| four or five lines, or a combo of 8 | 4 | PERFECT! / FANTASTIC! / LEGENDARY! |
+| a level, a new personal best, a milestone | 4 / 3 | LEVEL CLEAR! / NEW BEST! / MILESTONE! |
+
+### The words
+
+`CelebrationOverlay` draws the label as **artwork**, in three stacked `Text`s: a soft glow of
+the tier's own colour behind, a dark shelf beneath for depth, and the gradient face on top. It pops
+in with a small overshoot and drifts up as it fades, and it is 36–62sp depending on tier — a
+hundred times the size of a notification label, which is what the review asked for. The words are
+drawn even under reduced motion and even when a tier produced no sparks, because the words are the
+information and the particles are the decoration.
+
+### The glass
+
+`GlassShatterOverlay` takes a `boost` of 0..1 (the tier over four) and uses it three ways:
+it adds up to twice the shards per cell, lengthens the burst by 45%, and adds a bright impact flash
+in the cell's own colour plus a catchlight glint on each heavy shard. A single-line clear still
+breaks properly — it just breaks less. Nothing allocated per frame, and the fragment pattern is still
+built once per burst.
+
+### Sound, voice and haptics
+
+The tier picks one sound (`NICE`, `GREAT`, `MILESTONE`, `PERFECT`, `BEST`), one haptic
+(`celebrate(tier)`: one, two or four gentle beats) and one spoken line. The voice is the device's own
+`TextToSpeech` engine, tuned slightly quick and high, which is the only offline, licensed-clean way to
+speak; it never overlaps (a new line flushes the old) and never repeats the same line within 2.5s. It
+is silent when the Sound Effects setting is off, exactly like every other effect.
+
+### The music
+
+The first pad sat in the bass (110–330Hz), which is what made it heavy. It is now a soft major-nine
+on a bright root (440–988Hz) with no sub-bass, a slow tremolo, and a two-and-a-half-second cross-fade
+at the loop point. The lift layer stays, an octave up, mixed in as the streak rises, and both players
+pause and resume with the lifecycle so the game never plays music from a pocket.
+
+### The launch screen
+
+The blank screen was the platform window background, which was a flat colour. It is now
+`res/drawable/splash_background.xml`: the game's canvas ramp with the violet pool and the same glass
+cluster the launcher uses, and `SplashOverlay` draws exactly those colours at exactly that size, so the
+hand-over from the launch screen to the first frame is invisible. It holds 700ms, fades over 280ms, and
+is skipped entirely when a game is waiting to be resumed.
+
+**Still unverified.** Nothing here has been seen or heard on a device from this environment. The
+things to check first are the ones that cannot be computed: how the three-stacked `Text` reads at 62sp,
+whether the synthetic voice sounds cheerful rather than robotic on a real engine, and whether the splash
+and the window background really line up on the device.

@@ -17,6 +17,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -116,6 +117,10 @@ private data class Burst(
     val startedAtNanos: Long,
     val family: GlassFamily,
     val shards: List<GlassShard>,
+    /** How long this burst lives: a routine clear is quick, an achievement rings on. */
+    val durationMs: Float,
+    /** 0..1 from the achievement tier: decides the flash, the glints and the spread. */
+    val intensity: Float,
 )
 
 /**
@@ -124,6 +129,11 @@ private data class Burst(
  * Kept as its own Canvas above the board so fragment animations never recompose the board
  * itself — the frame loop only invalidates this one draw phase. Fragments are generated
  * once per burst, not per frame, and nothing allocates inside the loop.
+ *
+ * [boost] is the achievement intensity, 0..1, and it is what makes a two-row clear feel
+ * different from a single one: it adds shards (up to the pattern's own ceiling), lengthens the
+ * burst, brightens the impact flash and adds catchlight glints. It never changes the board, the
+ * cells cleared, or the timing of the move — only what the break looks like.
  */
 @Composable
 fun GlassShatterOverlay(
@@ -135,15 +145,20 @@ fun GlassShatterOverlay(
     quality: ShatterQuality,
     enabled: Boolean,
     modifier: Modifier = Modifier,
+    boost: Float = 0f,
 ) {
     val bursts = remember { mutableStateListOf<Burst>() }
     var clockNanos by remember { mutableFloatStateOf(0f) }
+    val intensity = boost.coerceIn(0f, 1f)
 
     LaunchedEffect(trigger) {
         if (!enabled) return@LaunchedEffect
         if (cells.isEmpty()) return@LaunchedEffect
         val now = System.nanoTime()
         val darkFamilies = HashMap<GlassColor, GlassFamily>()
+        val shardsPerCell = (quality.shardsPerCell * (1f + intensity * 1.2f))
+            .toInt()
+            .coerceAtLeast(4)
         cells.forEachIndexed { index, cell ->
             val family = darkFamilies.getOrPut(cell.cell.color) {
                 glassFamilyOf(cell.cell.color, false)
@@ -155,8 +170,10 @@ fun GlassShatterOverlay(
                     family = family,
                     shards = FractureFactory.pattern(
                         seed = (cell.coord.x * 73 + cell.coord.y * 137 + trigger),
-                        shardCount = quality.shardsPerCell,
+                        shardCount = shardsPerCell,
                     ),
+                    durationMs = DURATION_MS * (1f + intensity * 0.45f),
+                    intensity = intensity,
                 ),
             )
         }
@@ -169,7 +186,9 @@ fun GlassShatterOverlay(
                 clockNanos = frame.toFloat()
             }
             val now = System.nanoTime()
-            bursts.removeAll { burst -> (now - burst.startedAtNanos) > DURATION_NANOS }
+            bursts.removeAll { burst ->
+                (now - burst.startedAtNanos) > (burst.durationMs * 1_000_000L).toLong()
+            }
         }
     }
 
@@ -179,7 +198,7 @@ fun GlassShatterOverlay(
         for (burst in bursts.toList()) {
             val elapsed = (now - burst.startedAtNanos).toFloat() / 1_000_000f
             if (elapsed < 0f) continue
-            val progress = (elapsed / DURATION_MS).coerceIn(0f, 1f)
+            val progress = (elapsed / burst.durationMs).coerceIn(0f, 1f)
             val fade = when {
                 progress < 0.55f -> 1f
                 else -> 1f - ((progress - 0.55f) / 0.45f).coerceIn(0f, 1f)
@@ -187,11 +206,34 @@ fun GlassShatterOverlay(
             val originX = burst.cell.coord.x * (cellPx + gapPx)
             val originY = burst.cell.coord.y * (cellPx + gapPx)
             val seconds = elapsed / 1000f
+            val centre = Offset(originX + cellPx / 2f, originY + cellPx / 2f)
+
+            // The impact flash: a short, bright bloom in the cell's own colour, gone in a
+            // fifth of the burst. This is the "light burst" of a break rather than dust.
+            val flash = (1f - progress / 0.22f).coerceIn(0f, 1f)
+            if (flash > 0f) {
+                val reach = cellPx * (0.75f + burst.intensity * 0.85f)
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.85f * flash),
+                            burst.family.base.copy(alpha = 0.45f * flash),
+                            Color.Transparent,
+                        ),
+                        center = centre,
+                        radius = reach,
+                    ),
+                    radius = reach,
+                    center = centre,
+                )
+            }
 
             for (shard in burst.shards) {
                 val drag = 1f - progress * 0.45f
-                val dx = shard.velocity.x * seconds * cellPx * drag
-                val dy = (shard.velocity.y * seconds + 1.6f * seconds * seconds) * cellPx * drag
+                val spread = 1f + burst.intensity * 0.45f
+                val dx = shard.velocity.x * seconds * cellPx * drag * spread
+                val dy =
+                    (shard.velocity.y * seconds * spread + 1.6f * seconds * seconds) * cellPx * drag
                 val pivot = Offset(originX + cellPx / 2f, originY + cellPx / 2f)
 
                 rotate(
@@ -206,6 +248,20 @@ fun GlassShatterOverlay(
                             family = burst.family,
                             alpha = fade,
                         )
+                        // A catchlight glint rides each heavy shard: the glint is what the eye
+                        // reads as glass catching light as it tumbles.
+                        if (burst.intensity > 0.25f && shard.weight > 0.55f) {
+                            val glint = cellPx * 0.05f * fade
+                            if (glint > 0.3f) {
+                                val gx = originX + dx + shard.points[1].x * cellPx
+                                val gy = originY + dy + shard.points[1].y * cellPx
+                                drawCircle(
+                                    color = Color.White.copy(alpha = 0.9f * fade),
+                                    radius = glint,
+                                    center = Offset(gx, gy),
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -267,7 +323,6 @@ fun rememberAmbientSheen(animate: Boolean): Float {
 }
 
 private const val DURATION_MS = 420f
-private const val DURATION_NANOS = 420_000_000L
 
 /** Board-cell geometry shared by the board, the preview and the shatter layer. */
 data class BoardGeometry(val cellPx: Float, val gapPx: Float, val boardSize: Int) {

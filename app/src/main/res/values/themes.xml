@@ -3,7 +3,10 @@
     <!-- Compose owns all styling. This platform theme only removes the action bar and
          matches the window background so there is no white flash before first frame. -->
     <style name="Theme.GlassBlast" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/surface</item>
+        <!-- The launch screen: Android paints this before the first Compose frame, so the game
+             never opens on a blank screen. Compose's own splash repeats the same colours at the
+             same size, so the handover is invisible. -->
+        <item name="android:windowBackground">@drawable/splash_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <!-- The default polarity is the night canvas, so the system bars need light icons over

@@ -11,8 +11,8 @@
 | Sound effects (13) | Synthesised at first run | Project-owned |
 | Ambient loop | Synthesised at first run | Project-owned |
 | Launcher icon | Vector, hand-authored | Project-owned |
-| `img_glass_blast_logo.jpg` | The upgraded design export's render | Project-owned design asset |
-| `img_hero_jewel_cluster.jpg` | The upgraded design export's render | Project-owned design asset |
+| `ic_launcher_foreground.xml` (vector) | Hand-authored from the update's three-block cluster |
+| `splash_background.xml` | Reuses that vector on the canvas ramp |
 
 Two renders came with the upgraded design export, and they are the only bitmaps in the APK: the
 crowned wordmark and the jewel cluster. Both arrived as JPEGs on black, and both are used the
@@ -39,6 +39,14 @@ else on every screen is still drawn in code.
   worse at small sizes.
 - **No particle sprite sheets.** Fragments are generated geometry.
 - **No shop, banner or advert assets**, because there is no monetisation surface.
+
+## Audio
+
+Every sound effect, the ambient bed and its lift layer, and the four achievement stingers are
+synthesised at first run from sine partials and shaped noise (`GlassSynth`). No audio file is
+shipped, nothing is licensed, and nothing is paid for. The achievement voice uses the device's own
+`TextToSpeech` engine — no sample ships either — and falls back silently where the device has no
+speech engine, which is stated rather than hidden.
 
 ## Fonts
 

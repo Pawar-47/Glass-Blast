@@ -3,11 +3,14 @@ package com.glassblast.app.audio
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.os.SystemClock
+import android.speech.tts.TextToSpeech
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
@@ -68,6 +71,24 @@ class GlassAudio(private val context: Context) {
     private val soundIds = HashMap<GlassSound, Int>()
     private var effectsEnabled = true
 
+    /**
+     * The achievement voice.
+     *
+     * There is no bundled or paid speech asset: the platform's own [TextToSpeech] engine
+     * speaks the line, tuned slightly high and quick so it sounds cheerful rather than
+     * robotic. Two honest limits are built in — an announcement never overlaps another (a new
+     * line interrupts the old, because two voices at once is not a celebration) and the same
+     * line is not repeated within [SPEECH_REPEAT_MS], because hearing "Nice!" five times in
+     * four seconds is worse than hearing it once.
+     *
+     * Like every other sound, it is silent when the Sound Effects setting is off, and it is
+     * silent when the device has no engine rather than failing.
+     */
+    private var speech: TextToSpeech? = null
+    private var speechReady = false
+    private var lastSpoken = ""
+    private var lastSpokenAt = 0L
+
     init {
         for (sound in GlassSound.entries) {
             val file = ensureSoundFile(sound)
@@ -76,6 +97,23 @@ class GlassAudio(private val context: Context) {
                     .onSuccess { soundIds[sound] = it }
             }
         }
+        // The engine is created once and configured when it is ready; a device without one
+        // simply never sets a voice, and speak() stays silent.
+        runCatching {
+            speech = TextToSpeech(context) { status ->
+                if (status == TextToSpeech.SUCCESS) {
+                    val engine = speech ?: return@TextToSpeech
+                    runCatching {
+                        engine.language = Locale.getDefault()
+                        // A touch quicker and a touch higher reads as cheerful; the default
+                        // rate on most engines sounds flat.
+                        engine.setSpeechRate(1.04f)
+                        engine.setPitch(1.10f)
+                    }
+                    speechReady = true
+                }
+            }
+        }.onFailure { speech = null }
     }
 
     fun setEffectsEnabled(enabled: Boolean) {
@@ -88,8 +126,33 @@ class GlassAudio(private val context: Context) {
         runCatching { soundPool.play(id, volume, volume, 1, 0, 1f) }
     }
 
+    /** Speaks [line] once, cancelling whatever it was saying, if sound and voice allow. */
+    fun speak(line: String) {
+        if (!effectsEnabled || line.isBlank()) return
+        val engine = speech ?: return
+        if (!speechReady) return
+        val now = SystemClock.elapsedRealtime()
+        if (line == lastSpoken && now - lastSpokenAt < SPEECH_REPEAT_MS) return
+        lastSpoken = line
+        lastSpokenAt = now
+        runCatching {
+            // QUEUE_FLUSH rather than QUEUE_ADD: two announcements at once is noise.
+            engine.speak(line, TextToSpeech.QUEUE_FLUSH, null, line)
+        }
+    }
+
     fun release() {
         runCatching { soundPool.release() }
+        runCatching {
+            speech?.stop()
+            speech?.shutdown()
+        }
+        speech = null
+        speechReady = false
+    }
+
+    private companion object {
+        const val SPEECH_REPEAT_MS = 2_500L
     }
 
     private fun ensureSoundFile(sound: GlassSound): File? = runCatching {
@@ -265,21 +328,36 @@ object GlassSynth {
         return buffer.toPcm16()
     }
 
-    /** A slow, quiet pad used behind the menus when music is enabled. */
-    fun renderAmbientLoop(seconds: Int = 12): ShortArray {
+    /**
+     * A calm, quiet pad for the menus and gameplay.
+     *
+     * The previous loop was a slow cluster of low partials that sat in the bass, which is what made it
+     * feel heavy. This one is a **soft major-nine on a bright root** — the notes of a gentle music
+     * box rather than a drone — and each partial is entered and left with a long cross-fade, so the loop
+     * point is inaudible and the harmony drifts without ever landing plainly. The amplitude is low and
+     * the spectrum has no strong low end, because music that is pleasant for a minute must still be
+     * pleasant after ten.
+     */
+    fun renderAmbientLoop(seconds: Int = 16): ShortArray {
         val buffer = FloatArray(SAMPLE_RATE * seconds)
-        val partials = listOf(110f, 165f, 220f, 277.2f, 330f)
+        // Root, ninth, fifth, third, seventh: a major-nine spread upward, no sub-bass.
+        val partials = listOf(
+            440f, 987.8f, 659.3f, 554.4f, 493.9f,
+        )
         partials.forEachIndexed { index, frequency ->
-            val amp = 0.055f / (index + 1)
+            val amp = 0.038f / (index * 0.45f + 1f)
             var phase = index * 0.7
             for (i in buffer.indices) {
                 val t = i.toFloat() / SAMPLE_RATE
                 phase += 2.0 * PI * frequency / SAMPLE_RATE
-                // Slow breathing so the pad never sits still.
-                val swell = 0.55f + 0.45f * sin(2.0 * PI * (0.055 + index * 0.013) * t).toFloat()
-                // Fade the ends so the loop point is inaudible.
-                val edge = minOf(1f, t / 1.5f, (seconds - t) / 1.5f).coerceIn(0f, 1f)
-                buffer[i] += (sin(phase) * amp * swell * edge).toFloat()
+                // Slow breathing, each partial at its own rate, so the chord swells rather than
+                // holding one sound for twelve seconds.
+                val swell = 0.55f + 0.45f * sin(2.0 * PI * (0.037 + index * 0.009) * t).toFloat()
+                // The loop's ends cross-fade into each other over two and a half seconds.
+                val edge = minOf(1f, t / 2.5f, (seconds - t) / 2.5f).coerceIn(0f, 1f)
+                // A very soft tremolo keeps the pad from sounding like a held synth note.
+                val tremolo = 0.94f + 0.06f * sin(2.0 * PI * 0.42 * t).toFloat()
+                buffer[i] += (sin(phase) * amp * swell * edge * tremolo).toFloat()
             }
         }
         return buffer.toPcm16()

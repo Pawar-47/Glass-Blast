@@ -33,6 +33,7 @@ import com.glassblast.app.ui.screens.ModesScreen
 import com.glassblast.app.ui.screens.ResultsScreen
 import com.glassblast.app.ui.screens.SettingsScreen
 import com.glassblast.app.ui.screens.TutorialScreen
+import com.glassblast.app.ui.glass.SplashHost
 import com.glassblast.app.ui.theme.GlassBlastTheme
 import com.glassblast.app.ui.theme.GlassMotion
 import com.glassblast.engine.game.GameStatus
@@ -112,6 +113,9 @@ fun GlassBlastApp(
                 1 -> audio.play(GlassSound.NICE, volume = 0.85f)
             }
             if (ui.celebrationTier > 0) haptics.celebrate(ui.celebrationTier)
+            // The words are spoken as well as drawn, through the platform's own engine, at the
+            // same tier that chose the sound. Silent when Sound Effects is off.
+            audio.speak(VictoryVoice.lineFor(ui.celebrationLabel))
         }
 
         val reduced = ui.stored.reducedMotion
@@ -140,30 +144,36 @@ fun GlassBlastApp(
             }
         }
 
-        AnimatedContent(
-            targetState = ui.screen,
-            transitionSpec = transitionSpec,
-            label = "screen",
-            modifier = Modifier.fillMaxSize(),
-        ) { screen ->
-            when (screen) {
-                Screen.Home -> HomeScreen(ui = ui, viewModel = viewModel)
-                Screen.Modes -> ModesScreen(ui = ui, viewModel = viewModel)
-                Screen.Journey -> JourneyMapScreen(ui = ui, viewModel = viewModel)
-                Screen.JourneyIntro -> JourneyIntroScreen(ui = ui, viewModel = viewModel)
-                Screen.Daily -> DailyScreen(ui = ui, viewModel = viewModel)
-                Screen.Settings -> SettingsScreen(ui = ui, viewModel = viewModel)
-                Screen.Tutorial -> TutorialScreen(ui = ui, viewModel = viewModel)
-                Screen.Game -> GameScreen(ui = ui, viewModel = viewModel, audio = audio, haptics = haptics)
-                Screen.Results -> ResultsScreen(ui = ui, viewModel = viewModel)
-                Screen.Cascade -> CascadeScreen(ui = ui, viewModel = viewModel)
-                Screen.CascadeIntro -> CascadeIntroScreen(ui = ui, viewModel = viewModel)
-                Screen.CascadeGame -> CascadeGameScreen(
-                    ui = ui,
-                    viewModel = viewModel,
-                    audio = audio,
-                    haptics = haptics,
-                )
+        // The splash sits above the whole tree, so the home screen is composed and laid out
+        // underneath it before it fades: the transition is a fade of one layer rather than a jump
+        // between two screens. It is skipped when a game is waiting to be resumed.
+        SplashHost(enabled = ui.stored.gamesPlayed == 0 && !ui.resumeAvailable) {
+            AnimatedContent(
+                targetState = ui.screen,
+                transitionSpec = transitionSpec,
+                label = "screen",
+                modifier = Modifier.fillMaxSize(),
+            ) { screen ->
+                when (screen) {
+                    Screen.Home -> HomeScreen(ui = ui, viewModel = viewModel)
+                    Screen.Modes -> ModesScreen(ui = ui, viewModel = viewModel)
+                    Screen.Journey -> JourneyMapScreen(ui = ui, viewModel = viewModel)
+                    Screen.JourneyIntro -> JourneyIntroScreen(ui = ui, viewModel = viewModel)
+                    Screen.Daily -> DailyScreen(ui = ui, viewModel = viewModel)
+                    Screen.Settings -> SettingsScreen(ui = ui, viewModel = viewModel)
+                    Screen.Tutorial -> TutorialScreen(ui = ui, viewModel = viewModel)
+                    Screen.Game ->
+                        GameScreen(ui = ui, viewModel = viewModel, audio = audio, haptics = haptics)
+                    Screen.Results -> ResultsScreen(ui = ui, viewModel = viewModel)
+                    Screen.Cascade -> CascadeScreen(ui = ui, viewModel = viewModel)
+                    Screen.CascadeIntro -> CascadeIntroScreen(ui = ui, viewModel = viewModel)
+                    Screen.CascadeGame -> CascadeGameScreen(
+                        ui = ui,
+                        viewModel = viewModel,
+                        audio = audio,
+                        haptics = haptics,
+                    )
+                }
             }
         }
     }

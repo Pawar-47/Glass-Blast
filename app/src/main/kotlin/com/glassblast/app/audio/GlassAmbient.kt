@@ -20,15 +20,14 @@ import java.io.File
 /**
  * The ambient bed, in two layers.
  *
- * Two twelve-second loops are synthesised: a calm pad and a brighter lift built on the same
+ * Two sixteen-second loops are synthesised: a calm pad and a softer lift built on the same
  * harmony an octave up. Both loop from the moment music is enabled; the lift is simply mixed
  * to silence. Building a streak raises its level and lowers the pad's, so the music gets more
  * energetic *without* cutting to a different track — and when the streak ends the crossfade
  * runs the other way. The mix is ramped over about a third of a second, so no step is audible.
  *
- * It lives on its own players so the music toggle and the effects toggle are genuinely
- * independent, and so the loop keeps playing across screen changes rather than restarting with
- * each composition.
+ * Both players are paused and resumed with the lifecycle, so music never plays over the home
+ * screen and never restarts when the player comes back.
  */
 class GlassAmbient(context: Context) {
 
@@ -136,8 +135,22 @@ class GlassAmbient(context: Context) {
 fun rememberGlassAmbient(enabled: Boolean): GlassAmbient {
     val context = LocalContext.current
     val ambient = remember { GlassAmbient(context) }
-    DisposableEffect(Unit) {
-        onDispose { ambient.release() }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        // Music pauses with the app and resumes where it left off: a game that keeps playing in a
+        // pocket is not a game a player will leave switched on.
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> ambient.setEnabled(false)
+                androidx.lifecycle.Lifecycle.Event.ON_START -> ambient.setEnabled(enabled)
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            ambient.release()
+        }
     }
     LaunchedEffect(enabled) {
         ambient.setEnabled(enabled)

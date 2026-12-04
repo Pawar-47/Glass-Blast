@@ -300,6 +300,7 @@ fun CascadeGameScreen(
                         viewModel.cascadeRotate()
                     },
                     onSoftDrop = { viewModel.cascadeSoftDrop() },
+                    shatterBoost = ui.celebrationTier / 4f,
                     modifier = Modifier.fillMaxSize(),
                     )
                 }

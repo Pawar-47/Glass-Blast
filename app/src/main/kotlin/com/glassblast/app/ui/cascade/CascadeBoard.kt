@@ -79,6 +79,8 @@ fun CascadeBoard(
     onRotate: () -> Unit,
     onSoftDrop: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 0..1 from the achievement tier: how hard a cleared row should break. */
+    shatterBoost: Float = 0f,
 ) {
     val palette = GlassTheme.palette
     val reducedMotion = GlassTheme.reducedMotion
@@ -303,6 +305,7 @@ fun CascadeBoard(
                 gapPx = geometry?.gapPx ?: 0f,
                 quality = shatterQuality,
                 enabled = !reducedMotion,
+                boost = shatterBoost,
                 modifier = Modifier.fillMaxSize(),
             )
         }

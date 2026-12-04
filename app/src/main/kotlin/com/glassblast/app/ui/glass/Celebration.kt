@@ -28,6 +28,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.glassblast.app.ui.theme.GlassTheme
 import kotlin.math.PI
@@ -121,38 +123,73 @@ fun CelebrationOverlay(
         }
 
         if (label.isNotEmpty()) {
-            // A small overshoot on the way in, then a drift up as it fades: the shape of a
-            // sticker being slapped on rather than a caption fading in.
+            // A small overshoot on the way in, then a settle: the shape of a sticker being
+            // slapped on rather than a caption fading in.
             val pop = when {
-                progress < 0.18f -> 0.55f + 0.45f * (progress / 0.18f)
-                progress < 0.28f -> 1f + 0.10f * (1f - (progress - 0.18f) / 0.10f)
+                progress < 0.16f -> 0.50f + 0.50f * (progress / 0.16f)
+                progress < 0.30f -> 1f + 0.12f * (1f - (progress - 0.16f) / 0.14f)
                 else -> 1f
             }
             val fade = when {
-                progress < 0.62f -> 1f
-                else -> 1f - (progress - 0.62f) / 0.38f
+                progress < 0.66f -> 1f
+                else -> 1f - (progress - 0.66f) / 0.34f
             }.coerceIn(0f, 1f)
-            Text(
-                text = label,
-                style = GlassTheme.type.headline.copy(
-                    fontSize = when (tier) {
-                        4 -> 42.sp
-                        3 -> 36.sp
-                        2 -> 30.sp
-                        else -> 24.sp
-                    },
-                    letterSpacing = 1.sp,
-                    brush = Brush.verticalGradient(tierRamp(tier)),
-                ),
-                maxLines = 1,
-                modifier = Modifier.graphicsLayer {
-                    scaleX = pop
-                    scaleY = pop
-                    alpha = fade
-                    rotationZ = -3f
-                    translationY = -progress * 26f
-                },
+            val wordSize = when (tier) {
+                4 -> 62.sp
+                3 -> 52.sp
+                2 -> 44.sp
+                else -> 36.sp
+            }
+            val wordStyle = GlassTheme.type.headline.copy(
+                fontSize = wordSize,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.5.sp,
             )
+            val lift = -progress * 30f
+
+            // Three copies, in the order an arcade announcement is built: a soft glow in the
+            // tier's own colour behind, a dark shelf beneath for depth, and the gradient face
+            // on top. One Text would read as a label; the stack reads as an object.
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = label,
+                    style = wordStyle,
+                    color = tierRamp(tier).first().copy(alpha = 0.34f * fade),
+                    maxLines = 1,
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = pop * 1.08f
+                        scaleY = pop * 1.14f
+                        alpha = fade
+                        rotationZ = -3f
+                        translationY = lift
+                    },
+                )
+                Text(
+                    text = label,
+                    style = wordStyle,
+                    color = tierShelf(tier).copy(alpha = fade),
+                    maxLines = 1,
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = pop
+                        scaleY = pop
+                        alpha = fade
+                        rotationZ = -3f
+                        translationY = lift + 6.dp.toPx()
+                    },
+                )
+                Text(
+                    text = label,
+                    style = wordStyle.copy(brush = Brush.verticalGradient(tierRamp(tier))),
+                    maxLines = 1,
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = pop
+                        scaleY = pop
+                        alpha = fade
+                        rotationZ = -3f
+                        translationY = lift
+                    },
+                )
+            }
         }
     }
 }
@@ -284,10 +321,10 @@ private fun DrawScope.drawStar(centre: Offset, radius: Float, color: Color) {
 private fun sparksFor(trigger: Int, tier: Int): List<Spark> {
     val random = Random(trigger * 31 + tier * 977)
     val count = when (tier) {
-        4 -> 18
-        3 -> 14
-        2 -> 10
-        else -> 6
+        4 -> 34
+        3 -> 24
+        2 -> 16
+        else -> 10
     }
     val palette = rampFor(tier)
     return List(count) { index ->
@@ -310,10 +347,17 @@ private fun rampFor(tier: Int): List<Color> = when (tier) {
     else -> listOf(Color(0xFFA5F3FC), Color(0xFFE0F2FE))
 }
 
-/** The fill of the achievement words: warmer and brighter as the tier rises. */
+/** The fill of the achievement words: warm gold for the big tiers, jewel tones below. */
 private fun tierRamp(tier: Int): List<Color> = when (tier) {
-    4 -> listOf(Color(0xFFFFF7D6), Color(0xFFFBBF24), Color(0xFFF472B6))
-    3 -> listOf(Color(0xFFF9F5FF), Color(0xFFC084FC), Color(0xFF7C3AED))
+    4 -> listOf(Color(0xFFFFFDE7), Color(0xFFFDE047), Color(0xFFF59E0B), Color(0xFFDC6803))
+    3 -> listOf(Color(0xFFFFF9C4), Color(0xFFFBBF24), Color(0xFFF472B6))
     2 -> listOf(Color(0xFFE0F7FF), Color(0xFF38BDF8), Color(0xFF818CF8))
     else -> listOf(Color(0xFFF5EEFF), Color(0xFFA5F3FC))
+}
+
+/** The shelf under the words: the dark edge that turns a gradient into a 3D letter face. */
+private fun tierShelf(tier: Int): Color = when (tier) {
+    4, 3 -> Color(0xFF7C2D12)
+    2 -> Color(0xFF1E3A8A)
+    else -> Color(0xFF312E81)
 }

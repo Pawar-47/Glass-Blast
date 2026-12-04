@@ -108,6 +108,8 @@ fun GameplayTable(
     shatterTrigger: Int,
     shatterQuality: ShatterQuality,
     modifier: Modifier = Modifier,
+    /** 0..1 from the achievement tier: how hard this clear should break. */
+    shatterBoost: Float = 0f,
 ) {
     val palette = GlassTheme.palette
     val reducedMotion = GlassTheme.reducedMotion
@@ -299,6 +301,7 @@ fun GameplayTable(
                 quality = shatterQuality,
                 enabled = !reducedMotion,
                 modifier = Modifier.fillMaxSize(),
+                boost = shatterBoost,
             )
 
             // Tap-to-place: only active when a piece has been selected.

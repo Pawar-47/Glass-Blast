@@ -315,6 +315,9 @@ fun GameScreen(
                 shatterCells = ui.shatterCells,
                 shatterTrigger = ui.shatterTrigger,
                 shatterQuality = quality,
+                // The same tier that decides the words, the sound and the haptic decides how
+                // hard the glass breaks.
+                shatterBoost = ui.celebrationTier / 4f,
                 modifier = Modifier.weight(1f),
             )
 

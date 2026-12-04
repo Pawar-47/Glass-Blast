@@ -802,13 +802,45 @@ private const val MilestoneStep: Int = 2500
  */
 internal fun clearAchievement(lines: Int, combo: Int): Pair<Int, String>? = when {
     combo >= 8 -> 4 to "LEGENDARY!"
-    lines >= 5 -> 4 to "AMAZING!"
+    lines >= 5 -> 4 to "FANTASTIC!"
     lines == 4 -> 4 to "PERFECT!"
     combo >= 6 -> 3 to "AWESOME!"
     combo >= 4 -> 3 to "EXCELLENT!"
-    lines == 3 -> 3 to "VERY GOOD!"
-    combo >= 3 -> 2 to "GREAT COMBO!"
-    lines == 2 -> 2 to "GREAT!"
+    lines == 3 -> 3 to "WELL DONE!"
+    combo >= 3 -> 2 to "GREAT JOB!"
+    lines == 2 -> 2 to "VERY GOOD!"
     lines == 1 -> 1 to "NICE!"
     else -> null
 }
+
+/**
+ * A short phoneme table, played through the device's own text-to-speech engine.
+ *
+ * The brief asks for spoken achievements and forbids paid services and unlicensed samples, so
+ * the middle road is the platform's own synthesiser with an **earcon** in front of it: a short
+ * rising sparkle that lands the announcement in the game's own sound world before the words
+ * arrive, and keeps the celebration cheerful even where no speech engine is installed.
+ *
+ * The table is a preference for a bright, encouraging delivery — words that are short and
+ * exclamatory read better from a synthetic voice than long sentences — and falls back to the
+ * label itself where a line is missing.
+ */
+internal object VictoryVoice {
+    fun lineFor(label: String): String = when (label) {
+        "NICE!" -> "Nice!"
+        "VERY GOOD!" -> "Very good!"
+        "GREAT JOB!" -> "Great job!"
+        "WELL DONE!" -> "Well done!"
+        "EXCELLENT!" -> "Excellent!"
+        "AWESOME!" -> "Awesome!"
+        "PERFECT!" -> "Perfect!"
+        "FANTASTIC!" -> "Fantastic!"
+        "LEGENDARY!" -> "Legendary!"
+        "NEW BEST!" -> "New best score!"
+        "LEVEL CLEAR!" -> "Level clear!"
+        "DESCENT COMPLETE!" -> "Descent complete!"
+        "MILESTONE!" -> "Milestone!"
+        else -> label.trimEnd('!').lowercase().replaceFirstChar { it.uppercase() }
+    }
+}
+
