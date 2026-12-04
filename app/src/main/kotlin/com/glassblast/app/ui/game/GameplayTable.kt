@@ -147,7 +147,10 @@ fun GameplayTable(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentAlignment = Alignment.Center,
+            // The board sits on the drawer rather than in the middle of the space above it: the
+            // gap that was between the board and the tray moves above the board instead, where the
+            // scoreboard is, and the two pieces read as one surface.
+            contentAlignment = Alignment.BottomCenter,
         ) {
             Box(
                 modifier = Modifier
@@ -326,12 +329,12 @@ fun GameplayTable(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 104.dp)
+                .heightIn(min = 120.dp)
                 .background(
                     brush = glassPanelBrush(palette),
                     shape = RoundedCornerShape(GlassRadii.lg),
                 )
-                .border(1.5.dp, glassTrayRim(palette), RoundedCornerShape(GlassRadii.lg))
+                .border(2.dp, glassTrayRim(palette), RoundedCornerShape(GlassRadii.lg))
                 .padding(GlassSpacing.md),
             horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
@@ -395,7 +398,7 @@ private fun DockSlot(
 
     Box(
         modifier = modifier
-            .heightIn(min = 76.dp)
+            .heightIn(min = 96.dp)
             .background(
                 brush = if (selected) SolidColor(palette.primaryContainer) else glassPillBrush(palette),
                 shape = RoundedCornerShape(GlassRadii.md),
@@ -460,7 +463,9 @@ private fun DockSlot(
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        // The drawer's glyph is given the slot's whole height, so its blocks are
+                        // as large as the drawer allows rather than a fixed 56dp strip.
+                        .height(76.dp)
                         .padding(horizontal = GlassSpacing.xs),
                 ) {
                     val layout = DockSizing.layout(

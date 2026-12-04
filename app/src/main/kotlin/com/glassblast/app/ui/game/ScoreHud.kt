@@ -2,6 +2,7 @@ package com.glassblast.app.ui.game
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,8 +33,8 @@ import com.glassblast.app.ui.theme.GlassMotion
 import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
-import com.glassblast.app.ui.theme.glassPanelFill
-import com.glassblast.app.ui.theme.glassPanelRim
+import com.glassblast.app.ui.theme.glassPanelBrush
+import com.glassblast.app.ui.theme.glassTrayRim
 
 /**
  * The trophy HUD, as the latest export draws it: one glass capsule holding the score under a
@@ -56,6 +56,8 @@ fun ScoreHud(
     trailingLabel: String = "Best",
     trailingValue: String = formatScore(best),
     streakLabel: String = "Streak",
+    /** A narrower panel uses the compact read-out, for the falling mode's side rail. */
+    compact: Boolean = false,
 ) {
     val palette = GlassTheme.palette
     val target = if (milestone > 0) milestone else 1
@@ -69,18 +71,19 @@ fun ScoreHud(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            // A coloured glow from the capsule's own light, with no white rim around it.
             .shadow(
                 elevation = 10.dp,
-                shape = CircleShape,
+                shape = RoundedCornerShape(GlassRadii.lg),
                 ambientColor = palette.primary,
                 spotColor = palette.secondary,
             ),
-        shape = CircleShape,
-        color = glassPanelFill(palette),
+        // The board and the drawer's own panel, at their size and shape: one design, not three.
+        shape = RoundedCornerShape(GlassRadii.lg),
+        color = glassPanelBrush(palette),
+        border = BorderStroke(2.dp, glassTrayRim(palette)),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = GlassSpacing.lg, vertical = GlassSpacing.sm),
+            modifier = Modifier.padding(horizontal = GlassSpacing.lg, vertical = GlassSpacing.md),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -89,31 +92,40 @@ fun ScoreHud(
                 HudGroup(
                     label = "Score",
                     value = formatScore(score),
-                    leading = { Trophy3DIcon(modifier = Modifier.size(20.dp)) },
+                    leading = {
+                        Trophy3DIcon(modifier = Modifier.size(if (compact) 20.dp else 26.dp))
+                    },
+                    compact = compact,
                     modifier = Modifier.weight(1f),
                 )
                 HudGroup(
                     label = trailingLabel,
                     value = trailingValue,
-                    leading = { Star3DIcon(modifier = Modifier.size(18.dp)) },
+                    leading = {
+                        Star3DIcon(modifier = Modifier.size(if (compact) 18.dp else 24.dp))
+                    },
+                    compact = compact,
                     modifier = Modifier.weight(1f),
                 )
                 HudGroup(
                     label = streakLabel,
                     value = streak.toString(),
                     valueColor = if (streak > 1) palette.onTertiaryContainer else palette.onSurface,
-                    leading = { Flame3DIcon(modifier = Modifier.size(18.dp)) },
+                    leading = {
+                        Flame3DIcon(modifier = Modifier.size(if (compact) 18.dp else 24.dp))
+                    },
+                    compact = compact,
                 )
             }
 
             // The export carries no milestone bar; the game promises one, so it stays inside
-            // the capsule as a slim line until the milestone is reached.
+            // the panel as a slim line until the milestone is reached.
             if (milestone > 0) {
-                Spacer(Modifier.height(GlassSpacing.xs))
+                Spacer(Modifier.height(GlassSpacing.sm))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(4.dp)
+                        .height(6.dp)
                         .background(palette.surfaceHigh, RoundedCornerShape(GlassRadii.full)),
                 ) {
                     Box(
@@ -133,7 +145,7 @@ fun ScoreHud(
     }
 }
 
-/** One read-out inside the capsule: a jewel glyph, the word for it, then the value. */
+/** One read-out inside the panel: a jewel glyph, the word for it, then the value. */
 @Composable
 private fun HudGroup(
     label: String,
@@ -141,6 +153,7 @@ private fun HudGroup(
     leading: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     valueColor: Color? = null,
+    compact: Boolean = false,
 ) {
     val palette = GlassTheme.palette
     Row(
@@ -152,12 +165,20 @@ private fun HudGroup(
         Column {
             Text(
                 text = label,
-                style = GlassTheme.type.labelSmall,
-                color = palette.onSurface,
+                style = if (compact) {
+                    GlassTheme.type.labelSmall
+                } else {
+                    GlassTheme.type.label
+                },
+                color = palette.onSurfaceVariant,
             )
             Text(
                 text = value,
-                style = GlassTheme.type.scoreSmall,
+                style = if (compact) {
+                    GlassTheme.type.scoreSmall
+                } else {
+                    GlassTheme.type.score
+                },
                 color = valueColor ?: palette.onSurface,
             )
         }

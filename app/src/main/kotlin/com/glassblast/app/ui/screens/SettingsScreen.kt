@@ -31,6 +31,7 @@ import com.glassblast.app.ui.components.SectionTitle
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
 import com.glassblast.app.ui.theme.auroraBackground
+import com.glassblast.app.ui.theme.glassPanelFill
 
 /**
  * Settings, laid out as the latest edition lays it out: a "Preferences" eyebrow over the
@@ -171,15 +172,11 @@ private fun ThemeChoice(
     val palette = GlassTheme.palette
     val selected = current == value
     Column(
+        // One fill of the theme's own colour, with no border and no second shape on top.
         modifier = Modifier
             .background(
-                if (selected) palette.primaryContainer else palette.surfaceLow,
+                if (selected) palette.primaryContainer else glassPanelFill(palette),
                 CircleShape,
-            )
-            .border(
-                width = 1.dp,
-                color = if (selected) palette.primary else palette.outlineVariant,
-                shape = CircleShape,
             )
             .clickable { onSelect(value) }
             .padding(horizontal = GlassSpacing.md, vertical = GlassSpacing.sm),

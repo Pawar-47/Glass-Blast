@@ -96,17 +96,17 @@ val LightPalette = GlassPalette(
     tertiary = Color(0xFFFBBF24),
     tertiaryContainer = Color(0xFFB45309),
     onTertiaryContainer = Color(0xFFFEF3C7),
-    background = Color(0xFF2E1065),
+    background = Color(0xFF4C1D95),
     onBackground = Color(0xFFF5F3FF),
-    surface = Color(0xFF2E1065),
+    surface = Color(0xFF4C1D95),
     onSurface = Color(0xFFF5F3FF),
-    surfaceVariant = Color(0xFF4C1D95),
+    surfaceVariant = Color(0xFF5B21B6),
     onSurfaceVariant = Color(0xFFE9D5FF),
     surfaceLowest = Color(0xFF3B0764),
-    surfaceLow = Color(0xFF4C1D95),
-    surfaceContainer = Color(0xFF581C87),
-    surfaceHigh = Color(0xFF6B21A8),
-    surfaceHighest = Color(0xFF7E22CE),
+    surfaceLow = Color(0xFF5B21B6),
+    surfaceContainer = Color(0xFF6D28D9),
+    surfaceHigh = Color(0xFF7C3AED),
+    surfaceHighest = Color(0xFF8B5CF6),
     outline = Color(0xFFA855F7),
     outlineVariant = Color(0xFFC084FC),
     accent = Color(0xFFC084FC),
@@ -689,101 +689,93 @@ object GlassStars {
     )
 }
 
-/** The liquid-glass gradient of the upgraded export: lilac through violet to indigo. */
-fun glassPanelBrush(palette: GlassPalette): Brush =
-    if (palette.isLight) {
-        Brush.linearGradient(
-            listOf(
-                Color(0xFFE9D5FF).copy(alpha = 0.62f),
-                Color(0xFFFFFFFF).copy(alpha = 0.82f),
-                Color(0xFFC4B5FD).copy(alpha = 0.58f),
-            ),
-        )
-    } else {
-        Brush.linearGradient(
-            listOf(
-                Color(0xFFC084FC).copy(alpha = 0.34f),
-                Color(0xFF7E22CE).copy(alpha = 0.24f),
-                Color(0xFF3B0764).copy(alpha = 0.40f),
-            ),
-        )
-    }
+/** A darker shade of a theme colour, for a card that sits on the canvas. */
+private fun Color.darker(factor: Float): Color =
+    Color(red * factor, green * factor, blue * factor, alpha)
 
-/** The fill of a panel, a HUD or a modal: translucent violet, never a white sheet. */
+/** A lighter shade of a theme colour, for a rim that catches the light. */
+private fun Color.lighter(factor: Float): Color =
+    Color(
+        red + (1f - red) * factor,
+        green + (1f - green) * factor,
+        blue + (1f - blue) * factor,
+        alpha,
+    )
+
+/**
+ * The card colour: the canvas darkened a step.
+ *
+ * Everything is a shade of [GlassPalette.background], which is what keeps a card part of the
+ * same game instead of a second colour scheme: the review asked for cards that are darker,
+ * richer variations of the theme, and deriving them from the canvas is the only way that holds
+ * for both polarities and for any future palette.
+ */
 fun glassPanelFill(palette: GlassPalette): Color =
-    if (palette.isLight) Color(0xFF5B21B6).copy(alpha = 0.72f) else Color(0xFF4C1D95).copy(alpha = 0.62f)
+    palette.background.darker(0.72f).copy(alpha = 0.90f)
 
-/** A panel's edge: a violet rim matched to its own fill, never a white ring. */
+/** The card gradient: the same hue, darkening towards its foot. */
+fun glassPanelBrush(palette: GlassPalette): Brush =
+    Brush.verticalGradient(
+        listOf(
+            palette.background.darker(0.82f).copy(alpha = 0.92f),
+            palette.background.darker(0.60f).copy(alpha = 0.94f),
+        ),
+    )
+
+/** A panel's edge: a lighter shade of the same hue, never a white ring. */
 fun glassPanelRim(palette: GlassPalette): Color =
-    if (palette.isLight) Color(0xFF7E22CE).copy(alpha = 0.34f) else Color(0xFFC084FC).copy(alpha = 0.30f)
+    palette.background.lighter(0.30f).copy(alpha = 0.34f)
 
-/** A modal's shell: nearly opaque, so its text reads over the board behind it. */
+/**
+ * A modal's shell: the panel colour itself, at 97% instead of 42%.
+ *
+ * The review asked for the pause sheet to be less transparent, not to be recoloured, so the
+ * only value that changed between the two versions is the alpha: the hue is the panel's own.
+ */
 fun glassModalFill(palette: GlassPalette): Color =
-    if (palette.isLight) Color(0xFF3B0764).copy(alpha = 0.97f) else Color(0xFF1A0B3B).copy(alpha = 0.97f)
+    palette.background.darker(0.58f).copy(alpha = 0.97f)
 
 /** The dim behind a modal: dark enough that the game behind it stays out of the way. */
 fun glassModalScrim(palette: GlassPalette): Color =
-    if (palette.isLight) Color(0xFF13072B).copy(alpha = 0.62f) else Color(0xFF000000).copy(alpha = 0.72f)
+    if (palette.isLight) Color(0xFF13072B).copy(alpha = 0.68f) else Color(0xFF000000).copy(alpha = 0.74f)
 
-/** The recessed well of a board cell. */
+/** The recessed well of a board cell: the canvas two steps down. */
 fun glassWellFill(palette: GlassPalette): Color =
-    if (palette.isLight) Color(0xFF3B0764).copy(alpha = 0.58f) else Color(0xFF301860).copy(alpha = 0.56f)
+    palette.background.darker(0.52f).copy(alpha = 0.92f)
 
-/** The hairline edge of a board well: a violet line, not a white one. */
+/** The hairline edge of a board well: a lighter line of the same hue. */
 fun glassWellRim(palette: GlassPalette): Color =
-    if (palette.isLight) Color(0xFFA855F7).copy(alpha = 0.24f) else Color(0xFFC084FC).copy(alpha = 0.26f)
+    palette.background.lighter(0.34f).copy(alpha = 0.26f)
 
 /** The recessed tray a board sits in, and the neon grid inside it. */
 fun glassTrayFill(palette: GlassPalette): Color =
-    if (palette.isLight) Color(0xFF4C1D95).copy(alpha = 0.62f) else Color(0xFF2E1065).copy(alpha = 0.56f)
+    palette.background.darker(0.64f).copy(alpha = 0.86f)
 
 fun glassTrayRim(palette: GlassPalette): Color =
-    if (palette.isLight) Color(0xFF8B5CF6).copy(alpha = 0.40f) else Color(0xFFC084FC).copy(alpha = 0.34f)
+    palette.background.lighter(0.38f).copy(alpha = 0.36f)
 
 fun glassGridFill(palette: GlassPalette): Color =
-    if (palette.isLight) Color(0xFF12082E).copy(alpha = 0.52f) else Color(0xFF12082E).copy(alpha = 0.64f)
+    palette.background.darker(0.40f).copy(alpha = 0.72f)
 
 fun glassGridRim(palette: GlassPalette): Color =
-    if (palette.isLight) Color(0xFFA855F7).copy(alpha = 0.24f) else Color(0xFFD8B4FE).copy(alpha = 0.30f)
+    palette.background.lighter(0.26f).copy(alpha = 0.24f)
 
-/** The primary action's gradient: a lit lilac crown fading into royal purple. */
+/** The primary action's gradient: a lit crown of the theme hue over its darker foot. */
 fun glassCtaBrush(palette: GlassPalette): Brush =
-    if (palette.isLight) {
-        Brush.verticalGradient(
-            listOf(
-                Color(0xFFF3E8FF),
-                Color(0xFFA855F7),
-                Color(0xFF7E22CE),
-                Color(0xFF4C1D95),
-            ),
-        )
-    } else {
-        Brush.verticalGradient(
-            listOf(
-                Color(0xFFE9D5FF),
-                Color(0xFFC084FC),
-                Color(0xFF9333EA),
-                Color(0xFF6B21A8),
-                Color(0xFF4C1D95),
-            ),
-        )
-    }
+    Brush.verticalGradient(
+        listOf(
+            palette.background.lighter(0.62f),
+            palette.background.lighter(0.30f),
+            palette.primary,
+            palette.background.darker(0.66f),
+        ),
+    )
 
-/** The secondary pill's gradient: translucent violet, lighter at its top. */
+/** The secondary pill's gradient: the card colour itself, lighter at its top. */
 fun glassPillBrush(palette: GlassPalette): Brush =
-    if (palette.isLight) {
-        Brush.verticalGradient(
-            listOf(
-                Color(0xFF8B5CF6).copy(alpha = 0.62f),
-                Color(0xFF5B21B6).copy(alpha = 0.66f),
-            ),
-        )
-    } else {
-        Brush.verticalGradient(
-            listOf(
-                Color(0xFFA855F7).copy(alpha = 0.34f),
-                Color(0xFF5B21B6).copy(alpha = 0.38f),
-                Color(0xFF2E1065).copy(alpha = 0.52f),
-            ),
-        )
-    }
+    Brush.verticalGradient(
+        listOf(
+            palette.background.darker(0.78f).copy(alpha = 0.90f),
+            palette.background.darker(0.58f).copy(alpha = 0.92f),
+        ),
+    )

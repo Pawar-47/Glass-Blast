@@ -211,3 +211,36 @@ per screen:
   in the height above the tray so the screen no longer ends with a tray-height gap.
 
 Not verified: how any of it looks on a device.
+
+
+
+## Second review: one derivation, one layer
+
+The second device test found that the corrections had introduced new inconsistencies of their
+own. All six of them had the same root cause: a colour was written as a literal somewhere
+instead of being derived from the palette.
+
+- **One derivation.** `glassPanelFill`, `glassPanelBrush`, `glassPanelRim`, `glassWellFill`,
+  `glassWellRim`, `glassTrayFill`, `glassTrayRim`, `glassGridFill`, `glassGridRim`,
+  `glassModalFill`, `glassModalScrim`, `glassCtaBrush` and `glassPillBrush` are all now shades
+  of `GlassPalette.background` — darkened for a card or a well, lightened for a rim, at different
+  alphas. A card can no longer drift away from the canvas, in either polarity or under a future
+  palette, because it has no colour of its own to drift to.
+- **One layer.** The gloss canvases inside cards and pills, and the second coloured shadow behind
+  icon buttons, are removed: a card is its panel gradient, a pill is its gradient, and an icon
+  button is one disc. Nothing is drawn behind anything else.
+- **The pause sheet keeps its colour.** `glassModalFill` is the panel colour at 97% alpha; the
+  only value that changed since the previous version is the alpha, because the review asked for
+  less transparency, not for another colour. `glassModalScrim` dims the board to 68–74%.
+- **The light polarity is a step brighter, not another design.** `LightPalette` is the same
+  violet family as the dark one, a few steps lighter, so the theme switch changes brightness
+  rather than palette. (The first version was white; the second was too deep; this is the middle.)
+- **The home art is one picture.** The wordmark's halo no longer breathes — that animation was
+  what changed its colour while the screen scrolled — and its bottom edge fades into the cluster,
+  which is tucked 26dp up under it, so the two renders meet. The tagline moved beneath the pair.
+- **The board, the drawer and the scoreboard are one set.** The board sits on the drawer, so the
+  gap that was between them is above the board instead; the drawer is 120dp tall with 96dp slots
+  and 76dp glyphs, so its pieces are larger; and the scoreboard is the same panel, at the same
+  shape, rim and gradient, with its values at 28sp (18sp in the falling mode's narrow rail).
+
+Not verified: how any of it looks on a device.

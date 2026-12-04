@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.glassblast.app.R
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
+import com.glassblast.app.ui.theme.glassPanelFill
 
 /**
  * The upgraded export's hero art: the crowned wordmark and the jewel cluster.
@@ -53,26 +54,18 @@ import com.glassblast.app.ui.theme.GlassTheme
  */
 
 /**
- * The crowned "GLASS BLAST" wordmark, with its halo and the tagline between two rules.
+ * The crowned "GLASS BLAST" wordmark, with its static halo, the tagline between two rules,
+ * and its bottom edge melted into the jewel cluster below it.
  *
- * The halo breathes so the letters keep a lit edge against the aurora; with reduced motion it
- * holds one steady brightness rather than pulsing.
+ * The halo is a fixed wash of the panel colour: the earlier version breathed it, so the letters
+ * changed shade while the screen scrolled, which read as a glitch. Nothing here animates, so the
+ * wordmark keeps one colour at every scroll position, and its bottom fades out so the two renders
+ * meet as one picture rather than two.
  */
 @Composable
 fun GlassEmblem3D(modifier: Modifier = Modifier) {
     val palette = GlassTheme.palette
     val emblem = ImageBitmap.imageResource(id = R.drawable.img_glass_blast_logo)
-    val animate = !GlassTheme.reducedMotion
-    val transition = rememberInfiniteTransition(label = "emblem_glow")
-    val auraAlpha by transition.animateFloat(
-        initialValue = 0.28f,
-        targetValue = 0.46f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "aura_alpha",
-    )
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -85,12 +78,12 @@ fun GlassEmblem3D(modifier: Modifier = Modifier) {
             contentAlignment = Alignment.Center,
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                // The halo, so the letters keep a lit edge over the aurora.
+                // The halo, a fixed wash of the panel colour under the Screen blend.
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color(0x993B0764),
-                            Color(0x4D9333EA).copy(alpha = if (animate) auraAlpha else 0.34f),
+                            glassPanelFill(palette).copy(alpha = 0.55f),
+                            glassPanelFill(palette).copy(alpha = 0.30f),
                             Color.Transparent,
                         ),
                         center = Offset(size.width * 0.5f, size.height * 0.54f),
@@ -100,7 +93,7 @@ fun GlassEmblem3D(modifier: Modifier = Modifier) {
                     center = Offset(size.width * 0.5f, size.height * 0.54f),
                 )
 
-                // The render itself: Screen blend turns its pure black into nothing.
+                // The render itself: Screen blend turns its pure black into the halo.
                 val aspect = emblem.width.toFloat() / emblem.height.toFloat()
                 val drawW = size.width.toInt()
                 val drawH = (drawW / aspect).toInt().coerceAtMost(size.height.toInt())
@@ -113,36 +106,20 @@ fun GlassEmblem3D(modifier: Modifier = Modifier) {
                     dstSize = IntSize(finalW, drawH),
                     blendMode = BlendMode.Screen,
                 )
-            }
-        }
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
-            modifier = Modifier.offset(y = (-6).dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(28.dp)
-                    .height(1.dp),
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawRect(color = palette.onSurface.copy(alpha = 0.65f))
-                }
-            }
-            Text(
-                text = "Shape. Clear. Shatter.",
-                style = GlassTheme.type.bodySmall,
-                color = palette.onSurface,
-            )
-            Box(
-                modifier = Modifier
-                    .width(28.dp)
-                    .height(1.dp),
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawRect(color = palette.onSurface.copy(alpha = 0.65f))
-                }
+                // The bottom of the render fades into the cluster, so the two are one picture.
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Black,
+                            Color.Black,
+                            Color.Transparent,
+                        ),
+                        startY = size.height * 0.74f,
+                        endY = size.height,
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
             }
         }
     }

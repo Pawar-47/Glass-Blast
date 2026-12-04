@@ -203,6 +203,8 @@ fun CascadeGameScreen(
                     milestone = 0,
                     trailingLabel = "Level",
                     trailingValue = state.level.toString(),
+                    // The side rail is only 84dp wide, so the read-out is the compact one.
+                    compact = true,
                     modifier = Modifier.weight(1f),
                 )
                 Column(

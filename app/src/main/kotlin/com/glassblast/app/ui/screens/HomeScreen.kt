@@ -1,6 +1,7 @@
 package com.glassblast.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,9 +14,11 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -123,11 +126,12 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
                 )
             }
 
-            // --- crowned wordmark and its tagline --------------------------------
+            // --- the crowned wordmark, the cluster and the tagline -----------------
+            // The cluster tucks under the wordmark's own bottom fade, so the two renders meet
+            // as one picture instead of two; the tagline sits beneath the pair.
             GlassEmblem3D()
-
-            // --- the jewel cluster on its pedestal -------------------------------
-            FloatingJewelCluster3D()
+            FloatingJewelCluster3D(modifier = Modifier.offset(y = (-26).dp))
+            HomeTagline()
 
             if (ui.resumeAvailable) {
                 GlassSecondaryButton(
@@ -234,13 +238,7 @@ private fun HeaderPill(
     val palette = GlassTheme.palette
     Row(
         modifier = modifier
-            // A coloured glow of the pill's own light, with no white rim around it.
-            .shadow(
-                elevation = 8.dp,
-                shape = CircleShape,
-                ambientColor = palette.primary,
-                spotColor = palette.secondary,
-            )
+            // The card colour itself, with no white rim and no second shape behind it.
             .background(glassPanelBrush(palette), CircleShape)
             .padding(horizontal = GlassSpacing.md, vertical = GlassSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
@@ -275,14 +273,7 @@ private fun HomeModeTile(
 ) {
     val palette = GlassTheme.palette
     Surface(
-        modifier = modifier
-            .clickable(role = Role.Button, onClick = onClick)
-            .shadow(
-                elevation = 6.dp,
-                shape = RoundedCornerShape(GlassRadii.lg),
-                ambientColor = palette.primary,
-                spotColor = palette.secondary,
-            ),
+        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(GlassRadii.lg),
         color = glassPanelFill(palette),
     ) {
@@ -333,14 +324,7 @@ private fun HomeDock(
 ) {
     val palette = GlassTheme.palette
     Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .shadow(
-                elevation = 12.dp,
-                shape = CircleShape,
-                ambientColor = palette.primary,
-                spotColor = palette.secondary,
-            ),
+        modifier = modifier.fillMaxWidth(),
         shape = CircleShape,
         color = glassPanelFill(palette),
     ) {
@@ -427,6 +411,33 @@ private fun StatLine(label: String, value: String) {
     ) {
         Text(text = label, style = GlassTheme.type.labelSmall, color = palette.onSurfaceVariant)
         Text(text = value, style = GlassTheme.type.scoreSmall, color = palette.onSurface)
+    }
+}
+
+/** The tagline, between its two rules, beneath the wordmark and the cluster. */
+@Composable
+private fun HomeTagline(modifier: Modifier = Modifier) {
+    val palette = GlassTheme.palette
+    Row(
+        modifier = modifier.offset(y = (-18).dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
+    ) {
+        Box(modifier = Modifier.size(width = 28.dp, height = 1.dp)) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawRect(color = palette.onSurface.copy(alpha = 0.65f))
+            }
+        }
+        Text(
+            text = "Shape. Clear. Shatter.",
+            style = GlassTheme.type.bodySmall,
+            color = palette.onSurface,
+        )
+        Box(modifier = Modifier.size(width = 28.dp, height = 1.dp)) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawRect(color = palette.onSurface.copy(alpha = 0.65f))
+            }
+        }
     }
 }
 

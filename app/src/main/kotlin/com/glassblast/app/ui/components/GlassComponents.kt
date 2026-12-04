@@ -110,27 +110,6 @@ fun GlassPrimaryButton(
                 shape = CircleShape,
             ),
         ) {
-            // The export's top gloss: the upper 44% of the capsule catching the light.
-            Canvas(modifier = Modifier.matchParentSize()) {
-                val inset = 10.dp.toPx()
-                drawRoundRect(
-                    brush = Brush.verticalGradient(
-                        listOf(
-                            Color.White.copy(alpha = 0.28f),
-                            Color.White.copy(alpha = 0.08f),
-                            Color.Transparent,
-                        ),
-                        startY = 2.dp.toPx(),
-                        endY = size.height * 0.44f,
-                    ),
-                    topLeft = Offset(inset, 2.dp.toPx()),
-                    size = Size(
-                        (size.width - inset * 2f).coerceAtLeast(1f),
-                        size.height * 0.44f,
-                    ),
-                    cornerRadius = CornerRadius(size.height * 0.22f, size.height * 0.22f),
-                )
-            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -162,7 +141,7 @@ fun GlassPrimaryButton(
                 Text(
                     text = label,
                     style = GlassTheme.type.titleSmall,
-                    color = if (enabled) Color.White else palette.onSurfaceVariant,
+                    color = if (enabled) palette.onPrimary else palette.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -203,26 +182,6 @@ fun GlassSecondaryButton(
         Box(
             modifier = Modifier.background(brush = glassPillBrush(palette), shape = CircleShape),
         ) {
-            // The export's pill gloss: the upper 38% catching the light.
-            Canvas(modifier = Modifier.matchParentSize()) {
-                val inset = 10.dp.toPx()
-                drawRoundRect(
-                    brush = Brush.verticalGradient(
-                        listOf(
-                            Color.White.copy(alpha = 0.18f),
-                            Color.White.copy(alpha = 0.02f),
-                        ),
-                        startY = 2.dp.toPx(),
-                        endY = size.height * 0.38f,
-                    ),
-                    topLeft = Offset(inset, 2.dp.toPx()),
-                    size = Size(
-                        (size.width - inset * 2f).coerceAtLeast(1f),
-                        size.height * 0.38f,
-                    ),
-                    cornerRadius = CornerRadius(size.height * 0.2f, size.height * 0.2f),
-                )
-            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -287,13 +246,6 @@ fun GlassIconButton(
         modifier = modifier
             .size(48.dp)
             .scale(scale)
-            // A coloured glow of the button's own light, rather than a white drop shadow.
-            .shadow(
-                elevation = 6.dp,
-                shape = CircleShape,
-                ambientColor = palette.primary,
-                spotColor = palette.secondary,
-            )
             .semantics {
                 role = Role.Button
                 this.contentDescription = label
@@ -354,22 +306,6 @@ fun GlassCard(
         color = glassPanelFill(palette),
     ) {
         Box {
-            // The export's panel gloss: a soft sheen across the card's upper 45%.
-            Canvas(modifier = Modifier.matchParentSize()) {
-                val corner = GlassRadii.lg.toPx()
-                drawRoundRect(
-                    brush = Brush.verticalGradient(
-                        listOf(
-                            Color.White.copy(alpha = 0.10f),
-                            Color.White.copy(alpha = 0.02f),
-                            Color.Transparent,
-                        ),
-                        startY = 0f,
-                        endY = size.height * 0.45f,
-                    ),
-                    cornerRadius = CornerRadius(corner, corner),
-                )
-            }
             Column(modifier = Modifier.padding(GlassSpacing.lg)) {
                 content()
             }
