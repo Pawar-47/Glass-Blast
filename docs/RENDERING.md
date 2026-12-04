@@ -368,7 +368,7 @@ The blank screen was the platform window background, which was a flat colour. It
 `res/drawable/splash_background.xml`: the game's canvas ramp with the violet pool and the same glass
 cluster the launcher uses. `SplashOverlay` draws that ramp, that pool colour and that cluster at the
 same size and centre, so the hand-over from the launch screen to the first frame is invisible. Above
-the launch frame the Compose splash adds what the XML cannot: two corner pools, an aurora ribbon, nine
+the launch frame the Compose splash adds what the XML cannot: three more pools, an aurora ribbon, nine
 blocks of the game's own glass drifting up through the light, seven sparks, and one slow sweep. The
 logo itself never moves — it is pinned to the centre the launch frame drew it on — while the halo
 blooms under it and the two-tone wordmark and the tagline rise beneath it, over 520ms. The screen
