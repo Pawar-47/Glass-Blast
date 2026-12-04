@@ -32,10 +32,10 @@
                 android:endColor="#00FFFFFF" />
         </shape>
     </item>
-    <!-- The Glass Blast glass cluster, at 44% of the narrow side. -->
+    <!-- The Glass Blast glass cluster, at 188dp — the Compose splash's LogoSize. -->
     <item
-        android:width="176dp"
-        android:height="176dp"
+        android:width="188dp"
+        android:height="188dp"
         android:gravity="center"
         android:drawable="@drawable/ic_launcher_foreground" />
 </layer-list>

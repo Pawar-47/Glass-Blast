@@ -366,9 +366,19 @@ pause and resume with the lifecycle so the game never plays music from a pocket.
 
 The blank screen was the platform window background, which was a flat colour. It is now
 `res/drawable/splash_background.xml`: the game's canvas ramp with the violet pool and the same glass
-cluster the launcher uses, and `SplashOverlay` draws exactly those colours at exactly that size, so the
-hand-over from the launch screen to the first frame is invisible. It holds 700ms, fades over 280ms, and
-is skipped entirely when a game is waiting to be resumed.
+cluster the launcher uses. `SplashOverlay` draws that ramp, that pool colour and that cluster at the
+same size and centre, so the hand-over from the launch screen to the first frame is invisible. Above
+the launch frame the Compose splash adds what the XML cannot: two corner pools, an aurora ribbon, nine
+blocks of the game's own glass drifting up through the light, seven sparks, and one slow sweep. The
+brand arrives off one clock — the logo scales in, then the two-tone wordmark and the tagline rise — and
+the screen holds 850ms, fades over 180ms, and is skipped entirely when a game is waiting to be
+resumed.
+
+The first Compose splash crashed on the device before it drew a frame:
+`ClassCastException: VectorDrawable cannot be cast to BitmapDrawable` at
+`ImageBitmap.imageResource`. `ic_launcher_foreground` is a vector and `ImageBitmap.imageResource`
+only decodes a bitmap, so the logo goes through `painterResource` instead, which is the painter a
+vector needs.
 
 **Still unverified.** Nothing here has been seen or heard on a device from this environment. The
 things to check first are the ones that cannot be computed: how the three-stacked `Text` reads at 62sp,
