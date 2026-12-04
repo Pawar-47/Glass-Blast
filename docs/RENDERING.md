@@ -380,6 +380,12 @@ The first Compose splash crashed on the device before it drew a frame:
 only decodes a bitmap, so the logo goes through `painterResource` instead, which is the painter a
 vector needs.
 
+On Android 12 and later the system draws a splash of its own before either of those, so
+`values-v31/themes.xml` repeats the base theme with `windowSplashScreenBackground` set to
+`@color/splash_canvas` (`#13072B`) and `windowSplashScreenAnimatedIcon` set to the same vector. Left
+at its default, that frame was the launcher's white icon on white, which was a different brand from
+the one the game opened on.
+
 **Still unverified.** Nothing here has been seen or heard on a device from this environment. The
 things to check first are the ones that cannot be computed: how the three-stacked `Text` reads at 62sp,
 whether the synthetic voice sounds cheerful rather than robotic on a real engine, and whether the splash

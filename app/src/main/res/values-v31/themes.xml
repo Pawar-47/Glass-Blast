@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        The launch chain on Android 12 and later.
+
+        Android 12 draws a splash screen of its own before the window background: the app icon
+        on a background colour. Left to default, that is the launcher's white icon on the default
+        white, so the game opened on a white flash, then on the violet canvas — three different
+        brand moments in a row. This style repeats the base theme and adds the system splash, so
+        the chain is one canvas end to end: the system splash, the window background in
+        splash_background.xml, and the Compose splash, all on #13072B with the same three-pane
+        cluster.
+
+        A style in a qualifier folder replaces the base style rather than extending it, so every
+        item is repeated here.
+    -->
+    <style name="Theme.GlassBlast" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <!-- The system splash: the night canvas and the real cluster, never the white tile. -->
+        <item name="android:windowSplashScreenBackground">@color/splash_canvas</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    </style>
+</resources>

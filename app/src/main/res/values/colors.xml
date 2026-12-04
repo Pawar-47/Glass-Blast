@@ -3,6 +3,9 @@
     <!-- Only the platform theme and the adaptive icon need XML colours; the game palette
          lives in Compose under com.glassblast.app.ui.theme.GlassPalette. -->
     <color name="surface">#13072B</color>
+    <!-- The canvas the game opens on, for the one platform screen that takes a colour rather
+         than the ramp: the Android 12 system splash. -->
+    <color name="splash_canvas">#13072B</color>
     <!-- The launcher icon stands on pure white, so the three glass blocks read at any size
          and against any wallpaper. -->
     <color name="ic_launcher_background">#FFFFFFFF</color>
