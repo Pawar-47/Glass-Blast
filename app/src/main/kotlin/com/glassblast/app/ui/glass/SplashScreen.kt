@@ -130,11 +130,11 @@ fun SplashOverlay(
         Canvas(modifier = Modifier.fillMaxSize()) {
             // 1. The violet bloom across the middle, the same one the launch frame draws.
             val bloomCentre = Offset(size.width * 0.5f, size.height * 0.5f)
-            val bloomReach = size.maxDimension * 0.62f
+            val bloomReach = size.width * 0.62f
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        BrandViolet.copy(alpha = 0.32f),
+                        BrandViolet.copy(alpha = 0.35f),
                         BrandViolet.copy(alpha = 0.12f),
                         Color.Transparent,
                     ),
