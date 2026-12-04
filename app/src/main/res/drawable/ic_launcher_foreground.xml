@@ -2,11 +2,14 @@
 <!--
     Three glossy glass blocks on pure white.
 
-    Each block is the same four-layer construction the game uses for a cell: a soft coloured
+    Each block is the same four layer construction the game uses for a cell: a soft coloured
     shadow on the white, a tinted body graded from its lit crown to its deep refracted foot, a
-    white inner highlight, and a specular line across the top-left. The geometry is the
-    original icon's three offset panes — it already read as a cluster — refined rather than
+    white inner highlight, and a specular line across the top left. The geometry is the
+    original icon's three offset panes (it already read as a cluster), refined rather than
     replaced. Everything sits inside the 72dp safe zone of the 108dp adaptive canvas.
+
+    Note for future edits: an XML comment may not contain a double hyphen, so section rules
+    are not used in this file.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
@@ -15,7 +18,7 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- --- soft shadows ------------------------------------------------------ -->
+    <!-- Soft shadows, the widest and lowest of the four layers. -->
     <path
         android:fillColor="#1F1A0B3B"
         android:pathData="M38,37 h18 a8,8 0 0 1 8,8 v18 a8,8 0 0 1 -8,8 h-18 a8,8 0 0 1 -8,-8 v-18 a8,8 0 0 1 8,-8 z" />
@@ -23,7 +26,7 @@
         android:fillColor="#1F1A0B3B"
         android:pathData="M54,53 h18 a8,8 0 0 1 8,8 v18 a8,8 0 0 1 -8,8 h-18 a8,8 0 0 1 -8,-8 v-18 a8,8 0 0 1 8,-8 z" />
 
-    <!-- --- sapphire pane, back left ------------------------------------------ -->
+    <!-- Sapphire pane, back left. -->
     <path android:pathData="M38,34 h18 a8,8 0 0 1 8,8 v18 a8,8 0 0 1 -8,8 h-18 a8,8 0 0 1 -8,-8 v-18 a8,8 0 0 1 8,-8 z">
         <aapt:attr name="android:fillColor">
             <gradient
@@ -44,7 +47,7 @@
         android:strokeColor="#F2FFFFFF"
         android:strokeAlpha="0.45" />
 
-    <!-- --- cyan pane, back right --------------------------------------------- -->
+    <!-- Cyan pane, back right. -->
     <path android:pathData="M54,50 h18 a8,8 0 0 1 8,8 v18 a8,8 0 0 1 -8,8 h-18 a8,8 0 0 1 -8,-8 v-18 a8,8 0 0 1 8,-8 z">
         <aapt:attr name="android:fillColor">
             <gradient
@@ -65,7 +68,7 @@
         android:strokeColor="#F2FFFFFF"
         android:strokeAlpha="0.42" />
 
-    <!-- --- ruby pane, front --------------------------------------------------- -->
+    <!-- Ruby pane, in front. -->
     <path
         android:fillColor="#1F1A0B3B"
         android:pathData="M48,47 h16 a9,9 0 0 1 9,9 v16 a9,9 0 0 1 -9,9 h-16 a9,9 0 0 1 -9,-9 v-16 a9,9 0 0 1 9,-9 z" />
@@ -84,7 +87,7 @@
         </aapt:attr>
     </path>
 
-    <!-- The raised inner table and its catchlight, as the game draws it. -->
+    <!-- The raised inner table and its catchlight, as the game draws a cell. -->
     <path android:pathData="M50,50 h12 a6,6 0 0 1 6,6 v12 a6,6 0 0 1 -6,6 h-12 a6,6 0 0 1 -6,-6 v-12 a6,6 0 0 1 6,-6 z">
         <aapt:attr name="android:fillColor">
             <gradient
@@ -105,7 +108,7 @@
         android:strokeColor="#F2FFFFFF"
         android:strokeAlpha="0.55" />
 
-    <!-- --- specular lines ----------------------------------------------------- -->
+    <!-- Specular lines: the cue that separates glass from plastic. -->
     <path
         android:pathData="M38,41 h13"
         android:strokeWidth="2.4"
