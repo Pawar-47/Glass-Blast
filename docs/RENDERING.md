@@ -181,3 +181,33 @@ unless it is the cell itself, which is in `GlassSurface.kt`.
 Not verified: how any of it looks on a device, and whether the photograph's own darkness sits
 well under the plum wash. The light polarity keeps its own horizon — the export's ambient
 backdrop at 28% pool strength — rather than the night photograph washed pale.
+
+
+
+## UI corrections after the review
+
+Six corrections to the presentation layer, all of them in the shared components rather than
+per screen:
+
+- **No white rims.** `glassPanelRim` is a violet matched to the panel's own fill (and a violet
+  outline on the light polarity), and no pill, card, badge or modal draws a white border. Where
+  a control needs an edge it uses that violet, and depth comes from a coloured shadow of the
+  control's own light (`ambientColor`/`spotColor`) rather than a white drop shadow.
+- **No white layer behind a card or a pill.** The white rim and the white gloss that read as a
+  second shape behind every control are gone: the card gloss is a 10% sheen inside the card and
+  the pill glosses are 18–28%, all of them inside their own bounds.
+- **Readable modals.** `glassModalFill` is 97% opaque and `glassModalScrim` dims the board to
+  62–72%, so pause, game over, results, achievements and the settings cards keep their text
+  readable over whatever is behind them.
+- **Theme keeps its colours.** The light polarity is the same violet game lifted a step —
+  `LightPalette` is a tinted violet canvas with light ink, never a white app — so switching theme
+  changes brightness rather than the palette.
+- **The home screen fills the phone.** The scrollable content takes the height that is left and
+  the dock is pinned beneath it, so the dock sits at the bottom of the screen instead of over
+  empty space; the jewel cluster keeps its own 1200:896 aspect and bobs inside its box, so no
+  block is cropped at the top; and the level pill pairs a 12sp label with a 16sp number.
+- **Gameplay controls.** Undo and sound remain in the dock; the hint and the facet-symbol
+  buttons are gone from the board (the facet setting stays in Settings), and the board is centred
+  in the height above the tray so the screen no longer ends with a tray-height gap.
+
+Not verified: how any of it looks on a device.

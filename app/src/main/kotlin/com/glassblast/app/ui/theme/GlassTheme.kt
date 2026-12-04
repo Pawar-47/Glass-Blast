@@ -76,41 +76,48 @@ data class GlassPalette(
     val scrim: Color,
 )
 
-/** Lavender — the light theme of the latest purple edition. */
+/**
+ * Lilac Dusk — the light theme.
+ *
+ * The light polarity is the same violet game a step lifted, not a white app: the canvas keeps
+ * its royal-violet identity, the panels stay tinted and the ink stays light, so switching
+ * theme changes how bright the game is rather than what colour it is. That is the correction
+ * the UI review asked for — no washed-out white interface, no second design.
+ */
 val LightPalette = GlassPalette(
     isLight = true,
-    primary = Color(0xFF5B21B6),
+    primary = Color(0xFF7C3AED),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFF7C3AED),
+    primaryContainer = Color(0xFF6D28D9),
     onPrimaryContainer = Color(0xFFF3E8FF),
-    secondary = Color(0xFF6B21A8),
-    secondaryContainer = Color(0xFFE9D5FF),
-    onSecondaryContainer = Color(0xFF2E1065),
-    tertiary = Color(0xFF5F3503),
-    tertiaryContainer = Color(0xFFFFDCBF),
-    onTertiaryContainer = Color(0xFF4B2800),
-    background = Color(0xFFFAF5FF),
-    onBackground = Color(0xFF1E1035),
-    surface = Color(0xFFFAF5FF),
-    onSurface = Color(0xFF1E1035),
-    surfaceVariant = Color(0xFFE9D5FF),
-    onSurfaceVariant = Color(0xFF4C1D95),
-    surfaceLowest = Color(0xFFFFFFFF),
-    surfaceLow = Color(0xFFF3E8FF),
-    surfaceContainer = Color(0xFFE9D5FF),
-    surfaceHigh = Color(0xFFDDD6FE),
-    surfaceHighest = Color(0xFFC4B5FD),
-    outline = Color(0xFF7E22CE),
+    secondary = Color(0xFFC084FC),
+    secondaryContainer = Color(0xFF8B5CF6),
+    onSecondaryContainer = Color(0xFFFFFFFF),
+    tertiary = Color(0xFFFBBF24),
+    tertiaryContainer = Color(0xFFB45309),
+    onTertiaryContainer = Color(0xFFFEF3C7),
+    background = Color(0xFF2E1065),
+    onBackground = Color(0xFFF5F3FF),
+    surface = Color(0xFF2E1065),
+    onSurface = Color(0xFFF5F3FF),
+    surfaceVariant = Color(0xFF4C1D95),
+    onSurfaceVariant = Color(0xFFE9D5FF),
+    surfaceLowest = Color(0xFF3B0764),
+    surfaceLow = Color(0xFF4C1D95),
+    surfaceContainer = Color(0xFF581C87),
+    surfaceHigh = Color(0xFF6B21A8),
+    surfaceHighest = Color(0xFF7E22CE),
+    outline = Color(0xFFA855F7),
     outlineVariant = Color(0xFFC084FC),
     accent = Color(0xFFC084FC),
     success = Color(0xFF34D399),
     warning = Color(0xFFFBBF24),
-    error = Color(0xFFBA1A1A),
-    errorContainer = Color(0xFFFFDAD6),
-    onErrorContainer = Color(0xFF93000A),
-    inverseSurface = Color(0xFF2E1065),
-    inverseOnSurface = Color(0xFFFAF5FF),
-    scrim = Color(0xFF000000),
+    error = Color(0xFFFDA4AF),
+    errorContainer = Color(0xFF881337),
+    onErrorContainer = Color(0xFFFFE4E6),
+    inverseSurface = Color(0xFFF3E8FF),
+    inverseOnSurface = Color(0xFF2E1065),
+    scrim = Color(0xFF13072B),
 )
 
 /**
@@ -579,8 +586,8 @@ fun Modifier.auroraBackground(palette: GlassPalette): Modifier {
         }
 
         // 2. The plum wash and the violet ellipse across the middle.
-        drawRect(color = Color(0x8C160836))
-        val strength = if (palette.isLight) 0.28f else 1f
+        drawRect(color = if (palette.isLight) Color(0x8C2E1065) else Color(0x8C160836))
+        val strength = if (palette.isLight) 0.55f else 1f
         drawRect(
             brush = Brush.radialGradient(
                 colors = listOf(
@@ -702,34 +709,42 @@ fun glassPanelBrush(palette: GlassPalette): Brush =
         )
     }
 
-/** The fill of a panel, a HUD or a modal: the mid tone of that gradient. */
+/** The fill of a panel, a HUD or a modal: translucent violet, never a white sheet. */
 fun glassPanelFill(palette: GlassPalette): Color =
-    if (palette.isLight) Color(0xFFFFFFFF).copy(alpha = 0.74f) else Color(0xFF7E22CE).copy(alpha = 0.26f)
+    if (palette.isLight) Color(0xFF5B21B6).copy(alpha = 0.72f) else Color(0xFF4C1D95).copy(alpha = 0.62f)
 
-/** The illuminated 1.5dp rim of a liquid-glass panel: near-white in this edition. */
+/** A panel's edge: a violet rim matched to its own fill, never a white ring. */
 fun glassPanelRim(palette: GlassPalette): Color =
-    if (palette.isLight) palette.outlineVariant else Color.White.copy(alpha = 0.84f)
+    if (palette.isLight) Color(0xFF7E22CE).copy(alpha = 0.34f) else Color(0xFFC084FC).copy(alpha = 0.30f)
+
+/** A modal's shell: nearly opaque, so its text reads over the board behind it. */
+fun glassModalFill(palette: GlassPalette): Color =
+    if (palette.isLight) Color(0xFF3B0764).copy(alpha = 0.97f) else Color(0xFF1A0B3B).copy(alpha = 0.97f)
+
+/** The dim behind a modal: dark enough that the game behind it stays out of the way. */
+fun glassModalScrim(palette: GlassPalette): Color =
+    if (palette.isLight) Color(0xFF13072B).copy(alpha = 0.62f) else Color(0xFF000000).copy(alpha = 0.72f)
 
 /** The recessed well of a board cell. */
 fun glassWellFill(palette: GlassPalette): Color =
-    if (palette.isLight) palette.surfaceLow else Color(0xFF301860).copy(alpha = 0.56f)
+    if (palette.isLight) Color(0xFF3B0764).copy(alpha = 0.58f) else Color(0xFF301860).copy(alpha = 0.56f)
 
 /** The hairline edge of a board well: a violet line, not a white one. */
 fun glassWellRim(palette: GlassPalette): Color =
-    if (palette.isLight) palette.outlineVariant else Color(0xFFC084FC).copy(alpha = 0.26f)
+    if (palette.isLight) Color(0xFFA855F7).copy(alpha = 0.24f) else Color(0xFFC084FC).copy(alpha = 0.26f)
 
 /** The recessed tray a board sits in, and the neon grid inside it. */
 fun glassTrayFill(palette: GlassPalette): Color =
-    if (palette.isLight) Color(0xFFFFFFFF).copy(alpha = 0.55f) else Color(0xFF2E1065).copy(alpha = 0.56f)
+    if (palette.isLight) Color(0xFF4C1D95).copy(alpha = 0.62f) else Color(0xFF2E1065).copy(alpha = 0.56f)
 
 fun glassTrayRim(palette: GlassPalette): Color =
-    if (palette.isLight) palette.outlineVariant else Color(0xFFF3E8FF).copy(alpha = 0.86f)
+    if (palette.isLight) Color(0xFF8B5CF6).copy(alpha = 0.40f) else Color(0xFFC084FC).copy(alpha = 0.34f)
 
 fun glassGridFill(palette: GlassPalette): Color =
-    if (palette.isLight) palette.surfaceLow else Color(0xFF12082E).copy(alpha = 0.64f)
+    if (palette.isLight) Color(0xFF12082E).copy(alpha = 0.52f) else Color(0xFF12082E).copy(alpha = 0.64f)
 
 fun glassGridRim(palette: GlassPalette): Color =
-    if (palette.isLight) palette.outlineVariant else Color(0xFFD8B4FE).copy(alpha = 0.36f)
+    if (palette.isLight) Color(0xFFA855F7).copy(alpha = 0.24f) else Color(0xFFD8B4FE).copy(alpha = 0.30f)
 
 /** The primary action's gradient: a lit lilac crown fading into royal purple. */
 fun glassCtaBrush(palette: GlassPalette): Brush =
@@ -759,8 +774,8 @@ fun glassPillBrush(palette: GlassPalette): Brush =
     if (palette.isLight) {
         Brush.verticalGradient(
             listOf(
-                Color(0xFFFFFFFF).copy(alpha = 0.80f),
-                Color(0xFFDDD6FE).copy(alpha = 0.70f),
+                Color(0xFF8B5CF6).copy(alpha = 0.62f),
+                Color(0xFF5B21B6).copy(alpha = 0.66f),
             ),
         )
     } else {

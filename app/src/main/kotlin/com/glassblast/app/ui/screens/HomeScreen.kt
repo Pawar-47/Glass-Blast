@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -56,8 +57,10 @@ import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
 import com.glassblast.app.ui.theme.auroraBackground
+import com.glassblast.app.ui.theme.glassPanelBrush
 import com.glassblast.app.ui.theme.glassPanelFill
 import com.glassblast.app.ui.theme.glassPanelRim
+import com.glassblast.app.ui.theme.glassWellFill
 import com.glassblast.engine.game.LevelLibrary
 
 /**
@@ -89,10 +92,17 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
                 .fillMaxSize()
                 .auroraBackground(palette)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = GlassSpacing.pageMargin, vertical = GlassSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
+                .padding(horizontal = GlassSpacing.pageMargin)
+                .padding(top = GlassSpacing.md, bottom = GlassSpacing.sm),
         ) {
+            // Everything above the dock scrolls inside the space that is left, so the dock sits
+            // at the bottom of the screen instead of floating over empty space.
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
+            ) {
             // --- the two crystal pills ------------------------------------------
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -106,7 +116,8 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
                 )
                 HeaderPill(
                     label = "Level",
-                    value = "Lv. $levelsDone",
+                    // The export states the level as one number; "Lv." belongs on the map.
+                    value = levelsDone.toString(),
                     alignEnd = true,
                     leading = { Star3DIcon() },
                 )
@@ -175,14 +186,14 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel) {
                 label = "All game modes (5)",
                 onClick = { viewModel.openModes() },
             )
+            Spacer(Modifier.height(GlassSpacing.xs))
+            }
 
             HomeDock(
                 onHome = { },
                 onAchievements = { showStats = true },
                 onSettings = { viewModel.openSettings() },
             )
-
-            Spacer(Modifier.height(GlassSpacing.sm))
         }
 
         if (showStats) {
@@ -223,8 +234,14 @@ private fun HeaderPill(
     val palette = GlassTheme.palette
     Row(
         modifier = modifier
-            .background(glassPanelFill(palette), CircleShape)
-            .border(1.dp, glassPanelRim(palette), CircleShape)
+            // A coloured glow of the pill's own light, with no white rim around it.
+            .shadow(
+                elevation = 8.dp,
+                shape = CircleShape,
+                ambientColor = palette.primary,
+                spotColor = palette.secondary,
+            )
+            .background(glassPanelBrush(palette), CircleShape)
             .padding(horizontal = GlassSpacing.md, vertical = GlassSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
@@ -234,11 +251,13 @@ private fun HeaderPill(
             Text(
                 text = label,
                 style = GlassTheme.type.labelSmall,
-                color = palette.onSurface,
+                color = palette.onSurfaceVariant,
             )
             Text(
+                // The export pairs a 12sp eyebrow with a 16sp number, not a 12sp label with an
+                // 18sp score, which is what made "Lv. 0" look oversized.
                 text = value,
-                style = GlassTheme.type.scoreSmall,
+                style = GlassTheme.type.titleSmall,
                 color = palette.onSurface,
             )
         }
@@ -256,10 +275,16 @@ private fun HomeModeTile(
 ) {
     val palette = GlassTheme.palette
     Surface(
-        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
+        modifier = modifier
+            .clickable(role = Role.Button, onClick = onClick)
+            .shadow(
+                elevation = 6.dp,
+                shape = RoundedCornerShape(GlassRadii.lg),
+                ambientColor = palette.primary,
+                spotColor = palette.secondary,
+            ),
         shape = RoundedCornerShape(GlassRadii.lg),
         color = glassPanelFill(palette),
-        border = BorderStroke(1.dp, glassPanelRim(palette)),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = GlassSpacing.sm, vertical = GlassSpacing.sm),
@@ -269,15 +294,7 @@ private fun HomeModeTile(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .background(
-                        palette.background.copy(alpha = 0.35f),
-                        RoundedCornerShape(GlassRadii.md),
-                    )
-                    .border(
-                        1.dp,
-                        palette.onSurface.copy(alpha = 0.5f),
-                        RoundedCornerShape(GlassRadii.md),
-                    ),
+                    .background(glassWellFill(palette), RoundedCornerShape(GlassRadii.md)),
                 contentAlignment = Alignment.Center,
             ) {
                 leading()
@@ -316,10 +333,16 @@ private fun HomeDock(
 ) {
     val palette = GlassTheme.palette
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 12.dp,
+                shape = CircleShape,
+                ambientColor = palette.primary,
+                spotColor = palette.secondary,
+            ),
         shape = CircleShape,
         color = glassPanelFill(palette),
-        border = BorderStroke(1.dp, glassPanelRim(palette)),
     ) {
         Row(
             modifier = Modifier
@@ -356,7 +379,8 @@ private fun DockDivider() {
     Box(
         modifier = Modifier
             .size(width = 1.dp, height = 28.dp)
-            .background(GlassTheme.palette.onSurface.copy(alpha = 0.3f)),
+            // A violet hairline matched to the dock, not a white line across it.
+            .background(glassPanelRim(GlassTheme.palette)),
     )
 }
 

@@ -55,6 +55,8 @@ import com.glassblast.app.ui.theme.GlassTheme
 import com.glassblast.app.ui.theme.glassPanelFill
 import com.glassblast.app.ui.theme.glassPanelRim
 import com.glassblast.app.ui.theme.glassCtaBrush
+import com.glassblast.app.ui.theme.glassModalFill
+import com.glassblast.app.ui.theme.glassModalScrim
 import com.glassblast.app.ui.theme.glassPillBrush
 
 /**
@@ -100,10 +102,7 @@ fun GlassPrimaryButton(
             },
         shape = CircleShape,
         color = Color.Transparent,
-        border = BorderStroke(
-            if (enabled) 2.dp else 1.dp,
-            if (enabled) Color.White.copy(alpha = 0.94f) else glassPanelRim(palette),
-        ),
+        border = null,
     ) {
         Box(
             modifier = Modifier.background(
@@ -117,8 +116,8 @@ fun GlassPrimaryButton(
                 drawRoundRect(
                     brush = Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.68f),
-                            Color.White.copy(alpha = 0.14f),
+                            Color.White.copy(alpha = 0.28f),
+                            Color.White.copy(alpha = 0.08f),
                             Color.Transparent,
                         ),
                         startY = 2.dp.toPx(),
@@ -199,10 +198,7 @@ fun GlassSecondaryButton(
             },
         shape = CircleShape,
         color = Color.Transparent,
-        border = BorderStroke(
-            1.5.dp,
-            if (palette.isLight) palette.outlineVariant else Color.White.copy(alpha = 0.86f),
-        ),
+        border = null,
     ) {
         Box(
             modifier = Modifier.background(brush = glassPillBrush(palette), shape = CircleShape),
@@ -213,8 +209,8 @@ fun GlassSecondaryButton(
                 drawRoundRect(
                     brush = Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.45f),
-                            Color.White.copy(alpha = 0.04f),
+                            Color.White.copy(alpha = 0.18f),
+                            Color.White.copy(alpha = 0.02f),
                         ),
                         startY = 2.dp.toPx(),
                         endY = size.height * 0.38f,
@@ -291,14 +287,19 @@ fun GlassIconButton(
         modifier = modifier
             .size(48.dp)
             .scale(scale)
+            // A coloured glow of the button's own light, rather than a white drop shadow.
+            .shadow(
+                elevation = 6.dp,
+                shape = CircleShape,
+                ambientColor = palette.primary,
+                spotColor = palette.secondary,
+            )
             .semantics {
                 role = Role.Button
                 this.contentDescription = label
             },
         shape = CircleShape,
         color = if (active) palette.primaryContainer else glassPanelFill(palette),
-        border = BorderStroke(1.dp, if (active) palette.primary else glassPanelRim(palette)),
-        shadowElevation = 4.dp,
     ) {
         Box(
             modifier = Modifier
@@ -336,6 +337,12 @@ fun GlassCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
+            .shadow(
+                elevation = 10.dp,
+                shape = RoundedCornerShape(GlassRadii.lg),
+                ambientColor = palette.primary,
+                spotColor = palette.secondary,
+            )
             .then(
                 if (onClick != null) {
                     Modifier.clickable(role = Role.Button, onClick = onClick)
@@ -345,18 +352,16 @@ fun GlassCard(
             ),
         shape = RoundedCornerShape(GlassRadii.lg),
         color = glassPanelFill(palette),
-        border = BorderStroke(1.5.dp, glassPanelRim(palette)),
-        shadowElevation = 10.dp,
     ) {
         Box {
-            // The export's panel gloss: a soft sheen across the upper 45% of the card.
+            // The export's panel gloss: a soft sheen across the card's upper 45%.
             Canvas(modifier = Modifier.matchParentSize()) {
                 val corner = GlassRadii.lg.toPx()
                 drawRoundRect(
                     brush = Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.22f),
-                            Color.White.copy(alpha = 0.04f),
+                            Color.White.copy(alpha = 0.10f),
+                            Color.White.copy(alpha = 0.02f),
                             Color.Transparent,
                         ),
                         startY = 0f,
@@ -502,16 +507,21 @@ fun GlassModal(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.scrim.copy(alpha = 0.35f))
+            .background(glassModalScrim(palette))
             .then(if (dismissible) Modifier.clickable(onClick = onDismiss) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         Box(modifier = modifier.padding(GlassSpacing.xl)) {
+            // Nearly opaque and edged in its own violet, so a sheet's text stays readable.
             Surface(
+                modifier = Modifier.shadow(
+                    elevation = 24.dp,
+                    shape = RoundedCornerShape(GlassRadii.xl),
+                    ambientColor = palette.primary,
+                    spotColor = palette.secondary,
+                ),
                 shape = RoundedCornerShape(GlassRadii.xl),
-                color = glassPanelFill(palette),
-                border = BorderStroke(2.dp, glassPanelRim(palette)),
-                shadowElevation = 24.dp,
+                color = glassModalFill(palette),
             ) {
                 Column(modifier = Modifier.padding(GlassSpacing.xl)) {
                     content()

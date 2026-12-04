@@ -22,9 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.Pause
@@ -322,25 +320,6 @@ fun GameScreen(
                     },
                     enabled = session.canUndo,
                     modifier = Modifier.weight(1f),
-                )
-                GlassIconButton(
-                    icon = Icons.Rounded.Lightbulb,
-                    contentDescription = "Show a move",
-                    onClick = {
-                        audio.play(GlassSound.UI)
-                        viewModel.showHint()
-                    },
-                )
-                // The export's facet-symbol control: the accessibility cue is switched from
-                // the game itself, and its pressed state says which way it is set.
-                GlassIconButton(
-                    icon = Icons.Rounded.Category,
-                    contentDescription = "Toggle block facet symbols",
-                    active = ui.stored.facetSymbols,
-                    onClick = {
-                        viewModel.setFacetSymbols(!ui.stored.facetSymbols)
-                        audio.play(GlassSound.UI)
-                    },
                 )
                 // The Zen footer's ambient toggle, where the export puts it.
                 if (config.mode == GameMode.ZEN) {

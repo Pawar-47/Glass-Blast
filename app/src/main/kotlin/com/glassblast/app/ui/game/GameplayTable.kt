@@ -139,22 +139,33 @@ fun GameplayTable(
         verticalArrangement = Arrangement.spacedBy(GlassSpacing.md),
     ) {
         // --- Board ---------------------------------------------------------------
+        // The board is centred in whatever height is left above the dock, which is what removed
+        // the gap below the tray that was as tall as the tray itself.
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .onGloballyPositioned { coordinates ->
-                    boardCoords = coordinates
-                    boardWidthPx = coordinates.size.width.toFloat()
-                }
-                .background(brush = glassPanelBrush(palette), shape = RoundedCornerShape(GlassRadii.lg))
-                .border(2.dp, glassTrayRim(palette), RoundedCornerShape(GlassRadii.lg))
-                .semantics {
-                    contentDescription =
-                        "Glass board, ${state.board.occupiedCount()} of " +
-                        "${state.board.cellCount} cells filled"
-                },
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.Center,
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .onGloballyPositioned { coordinates ->
+                        boardCoords = coordinates
+                        boardWidthPx = coordinates.size.width.toFloat()
+                    }
+                    .background(
+                        brush = glassPanelBrush(palette),
+                        shape = RoundedCornerShape(GlassRadii.lg),
+                    )
+                    .border(2.dp, glassTrayRim(palette), RoundedCornerShape(GlassRadii.lg))
+                    .semantics {
+                        contentDescription =
+                            "Glass board, ${state.board.occupiedCount()} of " +
+                            "${state.board.cellCount} cells filled"
+                    },
+            ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val geo = geometry ?: return@Canvas
                 drawBoardTray(
@@ -305,6 +316,8 @@ fun GameplayTable(
                         },
                 )
             }
+        }
+
         }
 
         // --- Dock ----------------------------------------------------------------

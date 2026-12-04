@@ -2,7 +2,6 @@ package com.glassblast.app.ui.game
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -67,11 +67,17 @@ fun ScoreHud(
     )
 
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            // A coloured glow from the capsule's own light, with no white rim around it.
+            .shadow(
+                elevation = 10.dp,
+                shape = CircleShape,
+                ambientColor = palette.primary,
+                spotColor = palette.secondary,
+            ),
         shape = CircleShape,
         color = glassPanelFill(palette),
-        border = BorderStroke(1.dp, glassPanelRim(palette)),
-        shadowElevation = 10.dp,
     ) {
         Column(
             modifier = Modifier.padding(horizontal = GlassSpacing.lg, vertical = GlassSpacing.sm),

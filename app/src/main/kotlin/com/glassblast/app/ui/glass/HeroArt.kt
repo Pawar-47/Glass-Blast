@@ -171,17 +171,21 @@ fun FloatingJewelCluster3D(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(150.dp)
-            .offset(y = if (animate) bob.dp else 0.dp),
+            // The box keeps its own size; the art bobs inside it, so no ancestor clips a block
+            // off at its top edge.
+            .height(196.dp),
         contentAlignment = Alignment.Center,
     ) {
         Image(
             painter = painterResource(id = R.drawable.img_hero_jewel_cluster),
             contentDescription = "Stacked translucent crystal blocks on a glowing purple stage",
-            contentScale = ContentScale.Crop,
+            // The render keeps its own 1200:896 aspect: the export crops it, and cropping is what
+            // cut the top blocks off, so the art is fitted instead of cropped.
+            contentScale = ContentScale.Fit,
             modifier = Modifier
-                .width(310.dp)
-                .height(150.dp)
+                .fillMaxWidth()
+                .aspectRatio(1200f / 896f)
+                .offset(y = if (animate) bob.dp else 0.dp)
                 .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
                 .drawWithContent {
                     drawContent()
