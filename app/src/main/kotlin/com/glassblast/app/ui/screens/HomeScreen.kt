@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,10 +21,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ExitToApp
@@ -33,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,8 +43,10 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.glassblast.app.game.GameViewModel
@@ -97,20 +99,33 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel, onExit: () -> Unit = {}) {
     var confirmExit by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .auroraBackground(palette)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = GlassSpacing.pageMargin)
-                .padding(top = GlassSpacing.md, bottom = GlassSpacing.sm),
+                .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
-            // Everything above the dock scrolls inside the space that is left, so the dock sits
-            // at the bottom of the screen instead of floating over empty space.
+            // The design is drawn for a 720dp-tall viewport. A shorter phone scales the
+            // whole composition down proportionally — art, text, spacing and touch targets
+            // together — so the screen fits in one viewport with nothing clipped and no
+            // scrolling. This is why the scroll could be removed without making anything
+            // tiny: a 720dp phone is untouched, and a 620dp one scales to about 0.86.
+            val baseDensity = LocalDensity.current
+            val scale = (maxHeight / HomeDesignHeight).coerceIn(HomeMinScale, 1f)
+            CompositionLocalProvider(
+                LocalDensity provides Density(baseDensity.density * scale, baseDensity.fontScale),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = GlassSpacing.pageMargin)
+                        .padding(top = GlassSpacing.md, bottom = GlassSpacing.sm),
+                ) {
+            // Everything above the dock takes the space that is left, so the dock sits at
+            // the bottom of the screen instead of floating over empty space.
             Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState()),
+                    .weight(1f),
                 verticalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
             ) {
             // --- the two crystal pills ------------------------------------------
@@ -224,6 +239,8 @@ fun HomeScreen(ui: UiState, viewModel: GameViewModel, onExit: () -> Unit = {}) {
                 onAchievements = { showStats = true },
                 onSettings = { viewModel.openSettings() },
             )
+                }
+            }
         }
 
         // --- exit confirmation ---------------------------------------------------
@@ -564,3 +581,10 @@ internal fun levelObjectiveLine(levelId: Int): String {
     val level = LevelLibrary.level(levelId) ?: return ""
     return level.objective.title()
 }
+
+
+/** The height the home composition is designed for: a 720dp viewport. */
+private val HomeDesignHeight = 720.dp
+
+/** The floor of the proportional fit: a very short phone still reads, not a stamp. */
+private const val HomeMinScale = 0.74f

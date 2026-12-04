@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -127,6 +128,12 @@ fun GameplayTable(
     var boardWidthPx by remember { mutableStateOf(0f) }
     var drag by remember { mutableStateOf<DragState?>(null) }
     var selectedSlot by remember { mutableStateOf<Int?>(null) }
+    // The dock's pointer blocks are keyed by the piece, so a block created before another
+    // slot's piece was placed would otherwise close over the board as it was then. A piece
+    // would then be validated against a stale position and refused although it fits the
+    // current one — one slot at a time, which is exactly the "stuck slot" that survived
+    // every earlier fix. This holder always reads the latest state.
+    val latestState = rememberUpdatedState(state)
 
     val boardSize = state.board.width
     val geometry = remember(boardWidthPx, boardSize) {
@@ -144,7 +151,7 @@ fun GameplayTable(
         val geo = geometry ?: return null
         val local = runCatching { coords.windowToLocal(pointerRoot) }.getOrNull() ?: return null
         return resolvePreview(
-            state = state,
+            state = latestState.value,
             slot = slot,
             piece = piece,
             pointerLocal = local,
