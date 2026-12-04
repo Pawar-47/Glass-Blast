@@ -274,7 +274,11 @@ fun GlassIconButton(
                 this.contentDescription = label
             },
         shape = CircleShape,
-        color = if (active) palette.primaryContainer else glassPanelFill(palette),
+        // One neutral glass for on and off, like every other icon control: the state is
+        // read from the fill's own brightness and rim, not from an accent hue that made
+        // the speaker button look like a different control family.
+        color = if (active) palette.surfaceHigh else glassPanelFill(palette),
+        border = if (active) BorderStroke(1.dp, palette.outline) else null,
     ) {
         Box(
             modifier = Modifier
@@ -296,8 +300,8 @@ fun GlassIconButton(
                 contentDescription = null,
                 tint = when {
                     !enabled -> palette.outline
-                    active -> palette.onPrimaryContainer
-                    else -> palette.onSurface
+                    active -> palette.onSurface
+                    else -> palette.onSurfaceVariant
                 },
                 modifier = Modifier.size(22.dp),
             )
@@ -309,9 +313,9 @@ fun GlassIconButton(
  * A compact on/off switch for the gameplay screen.
  *
  * It is the same glass as the icon button and the same state language as a settings row: a
- * filled violet capsule when on, the card ramp when off. The glyph, the label *and* the state
- * word all change, so the switch never depends on colour alone, and it stays one capsule at the
- * same 48dp touch target as the icon button beside it.
+ * lighter step of the panel with a rim when on, the panel itself when off. The glyph, the
+ * label *and* the state word all change, so the switch never depends on colour alone, and it
+ * stays one capsule at the same 48dp touch target as the icon button beside it.
  */
 @Composable
 fun GlassQuickToggle(
@@ -334,10 +338,14 @@ fun GlassQuickToggle(
                 stateDescription = if (checked) "On" else "Off"
             },
         shape = CircleShape,
-        color = if (checked) palette.primaryContainer else glassPanelFill(palette),
+        // The same neutral glass as the Undo button beside it, on both states: a filled
+        // violet capsule here was the one control that did not belong to the screen's own
+        // palette. On is a lighter step of the panel with a rim, off is the panel itself;
+        // the state word and the glyph carry the meaning, not a second accent colour.
+        color = if (checked) palette.surfaceHigh else glassPanelFill(palette),
         border = BorderStroke(
             1.dp,
-            if (checked) palette.accent.copy(alpha = 0.55f) else glassPanelRim(palette),
+            if (checked) palette.outline else glassPanelRim(palette),
         ),
     ) {
         Row(
@@ -360,14 +368,14 @@ fun GlassQuickToggle(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (checked) palette.onPrimaryContainer else palette.onSurfaceVariant,
+                tint = if (checked) palette.onSurface else palette.onSurfaceVariant,
                 modifier = Modifier.size(16.dp),
             )
             Spacer(Modifier.width(GlassSpacing.xs))
             Text(
                 text = label,
                 style = GlassTheme.type.labelSmall,
-                color = if (checked) palette.onPrimaryContainer else palette.onSurface,
+                color = palette.onSurface,
                 maxLines = 1,
             )
             Spacer(Modifier.width(GlassSpacing.xs))
@@ -375,7 +383,7 @@ fun GlassQuickToggle(
             Text(
                 text = if (checked) "ON" else "OFF",
                 style = GlassTheme.type.labelSmall,
-                color = if (checked) palette.accent else palette.onSurfaceVariant,
+                color = if (checked) palette.onSurface else palette.onSurfaceVariant,
                 maxLines = 1,
             )
         }

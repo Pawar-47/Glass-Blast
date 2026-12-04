@@ -3,6 +3,7 @@ package com.glassblast.engine.piece
 import com.glassblast.engine.core.Board
 import com.glassblast.engine.core.Cell
 import com.glassblast.engine.core.Coord
+import kotlin.math.abs
 
 /**
  * Where the player dropped a piece: which dock slot, and the top-left cell of the piece's
@@ -68,6 +69,40 @@ object PlacementRules {
 
     fun legalPlacements(board: Board, piece: Piece, slot: Int): List<Placement> =
         legalOrigins(board, piece.shape).map { Placement(slot, it.x, it.y) }
+
+    /**
+     * The legal origin closest to [x],[y], searched within [radius] cells of it.
+     *
+     * A drop is a touch, and a touch is never exact. Without this, a release one cell off a
+     * genuinely legal position would be refused even though the player is looking straight at
+     * it — the exact failure where a piece "will not land although there is room". The
+     * search only ever returns an origin [canPlace] accepts, and it is bounded, so it
+     * cannot move a piece across the board to somewhere the player did not mean.
+     *
+     * Distance is Chebyshev (the larger of the two axes), which matches how a finger
+     * misses a cell diagonally as easily as sideways. Ties keep the row-major order of
+     * [legalOrigins], so the same touch always snaps to the same place.
+     */
+    fun nearestOrigin(
+        board: Board,
+        shape: PieceShape,
+        x: Int,
+        y: Int,
+        radius: Int = 1,
+    ): Coord? {
+        if (radius < 0) return null
+        var best: Coord? = null
+        var bestDistance = Int.MAX_VALUE
+        for (origin in legalOrigins(board, shape)) {
+            val distance = maxOf(abs(origin.x - x), abs(origin.y - y))
+            if (distance > radius) continue
+            if (distance < bestDistance) {
+                bestDistance = distance
+                best = origin
+            }
+        }
+        return best
+    }
 
     fun firstPlacement(board: Board, piece: Piece, slot: Int): Placement? {
         if (shapeTooLarge(board, piece.shape)) return null

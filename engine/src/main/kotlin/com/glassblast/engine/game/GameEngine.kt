@@ -59,7 +59,78 @@ class GameEngine(
             rngState = generated.rngStateAfter,
             nextPieceId = 1L + PieceGenerator.DOCK_SIZE,
         )
-        return GameSession(state, emptyList())
+        return checkStatus(GameSession(state, emptyList()))
+    }
+
+    /**
+     * Resolves the status of a session the game is entering, not one it has just moved in.
+     *
+     * [place] decides the status after every move, which is correct — but three entry points
+     * never passed through it: a restored save, a resumed pause, and a game started on a
+     * painted board. Each could therefore sit in a **playing** session whose dock has no
+     * legal move at all: every drop is refused by the very rule that should end the game,
+     * and no move is ever applied, so no game over is ever decided. The board looked
+     * playable, the piece would not land, and the game did not end.
+     *
+     * This is the same decision as [place]'s last step, made available to those entry
+     * points. A paused session is normalised to playing first — a save written while the
+     * pause sheet was open is not a frozen game — and then:
+     *
+     * - the objective or the move limit decides a win or a loss;
+     * - if any remaining piece has a legal origin, the session keeps playing;
+     * - if none has, a non-zen game is lost and a zen game breathes instead, exactly as
+     *   a move would have done.
+     */
+    fun checkStatus(session: GameSession): GameSession {
+        val state = session.state
+        when (state.status) {
+            GameStatus.WON, GameStatus.LOST -> return session
+            GameStatus.PLAYING, GameStatus.PAUSED -> Unit
+        }
+
+        if (state.config.objective?.isMet(
+                state.score,
+                state.linesCleared,
+                state.colorClears,
+                state.moves,
+            ) == true
+        ) {
+            return session.copy(state = state.withStatus(GameStatus.WON))
+        }
+        if (state.config.moveLimit?.let { state.moves >= it } == true) {
+            return session.copy(state = state.withStatus(GameStatus.LOST))
+        }
+
+        val hasMove = state.slots.any {
+            it != null && PlacementRules.hasPlacement(state.board, it)
+        }
+        if (hasMove) {
+            return if (state.status == GameStatus.PAUSED) {
+                session.copy(state = state.withStatus(GameStatus.PLAYING))
+            } else {
+                session
+            }
+        }
+
+        if (state.config.mode == GameMode.ZEN) {
+            val refreshed = zenRefresh(
+                board = state.board,
+                slots = state.slots,
+                rng = Rng.fromState(state.rngState),
+                nextPieceId = state.nextPieceId,
+                config = state.config,
+            )
+            return session.copy(
+                state = state.copy(
+                    board = refreshed.board,
+                    slots = refreshed.slots,
+                    rngState = refreshed.rngState,
+                    nextPieceId = refreshed.nextPieceId,
+                    status = GameStatus.PLAYING,
+                ),
+            )
+        }
+        return session.copy(state = state.withStatus(GameStatus.LOST))
     }
 
     /**

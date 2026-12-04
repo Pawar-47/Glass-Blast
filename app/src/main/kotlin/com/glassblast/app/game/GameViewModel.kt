@@ -203,9 +203,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         shatteredThisGame = restored.state.cellsCleared
+        // A save is a position, not a status: one written while the pause sheet was open
+        // restores paused, and one whose dock has no legal move restores unplayable. Both
+        // are resolved here, before the board is shown, so a restored game never sits
+        // frozen with no legal drop and no game over.
+        val live = engine.checkStatus(restored)
         _ui.update {
             it.copy(
-                session = restored,
+                session = live,
                 screen = Screen.Game,
                 paused = false,
                 resumeAvailable = true,
@@ -379,9 +384,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             _ui.update { it.copy(toast = "No undo left in this game") }
             return
         }
+        // The restored position is checked as well: undo puts the pieces back, and if the
+        // restored dock somehow has no legal move the game ends rather than freezing until
+        // the process is killed.
+        val live = engine.checkStatus(undone)
         _ui.update {
             it.copy(
-                session = undone,
+                session = live,
                 shatterCells = emptyList(),
                 awardVisible = false,
                 paused = false,
@@ -390,7 +399,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 streak = 0,
             )
         }
-        persist(undone)
+        persist(live)
     }
 
     /** Asks the solver for one legal move and highlights it on the board. */
@@ -427,13 +436,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun resume() {
         val session = _ui.value.session ?: return
-        _ui.update {
-            it.copy(
-                paused = false,
-                session = session.copy(state = session.state.withStatus(GameStatus.PLAYING)),
-            )
-        }
-        persist(_ui.value.session)
+        val playing = session.copy(state = session.state.withStatus(GameStatus.PLAYING))
+        // A paused game is not necessarily a playable one: the dock may have run out while
+        // the sheet was open, or the session may have been restored paused. Resuming
+        // therefore re-checks the position instead of blindly unfreezing it.
+        val live = engine.checkStatus(playing)
+        _ui.update { it.copy(paused = false, session = live) }
+        persist(live)
     }
 
     /** Leaves the current game, keeping the saved position so it can be resumed. */

@@ -139,7 +139,15 @@ fun GameplayTable(
         val coords = boardCoords ?: return null
         val geo = geometry ?: return null
         val local = runCatching { coords.windowToLocal(pointerRoot) }.getOrNull() ?: return null
-        return resolvePreview(state, slot, piece, local, geo, thumbOffsetPx)
+        return resolvePreview(
+            state = state,
+            slot = slot,
+            piece = piece,
+            pointerLocal = local,
+            geometry = geo,
+            padPx = boardWidthPx * 0.02f,
+            thumbOffsetPx = thumbOffsetPx,
+        )
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -324,6 +332,7 @@ fun GameplayTable(
                                     piece = piece,
                                     pointerLocal = offset,
                                     geometry = geo,
+                                    padPx = boardWidthPx * 0.02f,
                                     thumbOffsetPx = 0f,
                                     snapToCell = true,
                                 )
@@ -581,10 +590,22 @@ private fun DrawScope.drawBoardTray(
 /**
  * The one function that decides where a held piece would land.
  *
- * [pointerLocal] is the finger in board-local pixels. The piece floats a thumb's height
- * above the finger so it never covers the cells being judged — the single biggest cause of
- * accidental placement in games like this — and the origin is then snapped to the nearest
- * cell and clamped to the board.
+ * Two faults met here, and both refused a legal drop rather than merely making it awkward:
+ *
+ * 1. **The cell under the finger was measured with the wrong padding.** The board draws its
+ *    cells inside a 2% *board* padding, but the origin was computed by subtracting 2% of a
+ *    *cell*; the missing pixels biased every drop by most of a cell, and the bias grew
+ *    with the board. A 3×3 piece could be refused while the hole it was aimed at sat a
+ *    cell away.
+ * 2. **A near miss was a refusal.** The origin was clamped and then tested once, so a
+ *    release a fraction of a cell off a genuinely legal position was rejected — the larger
+ *    the piece, the fewer origins exist and the more often the drop "would not land
+ *    although there was room".
+ *
+ * The origin is now read from the touched cell using the board's real padding, a tap is
+ * read as the piece's top-left and a drag as the piece's centre, and when that origin is
+ * not legal the **nearest legal origin within one cell** is used instead. The preview
+ * draws the snapped cells, so a release lands exactly where the ghost is.
  */
 internal fun resolvePreview(
     state: GameState,
@@ -592,6 +613,8 @@ internal fun resolvePreview(
     piece: Piece,
     pointerLocal: Offset,
     geometry: BoardGeometry,
+    /** The board's own padding in pixels: the inset its cells are drawn inside. */
+    padPx: Float,
     thumbOffsetPx: Float,
     snapToCell: Boolean = false,
 ): PlacementPreview {
@@ -602,26 +625,24 @@ internal fun resolvePreview(
         if (snapToCell) pointerLocal.y else pointerLocal.y - thumbOffsetPx,
     )
 
-    val halfWidth = shape.width * stride / 2f
-    val halfHeight = shape.height * stride / 2f
-    val topLeftX = anchor.x - halfWidth
-    val topLeftY = anchor.y - halfHeight
+    val anchorX = ((anchor.x - padPx) / stride).roundToInt()
+    val anchorY = ((anchor.y - padPx) / stride).roundToInt()
+    // A tap places the piece's top-left; a drag centres it on the finger. One rule per
+    // gesture, so the meaning of a touch no longer changes with the piece's width.
+    val wantedX = if (snapToCell) anchorX else anchorX - (shape.width - 1) / 2
+    val wantedY = if (snapToCell) anchorY else anchorY - (shape.height - 1) / 2
 
-    val rawX = if (snapToCell) {
-        ((pointerLocal.x - geometry.cellPx * 0.02f) / stride).roundToInt() - shape.width / 2
-    } else {
-        (topLeftX / stride).roundToInt()
-    }
-    val rawY = if (snapToCell) {
-        ((pointerLocal.y - geometry.cellPx * 0.02f) / stride).roundToInt() - shape.height / 2
-    } else {
-        (topLeftY / stride).roundToInt()
-    }
-
-    // Clamping keeps edge drops usable without ever inventing an illegal position: the
-    // validity test below is still the real rule.
-    val originX = rawX.coerceIn(0, (state.board.width - shape.width).coerceAtLeast(0))
-    val originY = rawY.coerceIn(0, (state.board.height - shape.height).coerceAtLeast(0))
+    val clampedX = wantedX.coerceIn(0, (state.board.width - shape.width).coerceAtLeast(0))
+    val clampedY = wantedY.coerceIn(0, (state.board.height - shape.height).coerceAtLeast(0))
+    val nearest = PlacementRules.nearestOrigin(
+        board = state.board,
+        shape = shape,
+        x = clampedX,
+        y = clampedY,
+        radius = 1,
+    )
+    val originX = nearest?.x ?: clampedX
+    val originY = nearest?.y ?: clampedY
 
     val valid = PlacementRules.canPlace(state.board, shape, originX, originY)
     val cells = PlacementRules.absoluteCells(shape, originX, originY)
