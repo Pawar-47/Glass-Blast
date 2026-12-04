@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -53,6 +54,7 @@ import com.glassblast.app.ui.theme.glassFamilyOf
 import com.glassblast.app.ui.theme.glassPanelBrush
 import com.glassblast.app.ui.theme.glassPanelFill
 import com.glassblast.app.ui.theme.glassPanelRim
+import com.glassblast.app.ui.theme.glassPillBrush
 import com.glassblast.app.ui.theme.glassTrayRim
 import com.glassblast.app.ui.theme.glassWellFill
 import com.glassblast.app.ui.theme.glassWellRim
@@ -325,8 +327,11 @@ fun GameplayTable(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 104.dp)
-                .background(palette.surfaceLow, RoundedCornerShape(GlassRadii.lg))
-                .border(1.dp, palette.outlineVariant, RoundedCornerShape(GlassRadii.lg))
+                .background(
+                    brush = glassPanelBrush(palette),
+                    shape = RoundedCornerShape(GlassRadii.lg),
+                )
+                .border(1.5.dp, glassTrayRim(palette), RoundedCornerShape(GlassRadii.lg))
                 .padding(GlassSpacing.md),
             horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
@@ -392,12 +397,12 @@ private fun DockSlot(
         modifier = modifier
             .heightIn(min = 76.dp)
             .background(
-                if (selected) palette.primaryContainer else palette.surfaceLowest,
-                RoundedCornerShape(GlassRadii.md),
+                brush = if (selected) SolidColor(palette.primaryContainer) else glassPillBrush(palette),
+                shape = RoundedCornerShape(GlassRadii.md),
             )
             .border(
                 width = if (selected) 2.dp else 1.dp,
-                color = if (selected) palette.success else palette.outlineVariant,
+                color = if (selected) palette.success else glassWellRim(palette),
                 shape = RoundedCornerShape(GlassRadii.md),
             )
             .onGloballyPositioned { coords = it }
