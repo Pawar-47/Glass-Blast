@@ -310,8 +310,8 @@ fun GlassIconButton(
  *
  * It is the same glass as the icon button and the same state language as a settings row: a
  * filled violet capsule when on, the card ramp when off. The glyph, the label *and* the state
- * word all change, so the switch never depends on colour alone, and it stays one short capsule
- * so the row it sits in cannot read as clutter.
+ * word all change, so the switch never depends on colour alone, and it stays one capsule at the
+ * same 48dp touch target as the icon button beside it.
  */
 @Composable
 fun GlassQuickToggle(
@@ -327,7 +327,7 @@ fun GlassQuickToggle(
     val interaction = remember { MutableInteractionSource() }
     Surface(
         modifier = modifier
-            .height(40.dp)
+            .height(48.dp)
             .semantics {
                 role = Role.Switch
                 contentDescription = label
