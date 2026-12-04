@@ -71,15 +71,20 @@ fun ScoreHud(
     Surface(
         modifier = modifier
             .fillMaxWidth()
+            // The board and the drawer's own panel, at their size and shape: one design, not
+            // three. A Surface takes a colour, so the gradient is its background.
+            .background(
+                brush = glassPanelBrush(palette),
+                shape = RoundedCornerShape(GlassRadii.lg),
+            )
             .shadow(
                 elevation = 10.dp,
                 shape = RoundedCornerShape(GlassRadii.lg),
                 ambientColor = palette.primary,
                 spotColor = palette.secondary,
             ),
-        // The board and the drawer's own panel, at their size and shape: one design, not three.
         shape = RoundedCornerShape(GlassRadii.lg),
-        color = glassPanelBrush(palette),
+        color = Color.Transparent,
         border = BorderStroke(2.dp, glassTrayRim(palette)),
     ) {
         Column(
