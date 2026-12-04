@@ -370,9 +370,9 @@ cluster the launcher uses. `SplashOverlay` draws that ramp, that pool colour and
 same size and centre, so the hand-over from the launch screen to the first frame is invisible. Above
 the launch frame the Compose splash adds what the XML cannot: two corner pools, an aurora ribbon, nine
 blocks of the game's own glass drifting up through the light, seven sparks, and one slow sweep. The
-brand arrives off one clock — the logo scales in, then the two-tone wordmark and the tagline rise — and
-the screen holds 850ms, fades over 180ms, and is skipped entirely when a game is waiting to be
-resumed.
+logo itself never moves — it is pinned to the centre the launch frame drew it on — while the halo
+blooms under it and the two-tone wordmark and the tagline rise beneath it, over 520ms. The screen
+holds 850ms, fades over 180ms, and is skipped entirely when a game is waiting to be resumed.
 
 The first Compose splash crashed on the device before it drew a frame:
 `ClassCastException: VectorDrawable cannot be cast to BitmapDrawable` at

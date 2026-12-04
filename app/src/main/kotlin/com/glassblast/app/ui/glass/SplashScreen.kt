@@ -8,6 +8,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -89,18 +91,6 @@ fun SplashOverlay(
     val sheen = rememberAmbientSheen(animate = !reducedMotion)
     val families = remember { SplashBlocks.map { glassFamilyOf(it.color, dark = true) } }
     val logo = painterResource(id = R.drawable.ic_launcher_foreground)
-    val wordmarkStyle = GlassTheme.type.display.copy(
-        fontSize = 38.sp,
-        lineHeight = 42.sp,
-        letterSpacing = 4.sp,
-        fontWeight = FontWeight.Bold,
-    )
-    val taglineStyle = GlassTheme.type.labelSmall.copy(
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 3.2.sp,
-        fontWeight = FontWeight.Medium,
-    )
 
     LaunchedEffect(Unit) {
         if (!enabled) {
@@ -120,7 +110,8 @@ fun SplashOverlay(
 
     if (!enabled || (!showing && alpha <= 0.01f)) return
 
-    // The brand arrives in three beats off one clock: the logo, then the wordmark, then the tagline.
+    // The brand arrives in three beats off one clock: the halo blooms under the logo, then the
+    // wordmark and the tagline rise into place.
     val reveal = entrance.value
     val logoIn = (reveal * 1.5f).coerceIn(0f, 1f)
     val wordIn = ((reveal - 0.24f) / 0.76f).coerceIn(0f, 1f)
@@ -132,14 +123,13 @@ fun SplashOverlay(
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(RampTop, RampMiddle, RampBottom)))
             .graphicsLayer { this.alpha = alpha },
-        contentAlignment = Alignment.Center,
     ) {
         // The atmosphere: the launch frame's own pool, the corner lights, a ribbon, the game's
         // glass in the air, the sparks off it, and one slow sweep. All of it is drawn from the
-        // palette rather than a second bitmap, so the splash carries no asset but the logo.
+        // brand's own tints rather than a second bitmap, so the splash carries no asset but the logo.
         Canvas(modifier = Modifier.fillMaxSize()) {
             // 1. The violet bloom across the middle, the same one the launch frame draws.
-            val bloomCentre = Offset(size.width * 0.5f, size.height * 0.44f)
+            val bloomCentre = Offset(size.width * 0.5f, size.height * 0.5f)
             val bloomReach = size.maxDimension * 0.62f
             drawCircle(
                 brush = Brush.radialGradient(
@@ -239,10 +229,53 @@ fun SplashOverlay(
             }
         }
 
+        // The brand block sits over the atmosphere, anchored on the logo the launch frame drew.
+        SplashBrand(
+            logo = logo,
+            logoIn = logoIn,
+            wordIn = wordIn,
+            tagIn = tagIn,
+        )
+    }
+}
+
+/**
+ * The brand block: the launcher's own cluster, the wordmark and the tagline.
+ *
+ * The logo is the launch frame's cluster at the frame's own size *and* its own centre, so it
+ * never moves: a block that was merely centred as a whole would lift the logo by half the
+ * height of the words beneath it the moment they appeared. The extra height therefore hangs
+ * below the logo, and only the halo, the wordmark and the tagline arrive.
+ */
+@Composable
+private fun SplashBrand(
+    logo: Painter,
+    /** 0..1: the halo's bloom, which is the one arrival that surrounds the fixed logo. */
+    logoIn: Float,
+    wordIn: Float,
+    tagIn: Float,
+) {
+    // Sized to fit the narrowest phone this game supports on one line, with the letter-spacing
+    // the wordmark needs to read as an engraved mark rather than as two words of body text.
+    val wordmarkStyle = GlassTheme.type.display.copy(
+        fontSize = 34.sp,
+        lineHeight = 38.sp,
+        letterSpacing = 3.sp,
+        fontWeight = FontWeight.Bold,
+    )
+    val taglineStyle = GlassTheme.type.labelSmall.copy(
+        fontSize = 10.sp,
+        lineHeight = 13.sp,
+        letterSpacing = 2.4.sp,
+        fontWeight = FontWeight.Medium,
+    )
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val topPad = ((maxHeight - LogoSize) / 2).coerceAtLeast(0.dp)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = GlassSpacing.xl),
+                .padding(top = topPad, start = GlassSpacing.xl, end = GlassSpacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // The launcher's own three-block cluster, on its halo — the real logo, not a redraw.
@@ -270,14 +303,9 @@ fun SplashOverlay(
                     // read "Glass Blast" twice to a screen reader.
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            this.alpha = logoIn
-                            val scale = 0.86f + 0.14f * logoIn
-                            scaleX = scale
-                            scaleY = scale
-                        },
+                    // The launch frame drew this cluster at this exact size, so it does not move:
+                    // the halo blooms and the words rise instead, and the hand-over is a fade only.
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
 
@@ -320,7 +348,7 @@ fun SplashOverlay(
 /** How long the splash holds once the brand has arrived: long enough to read, short to forgive. */
 private const val HoldMs = 850L
 
-/** How long the brand takes to arrive: the logo, then the wordmark, then the tagline. */
+/** How long the brand takes to arrive: the halo blooms, then the words rise, off one clock. */
 private const val EntranceMs = 520
 
 /** The logo, at the size the launch frame draws the launcher's own cluster. */
