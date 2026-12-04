@@ -3,7 +3,8 @@ package com.glassblast.app.ui.game
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +37,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -51,10 +53,12 @@ import com.glassblast.app.ui.glass.ShatterQuality
 import com.glassblast.app.ui.glass.drawGlassCell
 import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassSpacing
+import com.glassblast.app.ui.theme.GlassSurfaceTokens
 import com.glassblast.app.ui.theme.GlassTheme
 import com.glassblast.app.ui.theme.glassFamilyOf
 import com.glassblast.app.ui.theme.glassPanelBrush
 import com.glassblast.app.ui.theme.glassPanelFill
+import com.glassblast.app.ui.theme.glassPanelRaised
 import com.glassblast.app.ui.theme.glassPanelRim
 import com.glassblast.app.ui.theme.glassPillBrush
 import com.glassblast.app.ui.theme.glassTrayRim
@@ -187,7 +191,11 @@ fun GameplayTable(
                         brush = glassPanelBrush(palette),
                         shape = RoundedCornerShape(GlassRadii.lg),
                     )
-                    .border(2.dp, glassTrayRim(palette), RoundedCornerShape(GlassRadii.lg))
+                    .border(
+                        GlassSurfaceTokens.BorderWidth,
+                        glassPanelRim(palette),
+                        RoundedCornerShape(GlassRadii.lg),
+                    )
                     .semantics {
                         contentDescription =
                             "Glass board, ${state.board.occupiedCount()} of " +
@@ -359,7 +367,11 @@ fun GameplayTable(
                     brush = glassPanelBrush(palette),
                     shape = RoundedCornerShape(GlassRadii.lg),
                 )
-                .border(2.dp, glassTrayRim(palette), RoundedCornerShape(GlassRadii.lg))
+                .border(
+                    GlassSurfaceTokens.BorderWidth,
+                    glassPanelRim(palette),
+                    RoundedCornerShape(GlassRadii.lg),
+                )
                 .padding(GlassSpacing.md),
             horizontalArrangement = Arrangement.spacedBy(GlassSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
@@ -426,12 +438,12 @@ private fun DockSlot(
         modifier = modifier
             .fillMaxHeight()
             .background(
-                brush = if (selected) SolidColor(palette.primaryContainer) else glassPillBrush(palette),
+                brush = if (selected) SolidColor(glassPanelRaised(palette)) else glassPillBrush(palette),
                 shape = RoundedCornerShape(GlassRadii.md),
             )
             .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) palette.success else glassWellRim(palette),
+                width = GlassSurfaceTokens.BorderWidth,
+                color = if (selected) palette.outline else glassPanelRim(palette),
                 shape = RoundedCornerShape(GlassRadii.md),
             )
             .onGloballyPositioned { coords = it }
@@ -439,25 +451,45 @@ private fun DockSlot(
                 if (piece == null) {
                     Modifier
                 } else {
-                    Modifier
-                        .pointerInput(piece.instanceId) {
-                            detectDragGestures(
-                                onDragStart = { offset ->
-                                    val root = coords?.localToRoot(offset) ?: return@detectDragGestures
-                                    onDragStart(piece, root)
-                                },
-                                onDrag = { change, _ ->
-                                    change.consume()
-                                    val root = coords?.localToRoot(change.position) ?: return@detectDragGestures
-                                    onDrag(root)
-                                },
-                                onDragEnd = { onDragEnd() },
-                                onDragCancel = { onDragEnd() },
-                            )
+                    Modifier.pointerInput(piece.instanceId) {
+                        // One gesture handler for both a tap and a drag. Two detectors on one
+                        // node — the previous code had detectDragGestures and
+                        // detectTapGestures side by side — compete for the same down and up
+                        // events: the tap detector consumes the down, and the drag detector
+                        // waits for slop on a consumed stream. A tap could then never select
+                        // a slot and a drag could end without a drop, so a piece was refused
+                        // even with room for it. One loop decides: under the slop it is a
+                        // tap, over it is a drag, and the release ends exactly one of them.
+                        val touchSlopPx = viewConfiguration.touchSlop
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val start = down.position
+                            var dragging = false
+                            var finished = false
+                            while (!finished) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes
+                                    .firstOrNull { it.id == down.id } ?: break
+                                if (change.changedToUpIgnoreConsumed()) {
+                                    if (dragging) onDragEnd() else onTap()
+                                    finished = true
+                                } else {
+                                    if (!dragging &&
+                                        (change.position - start).getDistance() > touchSlopPx
+                                    ) {
+                                        dragging = true
+                                        val root = coords?.localToRoot(start) ?: break
+                                        onDragStart(piece, root)
+                                    }
+                                    if (dragging) {
+                                        change.consume()
+                                        val root = coords?.localToRoot(change.position) ?: break
+                                        onDrag(root)
+                                    }
+                                }
+                            }
                         }
-                        .pointerInput(piece.instanceId) {
-                            detectTapGestures { onTap() }
-                        }
+                    }
                 },
             )
             .semantics {

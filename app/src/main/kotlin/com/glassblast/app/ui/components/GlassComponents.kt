@@ -55,12 +55,14 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.glassblast.app.audio.LocalGlassHaptics
+import com.glassblast.app.ui.theme.GlassSurfaceTokens
 import com.glassblast.app.ui.theme.GlassMotion
 import com.glassblast.app.ui.theme.GlassRadii
 import com.glassblast.app.ui.theme.GlassSpacing
 import com.glassblast.app.ui.theme.GlassTheme
 import com.glassblast.app.ui.theme.glassPanelBrush
 import com.glassblast.app.ui.theme.glassPanelFill
+import com.glassblast.app.ui.theme.glassPanelRaised
 import com.glassblast.app.ui.theme.glassPanelRim
 import com.glassblast.app.ui.theme.glassCtaBrush
 import com.glassblast.app.ui.theme.glassModalFill
@@ -105,7 +107,7 @@ fun GlassPrimaryButton(
             },
         shape = CircleShape,
         color = Color.Transparent,
-        border = null,
+        border = BorderStroke(GlassSurfaceTokens.BorderWidth, glassPanelRim(palette)),
     ) {
         Box(
             modifier = Modifier.background(
@@ -139,7 +141,7 @@ fun GlassPrimaryButton(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = if (enabled) palette.onPrimary else palette.onSurfaceVariant,
+                        tint = if (enabled) palette.onSurface else palette.outline,
                         modifier = Modifier.size(22.dp),
                     )
                     Spacer(Modifier.width(GlassSpacing.sm))
@@ -147,7 +149,7 @@ fun GlassPrimaryButton(
                 Text(
                     text = label,
                     style = GlassTheme.type.titleSmall,
-                    color = if (enabled) palette.onPrimary else palette.onSurfaceVariant,
+                    color = if (enabled) palette.onSurface else palette.outline,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -189,7 +191,7 @@ fun GlassSecondaryButton(
         // only difference between an emphasised action and a quiet one is which of the two
         // palette surfaces it is filled with.
         color = if (emphasis) Color.Transparent else glassPanelFill(palette),
-        border = if (emphasis) null else BorderStroke(1.dp, glassPanelRim(palette)),
+        border = BorderStroke(GlassSurfaceTokens.BorderWidth, glassPanelRim(palette)),
     ) {
         Box(
             modifier = Modifier.background(
@@ -223,7 +225,7 @@ fun GlassSecondaryButton(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = if (emphasis) palette.onPrimary else palette.primary,
+                        tint = if (emphasis) palette.onSurface else palette.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
                     )
                     Spacer(Modifier.width(GlassSpacing.sm))
@@ -233,7 +235,7 @@ fun GlassSecondaryButton(
                     style = GlassTheme.type.titleSmall,
                     color = when {
                         !enabled -> palette.onSurfaceVariant
-                        emphasis -> palette.onPrimary
+                        emphasis -> palette.onSurface
                         else -> palette.onSurface
                     },
                 )
@@ -277,8 +279,8 @@ fun GlassIconButton(
         // One neutral glass for on and off, like every other icon control: the state is
         // read from the fill's own brightness and rim, not from an accent hue that made
         // the speaker button look like a different control family.
-        color = if (active) palette.surfaceHigh else glassPanelFill(palette),
-        border = if (active) BorderStroke(1.dp, palette.outline) else null,
+        color = if (active) glassPanelRaised(palette) else glassPanelFill(palette),
+        border = BorderStroke(GlassSurfaceTokens.BorderWidth, glassPanelRim(palette)),
     ) {
         Box(
             modifier = Modifier
@@ -342,11 +344,8 @@ fun GlassQuickToggle(
         // violet capsule here was the one control that did not belong to the screen's own
         // palette. On is a lighter step of the panel with a rim, off is the panel itself;
         // the state word and the glyph carry the meaning, not a second accent colour.
-        color = if (checked) palette.surfaceHigh else glassPanelFill(palette),
-        border = BorderStroke(
-            1.dp,
-            if (checked) palette.outline else glassPanelRim(palette),
-        ),
+        color = if (checked) glassPanelRaised(palette) else glassPanelFill(palette),
+        border = BorderStroke(GlassSurfaceTokens.BorderWidth, glassPanelRim(palette)),
     ) {
         Row(
             modifier = Modifier

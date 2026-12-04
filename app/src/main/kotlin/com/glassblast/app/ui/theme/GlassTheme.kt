@@ -680,69 +680,117 @@ private fun Color.mix(other: Color, amount: Float): Color = Color(
 )
 
 /**
- * The card colour: one step of the surface ramp, in either polarity.
+ * The one surface system.
  *
- * Every surface a screen draws is a palette slot, never a colour computed on the fly, which is
- * what keeps a card part of the same game as the canvas behind it. The review asked for cards
- * that are darker, richer variations of the theme and for no surface to leave the palette; a
- * slot is the only way both hold in either theme.
+ * Every card, pill, button, panel, well, tray and sheet is a step of this ramp, outlined by
+ * [GlassSurfaceTokens.rim] at [GlassSurfaceTokens.BorderWidth]. That is the structural fix
+ * for the inconsistency the review kept seeing: before this, each component chose its own
+ * recipe — a card ran surfaceLow→surfaceContainer, a pill ran the *same two stops reversed*
+ * (so a pill's crown was a card's foot), a primary button used the violet brand gradient, a
+ * well used surfaceLowest with the `outline` hue, and borders were 1dp here and 2dp there
+ * with three different rim colours. Two controls that should have matched therefore could
+ * not: their gradients ran in opposite directions and their rims were different hues at
+ * different widths.
+ *
+ * There are now exactly three fills, all from one palette slot, all with the same downward
+ * direction: raised for the one control that must lead, base for every card and pill,
+ * recessed for wells, trays and sheets. The rim is one function and the width is one value,
+ * so no component can drift from another. A screen may still choose a *step* — that is
+ * hierarchy — but it cannot choose a different colour, direction or edge.
  */
-fun glassPanelFill(palette: GlassPalette): Color = palette.surfaceLow
+enum class GlassSurfaceStep { Raised, Base, Recessed }
 
-/** The card gradient: the same ramp one tone apart, so a panel has a lit crown and a foot. */
+object GlassSurfaceTokens {
+
+    /** Every card, pill, button, panel and well is outlined at this one width. */
+    val BorderWidth = 1.dp
+
+    /** The one rim: the brand outline at one strength, never white and never a second hue. */
+    fun rim(palette: GlassPalette): Color = palette.outlineVariant.copy(alpha = 0.30f)
+
+    /** The fill of one step, always a palette slot. */
+    fun fill(palette: GlassPalette, step: GlassSurfaceStep): Color = when (step) {
+        GlassSurfaceStep.Raised -> palette.surfaceHigh
+        GlassSurfaceStep.Base -> palette.surfaceLow
+        GlassSurfaceStep.Recessed -> palette.surfaceLowest
+    }
+
+    /**
+     * The gradient of one step: the fill at its crown, one step darker at its foot.
+     *
+     * All three run in the same direction, which is the other half of the fix: a pill and
+     * the card beside it are now lit the same way round.
+     */
+    fun brush(palette: GlassPalette, step: GlassSurfaceStep): Brush = when (step) {
+        GlassSurfaceStep.Raised ->
+            Brush.verticalGradient(listOf(palette.surfaceHigh, palette.surfaceContainer))
+        GlassSurfaceStep.Base ->
+            Brush.verticalGradient(listOf(palette.surfaceLow, palette.surfaceContainer))
+        GlassSurfaceStep.Recessed ->
+            Brush.verticalGradient(listOf(palette.surfaceLowest, palette.surfaceLow))
+    }
+}
+
+/** The card colour: the base step of the surface system, in either polarity. */
+fun glassPanelFill(palette: GlassPalette): Color =
+    GlassSurfaceTokens.fill(palette, GlassSurfaceStep.Base)
+
+/** The card gradient: the base step's own ramp, shared with every pill and quiet button. */
 fun glassPanelBrush(palette: GlassPalette): Brush =
-    Brush.verticalGradient(listOf(palette.surfaceLow, palette.surfaceContainer))
+    GlassSurfaceTokens.brush(palette, GlassSurfaceStep.Base)
 
-/** A raised panel: one step above the card, for the single surface that has to stand out. */
-fun glassPanelRaised(palette: GlassPalette): Color = palette.surfaceContainer
+/** A raised surface: the one step above the card, for the control that must lead. */
+fun glassPanelRaised(palette: GlassPalette): Color =
+    GlassSurfaceTokens.fill(palette, GlassSurfaceStep.Raised)
 
-/** A panel's edge: the brand outline at low strength, never a white ring. */
-fun glassPanelRim(palette: GlassPalette): Color = palette.outlineVariant.copy(alpha = 0.30f)
+/** A panel's edge: the single rim token, never a second hue. */
+fun glassPanelRim(palette: GlassPalette): Color = GlassSurfaceTokens.rim(palette)
 
 /**
- * A modal's shell: the deepest surface, nearly opaque.
+ * A modal's shell: the recessed step, nearly opaque.
  *
  * The review asked twice for the sheets to be *less transparent* rather than recoloured, so
- * this is the palette's own deepest tone with only its alpha raised — the hue never changed.
+ * this is the same recessed slot with only its alpha raised — the hue never changed.
  */
-fun glassModalFill(palette: GlassPalette): Color = palette.surfaceLowest.copy(alpha = 0.985f)
+fun glassModalFill(palette: GlassPalette): Color =
+    GlassSurfaceTokens.fill(palette, GlassSurfaceStep.Recessed).copy(alpha = 0.985f)
 
 /** The dim behind a modal: dark enough that the game behind it stays out of the way. */
 fun glassModalScrim(palette: GlassPalette): Color =
     palette.scrim.copy(alpha = if (palette.isLight) 0.70f else 0.80f)
 
-/** The recessed well of a board cell: the deepest tone of the ramp. */
-fun glassWellFill(palette: GlassPalette): Color = palette.surfaceLowest
+/** The recessed well of a board cell: the recessed step of the one ramp. */
+fun glassWellFill(palette: GlassPalette): Color =
+    GlassSurfaceTokens.fill(palette, GlassSurfaceStep.Recessed)
 
-/** The hairline edge of a board well: the brand outline, not a white line. */
-fun glassWellRim(palette: GlassPalette): Color = palette.outline.copy(alpha = 0.22f)
+/** The hairline edge of a board well: the same rim token as every panel. */
+fun glassWellRim(palette: GlassPalette): Color = GlassSurfaceTokens.rim(palette)
 
 /** The recessed tray a board sits in. */
-fun glassTrayFill(palette: GlassPalette): Color = palette.surfaceLowest
+fun glassTrayFill(palette: GlassPalette): Color =
+    GlassSurfaceTokens.fill(palette, GlassSurfaceStep.Recessed)
 
-fun glassTrayRim(palette: GlassPalette): Color = palette.outline.copy(alpha = 0.30f)
+/** The tray's edge: the same rim token, at the same width. */
+fun glassTrayRim(palette: GlassPalette): Color = GlassSurfaceTokens.rim(palette)
 
 /** The grid inside a tray. */
-fun glassGridFill(palette: GlassPalette): Color = palette.surfaceLowest.copy(alpha = 0.75f)
+fun glassGridFill(palette: GlassPalette): Color =
+    GlassSurfaceTokens.fill(palette, GlassSurfaceStep.Recessed).copy(alpha = 0.75f)
 
-fun glassGridRim(palette: GlassPalette): Color = palette.outline.copy(alpha = 0.18f)
+fun glassGridRim(palette: GlassPalette): Color =
+    GlassSurfaceTokens.rim(palette).copy(alpha = 0.18f)
 
 /**
- * The primary action: the brand's violet, lit at its crown and deep at its foot.
+ * The primary action: the raised step of the same ramp, not a second colour system.
  *
- * The first stop is the secondary tone rather than a lighter mix of the canvas, so the fill
- * reads as one lit jewel in both polarities and the button is unmistakably the primary action
- * on any screen.
+ * It used to be the violet brand gradient while every other control was a violet-tinted
+ * panel, so the two never matched — the "different shade" in every review. It is now the
+ * raised step, outlined by the same rim at the same width, and its label uses the same
+ * on-surface ink as every other button: hierarchy comes from the step, not from a hue.
  */
 fun glassCtaBrush(palette: GlassPalette): Brush =
-    Brush.verticalGradient(
-        listOf(
-            palette.secondary,
-            palette.primary,
-            palette.primaryContainer,
-        ),
-    )
+    GlassSurfaceTokens.brush(palette, GlassSurfaceStep.Raised)
 
-/** The secondary action: the card ramp itself, so it belongs beside the primary. */
+/** The secondary action and every pill: the base step, so none of them can disagree. */
 fun glassPillBrush(palette: GlassPalette): Brush =
-    Brush.verticalGradient(listOf(palette.surfaceContainer, palette.surfaceLow))
+    GlassSurfaceTokens.brush(palette, GlassSurfaceStep.Base)

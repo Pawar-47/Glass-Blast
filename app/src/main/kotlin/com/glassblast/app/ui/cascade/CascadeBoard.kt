@@ -39,6 +39,7 @@ import com.glassblast.app.ui.glass.drawGlassCell
 import com.glassblast.app.ui.glass.rememberAmbientSheen
 import com.glassblast.app.ui.theme.GlassPalette
 import com.glassblast.app.ui.theme.GlassRadii
+import com.glassblast.app.ui.theme.GlassSurfaceTokens
 import com.glassblast.app.ui.theme.GlassTheme
 import com.glassblast.app.ui.theme.glassFamilyOf
 import com.glassblast.app.ui.theme.glassPanelBrush
@@ -115,7 +116,11 @@ fun CascadeBoard(
                 .size(width = cell * columns, height = cell * rows)
                 .onGloballyPositioned { widthPx = it.size.width.toFloat() }
                 .background(brush = glassPanelBrush(palette), shape = RoundedCornerShape(GlassRadii.lg))
-                .border(2.dp, glassTrayRim(palette), RoundedCornerShape(GlassRadii.lg))
+                .border(
+                    GlassSurfaceTokens.BorderWidth,
+                    glassPanelRim(palette),
+                    RoundedCornerShape(GlassRadii.lg),
+                )
                 // Steering: one cell per stride of travel, so a swipe moves the piece by whole
                 // columns and never by a fraction of one.
                 .pointerInput(stride, columns, rows) {
